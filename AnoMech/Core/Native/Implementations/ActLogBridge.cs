@@ -147,7 +147,9 @@ internal static class ActLogBridge
             : string.Format(Inv, "{0}|{1}|{2}|{3}|||{4}", tgt.Hp, tgt.MaxHp, tgt.Mp, tgt.MaxMp, Pos(tgt.Pos, tgt.Heading));
         // 8 flag/value pairs: no damage numbers, consumers only key on ids, names and positions.
         const string effects = "0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0";
-        Write(type, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}|{5}|{6}|{7}|{8}|{9:X8}|{10}|{11}",
+        // Trailing fields 47-53 (owner, display type, action/animation id, lock time, rotation): cactbot's
+        // capturing Ability regexes (e.g. FRU Sinbound Holy rotation) require the full latest-format line.
+        Write(type, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}|{5}|{6}|{7}|{8}|{9:X8}|{10}|{11}||||{2:X}|{2:X}|0.600|0000",
             sourceId, ActorName(sourceId), actionId, name, targetId, ActorName(targetId),
             effects, tgtState, srcState, sequence, index, count));
     }
