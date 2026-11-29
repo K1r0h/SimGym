@@ -112,8 +112,10 @@ internal static class ActLogBridge
         var src = ActorState(sourceId);
         var pos = Pos(cast.Position, cast.Rotation == 0 ? src.Heading : cast.Rotation);
         if (PhaseOpeners.TryGetValue(cast.ActionId, out var opener) && openersSent.Add(opener))
-            Write(StartsCasting, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}||0.000|{5}",
-                sourceId, ActorName(sourceId), opener, ActionName(opener), NoTarget, pos));
+            // No source name: phase trackers match the id alone, while the cast's own trigger (Quadruple Slap's
+            // tank buster call) also wants the boss name, so it stays quiet.
+            Write(StartsCasting, string.Format(Inv, "{0:X8}||{1:X}|{2}|{3:X8}||0.000|{4}",
+                sourceId, opener, ActionName(opener), NoTarget, pos));
         Write(StartsCasting, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}|{5}|{6:0.000}|{7}",
             sourceId, ActorName(sourceId), cast.ActionId, ActionName(cast.ActionId),
             targetId, ActorName(targetId), cast.CastTime, pos));
