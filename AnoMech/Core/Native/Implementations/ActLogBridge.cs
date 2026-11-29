@@ -23,6 +23,15 @@ internal static class ActLogBridge
     private const int LosesEffect = 30;
     private const int Tether = 35;
     private const int DirectorControl = 33;
+    private const int StartsCastingExtra = 263;
+
+    // Sims start mid-fight, so the cast a log reader keys a phase on may never happen. First cast of a sim's
+    // mechanic -> the skipped cast to announce before it (cactbot's FRU phase tracker).
+    private static readonly Dictionary<uint, uint> PhaseOpeners = new()
+    {
+        [0x9D05] = 0x9CFF, // Diamond Dust <- Quadruple Slap (p2-dd)
+    };
+    private static readonly HashSet<uint> openersSent = new();
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -56,6 +65,7 @@ internal static class ActLogBridge
     public static void NewPull()
     {
         statuses.Clear();
+        openersSent.Clear();
         Write(DirectorControl, "80030000|4000000F|00|00|00|00");
         Write(DirectorControl, "80030000|4000000F|00|00|00|00");
     }
@@ -100,9 +110,15 @@ internal static class ActLogBridge
         var targetId = cast.Target?.ObjectId ?? NoTarget;
         if (targetId == 0) targetId = NoTarget;
         var src = ActorState(sourceId);
+        var pos = Pos(cast.Position, cast.Rotation == 0 ? src.Heading : cast.Rotation);
+        if (PhaseOpeners.TryGetValue(cast.ActionId, out var opener) && openersSent.Add(opener))
+            Write(StartsCasting, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}||0.000|{5}",
+                sourceId, ActorName(sourceId), opener, ActionName(opener), NoTarget, pos));
         Write(StartsCasting, string.Format(Inv, "{0:X8}|{1}|{2:X}|{3}|{4:X8}|{5}|{6:0.000}|{7}",
             sourceId, ActorName(sourceId), cast.ActionId, ActionName(cast.ActionId),
-            targetId, ActorName(targetId), cast.CastTime, Pos(cast.Position, cast.Rotation == 0 ? src.Heading : cast.Rotation)));
+            targetId, ActorName(targetId), cast.CastTime, pos));
+        // Cast location (ground-targeted AoEs); cactbot reads e.g. Icicle Impact spawn directions from this.
+        Write(StartsCastingExtra, string.Format(Inv, "{0:X8}|{1:X4}|{2}", sourceId, cast.ActionId, pos));
     }
 
     public static void Effect(uint sourceId, ActionEffectData effect, uint sequence)
