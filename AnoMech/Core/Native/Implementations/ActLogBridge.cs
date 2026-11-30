@@ -30,6 +30,8 @@ internal static class ActLogBridge
     private static readonly Dictionary<uint, uint> PhaseOpeners = new()
     {
         [0x9D05] = 0x9CFF, // Diamond Dust <- Quadruple Slap (p2-dd)
+        [0x9D4A] = 0x9D49, // Ultimate Relativity <- Hell's Judgment (p3-ur)
+        [0x9D6D] = 0x9D36, // Darklit Dragonsong <- Materialization (p4-dld)
     };
     private static readonly HashSet<uint> openersSent = new();
 
