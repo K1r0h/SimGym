@@ -74,7 +74,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             if (handle.IsCancelled) return;
             if (casting == handle) casting = null;
             Release(action, target, location, castTarget, animationVariation, delivery);
-        });
+        }, Judging.None);
     }
 
     // False when nothing was on its bar.
@@ -182,6 +182,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
     private void Resolve(EnemyAction action, SimCharacter? target, SimCharacter? originator, Vector3? location, Delivery delivery, float releaseDelay)
     {
+        world.Events.NoteHit();
         var party = world.Party;
         var origin = target is not null && target != caster && IsDirectional(action)
             ? caster.Placement().Face(target.Position)
@@ -210,16 +211,16 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         delivery.CasterStates = ctx.CasterStates;
         delivery.Unknown3D = ctx.Unknown3D;
         foreach (var (status, revealAt, announceGain) in ctx.HiddenStatuses)
-            Schedule(revealAt, () => status.Reveal(announceGain));
+            Schedule(revealAt, () => status.Reveal(announceGain), Judging.None);
         foreach (var (who, statusId, announceLoss, listed) in ctx.ImpactRemovals)
             Schedule(action.Timing.ImpactDelay, () =>
             {
                 if (who.IsAlive()) who.FindStatus(statusId)?.Despawn(announceLoss, listed);
-            });
+            }, Judging.None);
         // After the statuses it confirms, ahead of the deaths it shares a time with, so the killing
         // hit lands on a living target.
         if (ctx.Outcomes.Any(o => o.Damage is not null || o.Instakilled || o.ChangedSlots.Count > 0) || ctx.CasterStates.Count > 0)
-            Schedule(action.Timing.ImpactDelay, () => Impact(delivery));
+            Schedule(action.Timing.ImpactDelay, () => Impact(delivery), Judging.None);
         foreach (var outcome in ctx.Outcomes)
         {
             var who = outcome.Target;
@@ -237,7 +238,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 });
             }
             if (outcome.Killed)
-                Schedule(action.Timing.ImpactDelay, () => who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation)));
+                Schedule(action.Timing.ImpactDelay, () => who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation)), Judging.None);
         }
     }
 
@@ -319,9 +320,9 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
     // Anything due now runs inline: an instant action resolves inside the Cast() call, so casts
     // issued in one timeline event see each other's statuses in call order.
-    private void Schedule(float delay, Action run)
+    private void Schedule(float delay, Action run, Judging judging = Judging.Hit)
     {
         if (delay <= 0f) run();
-        else world.Events.Add(delay, run);
+        else world.Events.Add(judging, delay, run);
     }
 }

@@ -106,7 +106,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     // While a status locks movement only forced moves run (a forced Follow included); an AI order
     // is dropped, not deferred.
-    public void MoveTo(Vector3 target, float speed = 6f, float? finalRotation = null) => MoveTo(new WalkOrder(target, speed, finalRotation));
+    public void MoveTo(Vector3 target, float speed = 6f, float? finalRotation = null) => MoveTo(new WalkOrder(target, speed, finalRotation) { Rush = true });
     internal void MoveTo(WalkOrder order)
     {
         if (this.IsAlive() && !MovementLocked) Motion.MoveTo(AsFollowed(order));

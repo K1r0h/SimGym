@@ -98,13 +98,23 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     // still aims where it faced; only the model turns at the turn speed.
     public override void TurnTo(float newRotation)
     {
+        Turn(newRotation);
+        navigator.Turned(newRotation);
+    }
+
+    private void Turn(float newRotation)
+    {
         rotation = newRotation;
         model.Turn(newRotation);
     }
 
-    void INavigated.Turn(float newRotation) => TurnTo(newRotation);
+    void INavigated.Turn(float newRotation) => Turn(newRotation);
 
-    public override void Face(Vector3 target) => navigator.Face(target);
+    public override void Face(Vector3 target)
+    {
+        navigator.Face(target);
+        navigator.Turned(rotation, target);
+    }
 
     public override void MoveTo(WalkOrder order) => navigator.MoveTo(order);
 

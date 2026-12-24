@@ -26,6 +26,9 @@ public sealed class AiManager
     // arrives short. Only ever makes arrival earlier.
     private const float MoveDeadlineSafetyMargin = 0.25f;
 
+    // A move with less slack than this is made in a rush: the strat has it start on time.
+    private const float RushedBelow = 0.3f;
+
     private readonly SimWorld world;
 
     public AiManager(SimWorld world)
@@ -40,7 +43,7 @@ public sealed class AiManager
     public void Move(float time, Func<IAiMove> positions, float jitter = DefaultJitter, float? arrivalTime = null, bool sprint = false,
         float? facing = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(Judging.Order, time, () =>
         {
             var move = positions();
             for (int i = 0; i < 8; i++)
@@ -60,8 +63,8 @@ public sealed class AiManager
                 if (sprinting) partyMember?.UseAction(JobActions.Sprint);
                 // `for`: the spot before the jitter, which each client rolls on its own stream.
                 AnoMech.Core.DiagnosticLog.Info($"[AiManager] Move@{time:F1}: {role} ({member.Position.X:F1},{member.Position.Z:F1}) -> ({target.X:F1},{target.Z:F1}) for ({local.X:F2},{local.Y:F2}) {dist:F1}y{(sprinting ? " sprinting" : "")}{(delay > 0f ? $", leaving in {delay:F2}s" : "")}.");
-                var order = new WalkOrder(target, speed, facing) { Spot = new Vector3(local.X, 0f, local.Y), Scatter = jitter };
-                if (delay > 0f) world.BotHabits.SetOff(member, delay, () => member.MoveTo(order), file, line);
+                var order = new WalkOrder(target, speed, facing) { Scatter = (new Vector3(local.X, 0f, local.Y), jitter), Rush = delay < RushedBelow, Sprint = sprinting };
+                if (delay > 0f) world.BotHabits.SetOff(member, target, delay, leaveBy => member.MoveTo(order with { LeaveBy = leaveBy }), file: file, line: line);
                 else member.MoveTo(order);
             }
         }, file, line);
@@ -77,7 +80,7 @@ public sealed class AiManager
     // Arm's Length or Surecast, whichever each one's job has. No roles = the whole party.
     public void Kbi(float time, IReadOnlyCollection<PartyRole>? roles = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(Judging.None, time, () =>
         {
             foreach (var role in roles ?? Enum.GetValues<PartyRole>())
                 if (world.Party.Get(role) is ISimPartyMember member)
@@ -89,7 +92,7 @@ public sealed class AiManager
     // spawn mid-run.
     public void Provoke(float time, PartyRole role, Func<SimEnemy?> enemy, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(Judging.None, time, () =>
         {
             if (world.Party.Get(role) is ISimPartyMember member && enemy() is { } target)
                 member.UseAction(JobActions.Provoke, target);
@@ -98,7 +101,7 @@ public sealed class AiManager
 
     public void Automarker(float time, Func<Dictionary<PartyRole, Sign>> mapping, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(Judging.None, time, () =>
         {
             world.Party.ClearMarks();
             var marks = mapping();

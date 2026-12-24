@@ -5,6 +5,16 @@ using System.Runtime.CompilerServices;
 
 namespace AnoMech.Core.Game;
 
+// Whether an entry looks at where the party stands. Bots that dawdle (Ai.BotHabits) mind it.
+public enum Judging
+{
+    Unknown,
+    None,
+    Hit,
+    // A strat gives its next order.
+    Order,
+}
+
 // Time-based event queue. Owned by Game; scenarios schedule actions via the
 // world.Events passthrough (world.Events.Add(offset, ...)) and SimObjects that
 // need to schedule receive the instance via constructor injection. Game.Tick
@@ -14,6 +24,10 @@ public sealed class EventScheduler
 {
     private readonly List<Entry> entries = new();
     private float elapsed;
+
+    // Timeline lines that dealt a hit as they fired this run: a loop's next round will too.
+    private readonly HashSet<string> hittingLines = new();
+    private string? firing;
 
     public float Elapsed => elapsed;
 
@@ -41,30 +55,30 @@ public sealed class EventScheduler
     // to report completion themselves.
     public bool IsEmpty => entries.Count == 0;
 
-    public IEnumerable<float> DueTimes
+    // An action landed just now.
+    public void NoteHit()
+    {
+        if (firing is not null) hittingLines.Add(firing);
+    }
+
+    // The entries ahead that where somebody stands may matter to, in order.
+    public IEnumerable<(float Time, Judging Judging)> Judgings
     {
         get
         {
-            foreach (var entry in entries) yield return entry.Time;
+            foreach (var entry in entries)
+                if (entry.Judging == Judging.Unknown && hittingLines.Contains(entry.Source)) yield return (entry.Time, Judging.Hit);
+                else if (entry.Judging != Judging.None) yield return (entry.Time, entry.Judging);
         }
     }
 
-    // When the first entry due at `time` or later fires.
-    public float? NextFrom(float time)
-    {
-        foreach (var entry in entries)
-            if (entry.Time >= time) return entry.Time;
-        return null;
-    }
-
-    // When the last entry due before `time` fires.
-    public float? LastBefore(float time)
+    public float? LastHitBefore(float before)
     {
         float? last = null;
-        foreach (var entry in entries)
+        foreach (var (time, judging) in Judgings)
         {
-            if (entry.Time >= time) break;
-            last = entry.Time;
+            if (time >= before) break;
+            if (judging == Judging.Hit) last = time;
         }
         return last;
     }
@@ -72,10 +86,14 @@ public sealed class EventScheduler
     // The caller's file:line rides along to the fire log, so a trace line leads back to the
     // timeline entry. Wrappers that schedule on their caller's behalf forward their own caller info.
     public void Add(float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => Add(Judging.Unknown, offset, action, file, line);
+
+    // For an entry whose bearing on where people stand is known.
+    public void Add(Judging judging, float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var time = elapsed + MathF.Max(0f, offset);
         var index = entries.FindIndex(e => e.Time > time);
-        var entry = new Entry(time, action, $"{Path.GetFileName(file)}:{line}");
+        var entry = new Entry(time, action, judging, $"{Path.GetFileName(file)}:{line}");
         if (index < 0) entries.Add(entry);
         else entries.Insert(index, entry);
     }
@@ -97,6 +115,7 @@ public sealed class EventScheduler
             // nothing but a log line to show for it. Isolating each entry means
             // one broken callback loses only itself.
             Plugin.Log.Verbose($"[EventScheduler] fired {due.Source} (due {due.Time:F2})");
+            firing = due.Judging == Judging.Unknown ? due.Source : null;
             try
             {
                 due.Action();
@@ -105,14 +124,16 @@ public sealed class EventScheduler
             {
                 DiagnosticLog.Warn($"[EventScheduler] Scheduled action at t={due.Time:F2} ({due.Source}) threw and was skipped: {e}");
             }
+            firing = null;
         }
     }
 
     public void Clear()
     {
         entries.Clear();
+        hittingLines.Clear();
         elapsed = 0f;
     }
 
-    private readonly record struct Entry(float Time, Action Action, string Source);
+    private readonly record struct Entry(float Time, Action Action, Judging Judging, string Source);
 }

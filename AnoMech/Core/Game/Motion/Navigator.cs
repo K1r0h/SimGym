@@ -37,16 +37,25 @@ internal sealed class Navigator(INavigated walker)
     // A follow lands exactly on the hitbox edge; float error mustn't keep it walking.
     private const float FollowArrivalSlack = 0.05f;
 
+    // A walker keeping to a line (WalkOrder.LineFrom) heads for the point this far ahead on it.
+    private const float LineLead = 1f;
+
     private Vector3? destination;
     private float speed;
     private float? finalRotation;
     private int steerSide;
     private bool moveForced;
     private float veer;
+    private bool sidesteps;
+    private bool dawdles;
+
+    // What the walker was last told to face, unless it was turned or sent elsewhere since.
+    private Vector3? facedPoint;
+    private Vector3? lineFrom;
 
     // An order the walker hasn't reacted to yet; until it does, it carries on with the last one.
     private WalkOrder? pending;
-    private float reactIn;
+    private WalkOrder? next;
 
     private SimCharacter? followTarget;
     private bool followForced;
@@ -69,23 +78,25 @@ internal sealed class Navigator(INavigated walker)
 
     public void MoveTo(WalkOrder order)
     {
-        if (order.ReactSeconds > 0f)
+        if (order.LeaveWhen is not null)
         {
             pending = order;
-            reactIn = order.ReactSeconds;
             return;
         }
         SetDestination(order.To, order.Speed, order.FinalRotation, forced: false);
         veer = order.Veer;
+        sidesteps = order.Sidesteps;
+        dawdles = order.Dawdles;
+        if (!sidesteps) facedPoint = null;
+        next = order.Then;
+        lineFrom = order.LineFrom;
     }
 
     private void MoveTo(Vector3 to, float sp) => SetDestination(to, sp, null, forced: false);
 
-    private void TickReaction(float deltaSeconds)
+    private void TickPending()
     {
-        if (pending is not { } order) return;
-        reactIn -= deltaSeconds;
-        if (reactIn <= 0f) MoveTo(order with { ReactSeconds = 0f });
+        if (pending is { LeaveWhen: { } due } order && due()) MoveTo(order with { LeaveWhen = null });
     }
 
     // forced: the mechanic itself is taking control (UMAD P1's Confusion), as opposed to a
@@ -197,6 +208,10 @@ internal sealed class Navigator(INavigated walker)
         }
         destination = to;
         veer = 0f;
+        next = null;
+        lineFrom = null;
+        sidesteps = false;
+        dawdles = false;
         moveForced = forced;
         speed = MathF.Max(0f, sp);
         finalRotation = finalRot;
@@ -206,7 +221,7 @@ internal sealed class Navigator(INavigated walker)
     // speedFactor scales every order's speed: the walker's statuses' (MovementSpeed).
     public void Tick(float deltaSeconds, bool held, float speedFactor = 1f)
     {
-        TickReaction(deltaSeconds);
+        TickPending();
         if (held)
         {
             walker.Halt();
@@ -237,17 +252,20 @@ internal sealed class Navigator(INavigated walker)
 
         if (distSq <= step * step || step <= 0f)
         {
-            var rot = finalRotation ?? (distSq > 1e-6f ? MathF.Atan2(dx, dz) : walker.Rotation);
+            var rot = finalRotation ?? (distSq > 1e-6f && !sidesteps ? MathF.Atan2(dx, dz) : walker.Rotation);
             var arrival = new Vector3(dest2.X, dest.Y, dest2.Y);
             walker.Step(arrival, arrival, walkSpeed, arrived: true);
             walker.Turn(rot);
             finalRotation = null;
+            if ((dawdles || sidesteps) && facedPoint is { } point) Face(point);
+            pending ??= next;
             EndWalk();
         }
         else
         {
             var dist = MathF.Sqrt(distSq);
             var desired = new Vector2(dx / dist, dz / dist);
+            if (lineFrom is { } start) desired = AlongLine(new Vector2(start.X, start.Z), dest2, new Vector2(cur.X, cur.Z), desired);
             if (veer != 0f) desired = Vector2.Transform(desired, Matrix3x2.CreateRotation(veer));
             // A no-op (returns `desired`) when the field is empty or nothing blocks.
             var heading = walker.Obstacles.Steer(new Vector2(cur.X, cur.Z), desired, dist, ref steerSide);
@@ -257,8 +275,17 @@ internal sealed class Navigator(INavigated walker)
                 ? new Vector3(dest2.X, dest.Y, dest2.Y)
                 : new Vector3(cur.X + heading.X * lead, cur.Y, cur.Z + heading.Y * lead);
             walker.Step(next, glide, walkSpeed, arrived: false);
-            if (walker.TurnsAlongPath) walker.Turn(MathF.Atan2(heading.X, heading.Y));
+            if (walker.TurnsAlongPath && !sidesteps) walker.Turn(MathF.Atan2(heading.X, heading.Y));
         }
+    }
+
+    private static Vector2 AlongLine(Vector2 from, Vector2 to, Vector2 at, Vector2 straight)
+    {
+        var length = Vector2.Distance(from, to);
+        if (length < 1e-3f) return straight;
+        var along = (to - from) / length;
+        var ahead = from + along * Math.Clamp(Vector2.Dot(at - from, along) + LineLead, 0f, length);
+        return Vector2.DistanceSquared(ahead, at) > 1e-6f ? Vector2.Normalize(ahead - at) : straight;
     }
 
     private void TickFollow(float deltaSeconds)
@@ -292,7 +319,7 @@ internal sealed class Navigator(INavigated walker)
             // the walk may already have stopped itself on the edge point).
             if (IsMoving || followWalking) followCooldown = FollowArrivalCooldown;
             followWalking = false;
-            Stop();
+            EndWalk();
             Face(target);
         }
         else
@@ -305,6 +332,13 @@ internal sealed class Navigator(INavigated walker)
             SetDestination(new Vector3(target.X + edge.X, target.Y, target.Z + edge.Y), speed, null, followForced);
             internalReissue = false;
         }
+    }
+
+    // The walker was turned from outside, not along its walk.
+    public void Turned(float rotation, Vector3? toward = null)
+    {
+        facedPoint = toward;
+        if (dawdles && destination != null) finalRotation = rotation;
     }
 
     // A lock landing mid-move stops what the AI ordered; a forced follow carries on.
@@ -326,6 +360,7 @@ internal sealed class Navigator(INavigated walker)
     private void EndWalk()
     {
         destination = null;
+        next = null;
         interceptTether = null;
         walker.Halt();
     }
