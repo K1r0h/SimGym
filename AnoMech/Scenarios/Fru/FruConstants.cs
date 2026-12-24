@@ -104,6 +104,7 @@ public static class FruConstants
     public static class BNpcBaseId
     {
         public const uint Fatebreaker = 17819;
+        public const uint FatebreakersImage = 17820;
         public const uint UsurperP2 = 17823;
         public const uint FrozenMirror = 17824;
         public const uint HolyLight = 17826;
@@ -135,6 +136,7 @@ public static class FruConstants
     public static class BNpcNameId
     {
         public const uint Fatebreaker = 9707;
+        public const uint FatebreakersImage = 9708;
         public const uint Oracle = 9832;
         public const uint SorrowsHourglass = 9823;
         public const uint DelightsHourglass = 9825;
@@ -171,6 +173,7 @@ public static class FruConstants
     public static class LayoutId
     {
         public const uint Fatebreaker = 0xA55BF4;
+        public const uint FatebreakersImage = 0xA55BF5;
         public const uint UsurperP2 = 0xA55BF8;
         public const uint FrozenMirror = 0xA55BF9;
         public const uint HolyLight = 0xA55BFA;
@@ -207,6 +210,14 @@ public static class FruConstants
         public const uint Sinsmite = 40149;
         public const uint PowderMarkTrail = 40168;
         public const uint BurnMark = 40169;
+        public const uint UtopianSkyFire = 40154;
+        public const uint UtopianSkyLightning = 40155;
+        public const uint BlastingZone = 40157;
+        public const uint BlastingZoneCast = 40158;
+        public const uint SinboundFire = 40159;
+        public const uint SinboundThunder = 40160;
+        public const uint ImageCyclonicBreakFire = 40329;
+        public const uint ImageCyclonicBreakLightning = 40330;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;
@@ -339,6 +350,8 @@ public static class FruConstants
     public static class StatusId
     {
         public const ushort PowderMarkTrail = 4166;
+        // Hides an image from anyone not close to it.
+        public const ushort Concealed = 1621;
         // Two Burn Marks on one player kill by damage alone, with no retail status to show for it.
         public const ushort BurnMarkHit = SimOnlyStatus.First + 0;
         public const ushort ThinIce = 911;
@@ -455,6 +468,9 @@ public static class FruConstants
     {
         // Ultimate Relativity's rewind, played by the carry back to each player's Return.
         public const ushort Rewind = 8488;
+        // mon_sp/hide/mon_sp003, mon_sp/hide/mon_sp004.
+        public const ushort ImageHide = 4575;
+        public const ushort RaisedImageHide = 4576;
         // mon_sp/show/mon_sp006, mon_sp/hide/mon_sp008, mon_sp/hide/mon_sp009.
         public const ushort MirrorShow = 4566;
         public const ushort MirrorHide = 4580;

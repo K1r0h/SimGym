@@ -86,6 +86,27 @@ public static class FruActions
         DeathExplanation = "the tanks take one Burn Mark each, 10y from everyone else",
     };
 
+    public static readonly EnemyAction BlastingZone = new(ActionId.BlastingZone)
+    {
+        Cast = new() { AnimationLock = 2.44f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.81f },
+    };
+
+    public static readonly EnemyAction SinboundFire = new(ActionId.SinboundFire)
+    {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.71f },
+    };
+
+    public static readonly EnemyAction SinboundThunder = new(ActionId.SinboundThunder)
+    {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)
