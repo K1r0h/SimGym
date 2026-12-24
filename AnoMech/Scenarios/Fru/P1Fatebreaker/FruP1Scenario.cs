@@ -16,6 +16,7 @@ public enum FruP1Parts
     BurnishedGlory = 16,
     FallOfFaith = 32,
     Towers = 64,
+    All = Opener | UtopianSky | ImageCyclonicBreak | TurnOfTheHeavens | BurnishedGlory | FallOfFaith | Towers,
 }
 
 // A stretch of P1. Every piece is written on the phase's one clock, whose zero is 5s before the
