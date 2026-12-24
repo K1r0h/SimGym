@@ -15,8 +15,9 @@ namespace AnoMech.Core.Game.Ai;
 // everything a scenario or a cast is about to do sits in the EventScheduler, so a bot that still
 // reaches its spot before the first event after a perfect bot would, and leaves no earlier than the
 // last event before a perfect bot does, was in the right place whenever anything could have hit it.
-// How far off the spot it may stand follows from how far the strat scatters its own bots there and
-// how far the bot walked: a short step is a correction, and people make those exactly.
+// On the way it may trail a perfect bot by only a little whenever something is due. How far off the
+// spot it may stand is how far the strat scatters its own bots there, which the strat is known to
+// survive; a spot the strat gives exactly is taken exactly.
 //
 // Draws from streams of its own, so the mechanic's rolls for a seed are the same at every level.
 public sealed class BotHabits(SimWorld world)
@@ -24,19 +25,23 @@ public sealed class BotHabits(SimWorld world)
     // Offsets are per axis, in yalms.
     private sealed record Style(
         float React, float ReactLean, float ReactNoise, float SpotLean, float SpotNoise, float Veer, float Turn,
-        float SpotCap, float Overrun, float MistakeChance);
+        float Trail, float SpotStretch, float SpotSlack, float Overrun, float MistakeChance);
 
     private static readonly Style Human = new(
         React: 0.6f, ReactLean: 0.12f, ReactNoise: 0.25f, SpotLean: 0.2f, SpotNoise: 0.4f, Veer: 0.13f, Turn: 0.06f,
-        SpotCap: 1f, Overrun: 0f, MistakeChance: 0f);
+        Trail: 1f, SpotStretch: 1f, SpotSlack: 0f, Overrun: 0f, MistakeChance: 0f);
 
     private static readonly Style Messy = new(
         React: 0.8f, ReactLean: 0.25f, ReactNoise: 0.4f, SpotLean: 0.35f, SpotNoise: 0.7f, Veer: 0.2f, Turn: 0.12f,
-        SpotCap: 1.5f, Overrun: 0.15f, MistakeChance: 0.01f);
+        Trail: 2f, SpotStretch: 2f, SpotSlack: 0.2f, Overrun: 0.15f, MistakeChance: 0.01f);
 
     private const float QuickestReaction = 0.15f;
     private const float ArrivalMargin = 0.05f;
     private const float MaxVeer = 0.35f;
+
+    // A walk that keeps `veer` off the line all the way in strays this share of veer * length.
+    private const float StrayPerVeer = 0.37f;
+    private const float MaxStray = 0.5f;
     private const float ArenaEdgeMargin = 0.4f;
 
     // An order for the same place, or one on the heels of the last, is a strat steering its bot
@@ -75,12 +80,13 @@ public sealed class BotHabits(SimWorld world)
         var steering = now - bot.AskedAt < SteeringInterval;
         bot.Asked = order.To;
         bot.AskedAt = now;
+        var spot = order.Spot ?? order.To;
         if (steering || (sameOrder && member.MoveDestination is not null))
-            return order with { To = order.To + Flat(bot.Offset) };
+            return bot.Offset == Vector2.Zero ? order : order with { To = spot + Flat(bot.Offset) };
 
         var react = MathF.Max(QuickestReaction, bot.React + style.ReactNoise * Gauss(bot.Rng));
         var offset = bot.Spot + new Vector2(Gauss(bot.Rng), Gauss(bot.Rng)) * style.SpotNoise;
-        var veer = Math.Clamp(style.Veer * Gauss(bot.Rng), -MaxVeer, MaxVeer);
+        var veer = style.Veer * Gauss(bot.Rng);
         var turn = style.Turn * Gauss(bot.Rng);
         var slip = bot.Rng.NextSingle();
         var lateSlip = bot.Rng.NextBool();
@@ -91,26 +97,40 @@ public sealed class BotHabits(SimWorld world)
         var distance = FlatDistance(from, order.To);
         var mistaken = slip < style.MistakeChance;
 
-        offset = Shorten(offset, SpotCap(order, distance));
+        var maxVeer = MathF.Min(MaxVeer, MaxStray / (StrayPerVeer * MathF.Max(distance, 0.1f)));
+        veer = Math.Clamp(veer, -maxVeer, maxVeer);
+        offset = Shorten(offset, order.Scatter * style.SpotStretch + style.SpotSlack);
         if (mistaken && !lateSlip) offset = Vector2.Normalize(offset + new Vector2(1e-3f, 0f)) * (1.5f + 2f * slipSize);
-        if (LeavesArena(order.To + Flat(offset))) offset = Vector2.Zero;
+        var to = offset == Vector2.Zero || LeavesArena(spot + Flat(offset)) ? order.To : spot + Flat(offset);
 
         if (speed > 0f && !mistaken)
         {
             var spare = Spare(now, now + distance / speed);
-            if (Travel(offset, veer) > distance / speed + spare) (offset, veer) = (Vector2.Zero, 0f);
-            react = Math.Clamp(distance / speed + spare + style.Overrun - Travel(offset, veer), 0f, react);
+            if (Travel(to, veer) > distance / speed + spare) (to, veer) = (order.To, 0f);
+            react = Math.Clamp(distance / speed + spare + style.Overrun - Travel(to, veer), 0f, react);
+            react = MathF.Min(react, LongestTrail(now, distance / speed, react, style.Trail / speed));
         }
         else if (mistaken && lateSlip) react += 0.7f + slipSize;
 
-        bot.Offset = offset;
+        bot.Offset = to == order.To ? Vector2.Zero : offset;
         return order with
         {
-            To = order.To + Flat(offset), ReactSeconds = react, Veer = veer,
+            To = to, ReactSeconds = react, Veer = veer,
             FinalRotation = order.FinalRotation is { } rotation ? MathUtil.NormalizeRotation(rotation + turn) : null,
         };
 
-        float Travel(Vector2 off, float bend) => FlatDistance(from, order.To + Flat(off)) / MathF.Cos(bend) / speed;
+        float Travel(Vector3 end, float bend) => FlatDistance(from, end) / MathF.Cos(bend) / speed;
+    }
+
+    // `react`, or `trail` if anything is due while the bot would be further behind than that.
+    private float LongestTrail(float now, float walk, float react, float trail)
+    {
+        foreach (var due in world.Events.DueTimes)
+        {
+            if (due > now + walk + react) break;
+            if (due > now + trail) return MathF.Min(react, trail);
+        }
+        return react;
     }
 
     // Seconds after a perfect arrival before anything can happen.
@@ -147,9 +167,6 @@ public sealed class BotHabits(SimWorld world)
         var away = target - member.Position;
         return member.Position + new Vector3(away.X * cos - away.Z * sin, away.Y, away.X * sin + away.Z * cos);
     }
-
-    private float SpotCap(WalkOrder order, float distance)
-        => style!.SpotCap * MathF.Min(0.15f + 1.5f * (order.Scatter ?? 0.1f), 0.1f + 0.12f * distance);
 
     private bool LeavesArena(Vector3 spot)
         => world.IsOutsideArena(spot + Vector3.Normalize(spot with { Y = 0f } + new Vector3(1e-3f, 0f, 0f)) * ArenaEdgeMargin);

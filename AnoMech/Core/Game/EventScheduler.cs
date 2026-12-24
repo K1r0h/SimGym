@@ -41,6 +41,14 @@ public sealed class EventScheduler
     // to report completion themselves.
     public bool IsEmpty => entries.Count == 0;
 
+    public IEnumerable<float> DueTimes
+    {
+        get
+        {
+            foreach (var entry in entries) yield return entry.Time;
+        }
+    }
+
     // When the first entry due at `time` or later fires.
     public float? NextFrom(float time)
     {

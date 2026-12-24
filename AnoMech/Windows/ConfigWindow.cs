@@ -80,7 +80,7 @@ public class ConfigWindow : Window, IDisposable
         }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Perfect: bots move exactly as the strat says.\n" +
-                             "Human: they react late and stand a little off, but still survive.\n" +
+                             "Human: they react late and stand a little off, but should still survive.\n" +
                              "Messy: sloppier, and now and then someone makes a real mistake.\n" +
                              "Applies from the next start. In multiplayer the host's choice counts.");
 

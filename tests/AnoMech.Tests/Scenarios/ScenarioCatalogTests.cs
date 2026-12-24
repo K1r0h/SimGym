@@ -1,4 +1,5 @@
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Scenarios;
 
 namespace AnoMech.Tests;
@@ -15,8 +16,10 @@ public class ScenarioCatalogTests
     public void SunnyDay(Type scenarioType, int strat)
     {
         var seeds = TestContext.Parameters.Get("SunnySeeds", 1);
+        var level = Enum.Parse<BotMovement>(TestContext.Parameters.Get("BotMovement", nameof(BotMovement.Perfect)));
+        var options = new ScenarioRunOptions { Configure = c => c.BotMovement = level };
         var failures = Enumerable.Range(0, seeds)
-            .Select(_ => ScenarioRun.Execute(scenarioType, strat, Random.Shared.Next()))
+            .Select(_ => ScenarioRun.Execute(scenarioType, strat, Random.Shared.Next(), options))
             .Where(run => !run.Passed)
             .ToList();
 

@@ -60,7 +60,7 @@ public sealed class AiManager
                 if (sprinting) partyMember?.UseAction(JobActions.Sprint);
                 // `for`: the spot before the jitter, which each client rolls on its own stream.
                 AnoMech.Core.DiagnosticLog.Info($"[AiManager] Move@{time:F1}: {role} ({member.Position.X:F1},{member.Position.Z:F1}) -> ({target.X:F1},{target.Z:F1}) for ({local.X:F2},{local.Y:F2}) {dist:F1}y{(sprinting ? " sprinting" : "")}{(delay > 0f ? $", leaving in {delay:F2}s" : "")}.");
-                var order = new WalkOrder(target, speed, facing) { Scatter = jitter };
+                var order = new WalkOrder(target, speed, facing) { Spot = new Vector3(local.X, 0f, local.Y), Scatter = jitter };
                 if (delay > 0f) world.BotHabits.SetOff(member, delay, () => member.MoveTo(order), file, line);
                 else member.MoveTo(order);
             }
