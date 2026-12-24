@@ -1,0 +1,63 @@
+using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios.Fru.P1Fatebreaker;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Fru.FruConstants;
+using static AnoMech.Tests.NegativeRun;
+
+namespace AnoMech.Tests;
+
+// Pinned: the opener in fire.
+//
+//   12.11 a cone from (0,0) at each player on their clock spot: MT N, C NE, OT E, M2 SE, SH S, M1 SW, RH W, R NW.
+//   14.17 the same cones again; the party stands 22.5° off them.
+//   14.19 pairs: MT+R NNW, OT+C ENE, SH+M2 SSE, RH+M1 WSW.
+//   16.22 the cones turned 22.5° clockwise, 18.28 turned 45°.
+//   21.94 Powder Mark Trail on MT; 38.06 it explodes with MT (1,-18.8) and OT (13.2,-13.5) nearest.
+public class FruP1FatebreakerScenarioTests
+{
+    private static NegativeRun<FruP1FatebreakerScenario> Fatebreaker(PartyRole player, Action<FruP1FatebreakerStateOverrides>? tweak = null)
+        => Negative<FruP1FatebreakerScenario>(player)
+            .Overrides<FruP1FatebreakerStateOverrides>(o =>
+            {
+                o.OpenerPairs = true;
+                tweak?.Invoke(o);
+            });
+
+    [Test]
+    public void BaitingOnTopOfAnotherPlayerKillsBoth()
+        => Fatebreaker(OffTank)
+            .TeleportAt(11.9f, to: new(0, -6.8f))
+            .ShouldKill(ActionId.CyclonicBreakBait, MainTank, OffTank);
+
+    [TestCase(13.9f, 0f, -7f)]
+    [TestCase(16f, 2.7f, -6.5f)]
+    [TestCase(18.1f, 0f, -7f)]
+    public void StandingInRepeatedConeDies(float at, float x, float z)
+        => Fatebreaker(MainTank)
+            .TeleportAt(at, to: new(x, z))
+            .ShouldKill(ActionId.CyclonicBreakRepeat, MainTank);
+
+    [Test]
+    public void LeavingYourPairKillsYourPartner()
+        => Fatebreaker(RegenHealer)
+            .TeleportAt(14.1f, to: new(-16.6f, 6.9f))
+            .ShouldKill(ActionId.Sinsmoke, MeleeDpsA);
+
+    [Test]
+    public void ClumpedSpreadDies()
+        => Fatebreaker(RegenHealer, o => o.OpenerPairs = false)
+            .TeleportAt(14.1f, to: new(-6.5f, 2.7f))
+            .ShouldKill(ActionId.Sinsmite, RegenHealer, MeleeDpsA);
+
+    [Test]
+    public void TanksTogetherDieToBurnMark()
+        => Fatebreaker(OffTank)
+            .TeleportAt(37.9f, to: new(4f, -18.8f))
+            .ShouldKill(ActionId.BurnMark, MainTank, OffTank);
+
+    [Test]
+    public void NonTankNearestTheMarkDies()
+        => Fatebreaker(MeleeDpsA)
+            .TeleportAt(37.9f, to: new(3f, -8.3f))
+            .ShouldKill(ActionId.BurnMark, MeleeDpsA);
+}

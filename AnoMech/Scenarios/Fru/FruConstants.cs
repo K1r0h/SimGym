@@ -28,6 +28,8 @@ public static class FruConstants
 
     public static class WeatherId
     {
+        // UNVERIFIED: the first weather n4gw lists; the later phases' and the victory scene's follow it.
+        public const byte Fatebreaker = 2;
         public const byte Usurper = 35;
         public const byte Oracle = 105;
         // Ultimate Relativity and Crystallize Time, while time is stopped.
@@ -38,6 +40,7 @@ public static class FruConstants
 
     public static class BgmId
     {
+        public const ushort Fatebreaker = 20134;
         public const ushort Usurper = 20135;
         public const ushort Oracle = 20105;
         public const ushort OracleAndUsurper = 20137;
@@ -100,6 +103,7 @@ public static class FruConstants
 
     public static class BNpcBaseId
     {
+        public const uint Fatebreaker = 17819;
         public const uint UsurperP2 = 17823;
         public const uint FrozenMirror = 17824;
         public const uint HolyLight = 17826;
@@ -130,6 +134,7 @@ public static class FruConstants
 
     public static class BNpcNameId
     {
+        public const uint Fatebreaker = 9707;
         public const uint Oracle = 9832;
         public const uint SorrowsHourglass = 9823;
         public const uint DelightsHourglass = 9825;
@@ -165,6 +170,7 @@ public static class FruConstants
 
     public static class LayoutId
     {
+        public const uint Fatebreaker = 0xA55BF4;
         public const uint UsurperP2 = 0xA55BF8;
         public const uint FrozenMirror = 0xA55BF9;
         public const uint HolyLight = 0xA55BFA;
@@ -191,6 +197,16 @@ public static class FruConstants
         // Unnamed; the Oracle uses it before walking back to the centre.
         public const uint OracleReposition = 40117;
         public const uint DrachenArmor = 40186;
+
+        // -- P1 --
+        public const uint CyclonicBreakFire = 40144;
+        public const uint CyclonicBreakLightning = 40148;
+        public const uint CyclonicBreakBait = 40145;
+        public const uint CyclonicBreakRepeat = 40146;
+        public const uint Sinsmoke = 40147;
+        public const uint Sinsmite = 40149;
+        public const uint PowderMarkTrail = 40168;
+        public const uint BurnMark = 40169;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;
@@ -322,6 +338,9 @@ public static class FruConstants
 
     public static class StatusId
     {
+        public const ushort PowderMarkTrail = 4166;
+        // Two Burn Marks on one player kill by damage alone, with no retail status to show for it.
+        public const ushort BurnMarkHit = SimOnlyStatus.First + 0;
         public const ushort ThinIce = 911;
         public const ushort Levitation = 1390;
         public const ushort Incurable = 2398;
@@ -382,6 +401,7 @@ public static class FruConstants
     public static class LockonId
     {
         public const uint Stack = 62;                // com_share0c
+        public const uint PowderMarkTrail = 218;     // tank_lockon02k1
         public const uint Spread = 139;              // target_ae_s5f
         public const uint WaterCountdown = 184;      // m0581trg_dice0h
         public const uint FrigidStone = 345;         // tag_ae5m_8s_0v
