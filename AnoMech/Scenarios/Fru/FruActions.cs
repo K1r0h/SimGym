@@ -36,6 +36,79 @@ public static class FruActions
     private static IEnemyActionEffect ApplyFireResistanceDown(float duration, bool atImpact = false)
         => ApplyStatus(StatusId.FireResistanceDownII, duration, atImpact, amplitude: 72);
 
+    // -- P1 --
+
+    private static readonly VulnSpec VulnToPhysical = VulnerableTo(StatusId.PhysicalVulnerabilityUp);
+
+    // Cone width UNVERIFIED: real hits and misses fit any half-angle from 11.25° to 15°.
+    public static readonly EnemyAction CyclonicBreakBait = new(ActionId.CyclonicBreakBait)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = MathF.PI / 16f },
+        Effects = [Damage(VulnToPhysical), ApplyPhysicalVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    // Retail hits hard and leaves Damage Down rather than killing outright.
+    public static readonly EnemyAction CyclonicBreakRepeat = new(ActionId.CyclonicBreakRepeat)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = MathF.PI / 16f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    // Lethal alone is a simplification: retail sometimes leaves a lone target alive.
+    public static readonly EnemyAction Sinsmoke = new(ActionId.Sinsmoke)
+    {
+        Cast = new() { AnimationLock = 0.6f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic, split: Stack(2)), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.67f },
+    };
+
+    public static readonly EnemyAction Sinsmite = new(ActionId.Sinsmite)
+    {
+        Cast = new() { AnimationLock = 0.6f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    public static readonly EnemyAction PowderMarkTrail = new(ActionId.PowderMarkTrail)
+    {
+        Cast = new() { AnimationLock = 2.44f },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PowderMarkTrail, 16f), ApplyPhysicalVuln(14f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    public static readonly EnemyAction BurnMark = new(ActionId.BurnMark)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [Damage(VulnerableTo(StatusId.BurnMarkHit), TankBuster), ApplyStatus(StatusId.BurnMarkHit, 1f)],
+        Timing = new() { ImpactDelay = 0.63f },
+        DeathExplanation = "the tanks take one Burn Mark each, 10y from everyone else",
+    };
+
+    public static readonly EnemyAction BlastingZone = new(ActionId.BlastingZone)
+    {
+        Cast = new() { AnimationLock = 2.44f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.81f },
+    };
+
+    public static readonly EnemyAction SinboundFire = new(ActionId.SinboundFire)
+    {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.71f },
+    };
+
+    public static readonly EnemyAction SinboundThunder = new(ActionId.SinboundThunder)
+    {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)
