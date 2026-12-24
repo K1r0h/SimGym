@@ -363,6 +363,24 @@ public static class FruActions
     public static readonly EnemyAction TwinSilenceFirst = TwinBack(ActionId.TwinSilenceFirst, 2.1f, 1.1f);
     public static readonly EnemyAction TwinSilenceSecond = TwinFront(ActionId.TwinSilenceSecond, 3.1f, 0.81f);
 
+    // -- P2 Mirror, Mirror --
+
+    public static readonly EnemyAction MirrorMirror = new(ActionId.MirrorMirror)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+    };
+
+    private static EnemyAction ReflectedScytheKick(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = 4f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    public static readonly EnemyAction ReflectedScytheKickBlue = ReflectedScytheKick(ActionId.ReflectedScytheKickBlue);
+    public static readonly EnemyAction ReflectedScytheKickRed = ReflectedScytheKick(ActionId.ReflectedScytheKickRed);
+
     // -- P2 Light Rampant --
 
     public static readonly EnemyAction LightRampant = new(ActionId.LightRampant)

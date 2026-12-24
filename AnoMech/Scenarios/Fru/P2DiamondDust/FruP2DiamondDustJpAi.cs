@@ -31,12 +31,14 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
 
     private FruP2DiamondDustState state = null!;
     private SimWorld world = null!;
+    private float startedAt;
     private readonly List<(int Wave, Vector3 Position)> puddles = [];
 
     public void Run(FruP2DiamondDustState stateParam, SimWorld worldParam)
     {
         state = stateParam;
         world = worldParam;
+        startedAt = world.Events.Elapsed;
         puddles.Clear();
         var ai = new AiManager(world);
         ai.Move(StartingSpreadAt, () => ByRole(PhaseOneSpread));
@@ -150,7 +152,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
 
     private void SlideInFrontWhenBesideTheMirror()
     {
-        var now = world.Events.Elapsed;
+        var now = world.Events.Elapsed - startedAt;
         var slideBackAt = state.Stillness ? FirstTwinSlideAt : SecondTwinSlideAt;
         foreach (var bot in Bots())
         {
@@ -168,7 +170,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         foreach (var bot in Bots())
         {
             if (BehindMirror(bot.Position) == behind
-                || SlideDestination(bot.Position, behind, world.Events.Elapsed) is not { } destination) continue;
+                || SlideDestination(bot.Position, behind, world.Events.Elapsed - startedAt) is not { } destination) continue;
             bot.IceSlideTo(destination, SlideSeconds);
         }
     }

@@ -66,6 +66,14 @@ public static class FruConstants
         public const uint DiamondDustStart = 0x00020001;
         public const uint DiamondDustEnd = 0x00080004;
 
+        // Clockwise from north.
+        public const byte NorthMirror = 1;
+        public const uint BlueMirrorShow = 0x00020001;
+        public const uint RedMirrorShow = 0x02000100;
+        // As the first kick goes off and the reds start their own.
+        public const uint RedMirrorLightUp = 0x08000001;
+        public const uint MirrorHide = 0x00080004;
+
         // Clockwise from north. UNVERIFIED which slot is which tower: retail switches them in this
         // order, each beside its helper's move onto a tower.
         public const byte LightRampantNorthTower = 9;
@@ -109,6 +117,7 @@ public static class FruConstants
         public const uint HaloOfLevin = 17822;
         public const uint UsurperP2 = 17823;
         public const uint FrozenMirror = 17824;
+        public const uint Mirror = 17825;
         public const uint HolyLight = 17826;
         public const uint OracleP3 = 17831;
         public const uint SorrowsHourglassP3 = 17832;
@@ -152,6 +161,7 @@ public static class FruConstants
         public const uint UsurperAndOracle = 13700;
         public const uint HolyLight = 9318;
         public const uint FrozenMirror = 13554;
+        public const uint Mirror = 9317;
         public const uint FragmentOfFate = 13559;
         public const uint Pandora = 13561;
     }
@@ -182,6 +192,7 @@ public static class FruConstants
         public const uint HaloOfLevin = 0xA55BF7;
         public const uint UsurperP2 = 0xA55BF8;
         public const uint FrozenMirror = 0xA55BF9;
+        public const uint Mirror = 0xA5743C;
         public const uint HolyLight = 0xA55BFA;
         public const uint OracleP3 = 0xA55BFF;
         public const uint RelativityHourglass = 0xA55C00;
@@ -281,6 +292,11 @@ public static class FruConstants
         public const uint TwinSilenceFirst = 40194;
         public const uint TwinSilenceSecond = 40195;
         public const uint TwinStillnessSecond = 40196;
+
+        // -- P2 Mirror, Mirror --
+        public const uint MirrorMirror = 40179;
+        public const uint ReflectedScytheKickBlue = 40204;
+        public const uint ReflectedScytheKickRed = 40205;
 
         // -- P2 Light Rampant --
         public const uint LightRampant = 40212;

@@ -25,12 +25,14 @@ public sealed class FruP2DiamondDustAi : IScenarioAi<FruP2DiamondDustState>
 
     private FruP2DiamondDustState state = null!;
     private SimWorld world = null!;
+    private float startedAt;
     private readonly List<(int Wave, Vector3 Position)> puddles = [];
 
     public void Run(FruP2DiamondDustState stateParam, SimWorld worldParam)
     {
         state = stateParam;
         world = worldParam;
+        startedAt = world.Events.Elapsed;
         puddles.Clear();
         var ai = new AiManager(world);
         ai.Move(15.3f, () => ByRole(KickSpot), arrivalTime: 20.6f);
@@ -126,7 +128,7 @@ public sealed class FruP2DiamondDustAi : IScenarioAi<FruP2DiamondDustState>
     }
 
     private IEnumerable<Vector3> LivePuddles()
-        => puddles.Where(p => PuddleFadesAt(p.Wave) > world.Events.Elapsed).Select(p => p.Position);
+        => puddles.Where(p => PuddleFadesAt(p.Wave) > world.Events.Elapsed - startedAt).Select(p => p.Position);
 
     private IEnumerable<SimCharacter> Bots()
         => world.Party.ActiveMembers().Where(world.Party.IsBotDriven).ToList();
