@@ -42,6 +42,11 @@ internal sealed class Navigator(INavigated walker)
     private float? finalRotation;
     private int steerSide;
     private bool moveForced;
+    private float veer;
+
+    // An order the walker hasn't reacted to yet; until it does, it carries on with the last one.
+    private WalkOrder? pending;
+    private float reactIn;
 
     private SimCharacter? followTarget;
     private bool followForced;
@@ -57,12 +62,31 @@ internal sealed class Navigator(INavigated walker)
     // cancel the tracking driving them; any external move cancels a stale Intercept/Follow.
     private bool internalReissue;
 
-    public bool IsMoving => destination != null;
-    public Vector3? Destination => destination;
+    public bool IsMoving => destination != null || pending != null;
+    public Vector3? Destination => pending?.To ?? destination;
     public bool IsIntercepting => interceptTether != null;
-    public bool HasOrders => destination != null || followTarget != null || interceptTether != null || faceTarget != null;
+    public bool HasOrders => IsMoving || followTarget != null || interceptTether != null || faceTarget != null;
 
-    public void MoveTo(Vector3 to, float sp, float? finalRot) => SetDestination(to, sp, finalRot, forced: false);
+    public void MoveTo(WalkOrder order)
+    {
+        if (order.ReactSeconds > 0f)
+        {
+            pending = order;
+            reactIn = order.ReactSeconds;
+            return;
+        }
+        SetDestination(order.To, order.Speed, order.FinalRotation, forced: false);
+        veer = order.Veer;
+    }
+
+    private void MoveTo(Vector3 to, float sp) => SetDestination(to, sp, null, forced: false);
+
+    private void TickReaction(float deltaSeconds)
+    {
+        if (pending is not { } order) return;
+        reactIn -= deltaSeconds;
+        if (reactIn <= 0f) MoveTo(order with { ReactSeconds = 0f });
+    }
 
     // forced: the mechanic itself is taking control (UMAD P1's Confusion), as opposed to a
     // strat walking a bot to its spot. A null or dead target releases the follow.
@@ -79,6 +103,7 @@ internal sealed class Navigator(INavigated walker)
         followForced = forced;
         followCooldown = 0f;
         interceptTether = null;
+        pending = null;
         speed = MathF.Max(0f, sp);
     }
 
@@ -92,6 +117,7 @@ internal sealed class Navigator(INavigated walker)
     public void Intercept(SimTether? tether, float margin)
     {
         followTarget = null;
+        pending = null;
         interceptTether = tether;
         interceptMargin = margin;
         RetargetIntercept(logDetail: true);
@@ -118,7 +144,7 @@ internal sealed class Navigator(INavigated walker)
         internalReissue = true;
         if (len < 1e-6f)
         {
-            MoveTo(new Vector3(src.X, position.Y, src.Y), 6f, null);
+            MoveTo(new Vector3(src.X, position.Y, src.Y), 6f);
             internalReissue = false;
             return;
         }
@@ -136,7 +162,7 @@ internal sealed class Navigator(INavigated walker)
             DiagnosticLog.Info(
                 $"[Navigator] RetargetIntercept: from ({position.X:F1},{position.Z:F1}) toward "
                 + $"target ({target.X:F1},{target.Y:F1}) on segment A({src.X:F1},{src.Y:F1})-B({(src + seg).X:F1},{(src + seg).Y:F1}), t={t:F2}.");
-        MoveTo(new Vector3(target.X, position.Y, target.Y), 6f, null);
+        MoveTo(new Vector3(target.X, position.Y, target.Y), 6f);
         internalReissue = false;
     }
 
@@ -167,8 +193,10 @@ internal sealed class Navigator(INavigated walker)
             interceptTether = null;
             followTarget = null;
             steerSide = 0;
+            pending = null;
         }
         destination = to;
+        veer = 0f;
         moveForced = forced;
         speed = MathF.Max(0f, sp);
         finalRotation = finalRot;
@@ -178,6 +206,7 @@ internal sealed class Navigator(INavigated walker)
     // speedFactor scales every order's speed: the walker's statuses' (MovementSpeed).
     public void Tick(float deltaSeconds, bool held, float speedFactor = 1f)
     {
+        TickReaction(deltaSeconds);
         if (held)
         {
             walker.Halt();
@@ -213,12 +242,13 @@ internal sealed class Navigator(INavigated walker)
             walker.Step(arrival, arrival, walkSpeed, arrived: true);
             walker.Turn(rot);
             finalRotation = null;
-            Stop();
+            EndWalk();
         }
         else
         {
             var dist = MathF.Sqrt(distSq);
             var desired = new Vector2(dx / dist, dz / dist);
+            if (veer != 0f) desired = Vector2.Transform(desired, Matrix3x2.CreateRotation(veer));
             // A no-op (returns `desired`) when the field is empty or nothing blocks.
             var heading = walker.Obstacles.Steer(new Vector2(cur.X, cur.Z), desired, dist, ref steerSide);
             var next = new Vector3(cur.X + heading.X * step, cur.Y, cur.Z + heading.Y * step);
@@ -282,11 +312,18 @@ internal sealed class Navigator(INavigated walker)
     {
         if (followTarget != null && !followForced) followTarget = null;
         interceptTether = null;
+        pending = null;
         if (destination != null && !moveForced) Stop();
     }
 
     // Ends the walk in hand; a follow re-issues it next tick unless released too.
     public void Stop()
+    {
+        pending = null;
+        EndWalk();
+    }
+
+    private void EndWalk()
     {
         destination = null;
         interceptTether = null;

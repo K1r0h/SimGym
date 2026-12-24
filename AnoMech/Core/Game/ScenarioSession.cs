@@ -150,6 +150,7 @@ public sealed class ScenarioSession
         world.PlaceWaymarks(ResolveWaymarks(zone, run.SelectedWaymark));
         var seed = run.Seed ?? Random.Shared.Next();
         world.Reseed(seed);
+        world.BotHabits.StartRun(Plugin.Config.BotMovement);
         world.Failed += OnMechanicFailed;
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);

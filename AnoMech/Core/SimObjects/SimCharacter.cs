@@ -51,7 +51,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         statusList.Update(deltaSeconds);
         FlushStatusList();
         Casting.Tick(deltaSeconds);
-        Motion.Tick(deltaSeconds, new MotionGates(this.IsAlive(), MovementLocked, AnimationLock, SpeedFactor()));
+        Motion.Tick(deltaSeconds, new MotionGates(this.IsAlive(), MovementLocked, AnimationLock, SpeedFactor));
         confusedChaseHold = MathF.Max(0f, confusedChaseHold - deltaSeconds);
     }
 
@@ -100,16 +100,22 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public void TurnTo(float rotation) => Motion.TurnTo(rotation);
     public void Face(Vector3? target)
     {
-        if (target is { } t) Motion.Face(t);
+        if (target is { } t) Motion.Face(AsAimed(t));
     }
     public void Face(IPositioned? target) => Face(target?.Position);
 
     // While a status locks movement only forced moves run (a forced Follow included); an AI order
     // is dropped, not deferred.
-    public void MoveTo(Vector3 target, float speed = 6f, float? finalRotation = null)
+    public void MoveTo(Vector3 target, float speed = 6f, float? finalRotation = null) => MoveTo(new WalkOrder(target, speed, finalRotation));
+    internal void MoveTo(WalkOrder order)
     {
-        if (this.IsAlive() && !MovementLocked) Motion.MoveTo(target, speed, finalRotation);
+        if (this.IsAlive() && !MovementLocked) Motion.MoveTo(AsFollowed(order));
     }
+
+    // What a character makes of an order: a bot's habits (BotHabits) bend it.
+    private protected virtual WalkOrder AsFollowed(WalkOrder order) => order;
+    private protected virtual Vector3 AsAimed(Vector3 target) => target;
+
     public void MoveTo(Placement p) => MoveTo(p.Position);
     public void StopMoving() => Motion.Stop();
 
@@ -346,7 +352,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public IReadOnlyList<SimStatus> ActiveStatuses => statusList.Where(s => s.IsActive).ToList();
 
-    private float SpeedFactor() => MovementSpeed.Factor(statusList);
+    internal float SpeedFactor => MovementSpeed.Factor(statusList);
 
     // A status's Lock* flags don't stop anyone client-side: the local player only through the
     // server's conditions (SimPlayer), doppels not at all, so the sheet is read here.

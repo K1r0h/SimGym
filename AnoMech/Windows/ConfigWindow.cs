@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Multiplayer;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
@@ -65,6 +66,23 @@ public class ConfigWindow : Window, IDisposable
             configuration.EnableMechanicResultMarks = resultMarks;
             configuration.Save();
         }
+
+        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("Bot movement", configuration.BotMovement.ToString()))
+        {
+            foreach (var level in Enum.GetValues<BotMovement>())
+                if (ImGui.Selectable(level.ToString(), level == configuration.BotMovement))
+                {
+                    configuration.BotMovement = level;
+                    configuration.Save();
+                }
+            ImGui.EndCombo();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Perfect: bots move exactly as the strat says.\n" +
+                             "Human: they react late and stand a little off, but still survive.\n" +
+                             "Messy: sloppier, and now and then someone makes a real mistake.\n" +
+                             "Applies from the next start. In multiplayer the host's choice counts.");
 
         var userActions = configuration.EnableUserActions;
         if (ImGui.Checkbox("Resolve your own actions", ref userActions))

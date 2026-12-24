@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
@@ -16,14 +18,20 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     public byte ClassJob { get; }
     public string DisplayName { get; }
 
-    internal SimPartyNpc(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, ObstacleField obstacles)
+    private readonly BotHabits habits;
+
+    internal SimPartyNpc(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, ObstacleField obstacles, BotHabits habits)
         : base(proxy, coordinates,
             self => new SimulatedMotion(() => self.Proxy, coordinates, self.ActorControl, obstacles, turnSpeed: null, npc: false))
     {
         Role = role;
         ClassJob = classJob;
         DisplayName = name;
+        this.habits = habits;
     }
+
+    private protected override WalkOrder AsFollowed(WalkOrder order) => habits.Follow(this, order);
+    private protected override Vector3 AsAimed(Vector3 target) => habits.Aim(this, target);
 
     // A bot's button press: the animation, then the same JobActions effects a player's press applies.
     public void UseAction(uint actionId, SimCharacter? target = null)

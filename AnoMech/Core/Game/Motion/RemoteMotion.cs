@@ -146,7 +146,7 @@ internal sealed class RemoteMotion(Func<IBattleCharaProxy?> proxy, Coordinates c
 
     public override void TurnTo(float newRotation) { }
     public override void Face(Vector3 target) { }
-    public override void MoveTo(Vector3 target, float speed, float? finalRotation) { }
+    public override void MoveTo(WalkOrder order) { }
     public override void Intercept(SimTether? tether, float margin) { }
     public override void Stop() { }
 

@@ -106,7 +106,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
 
     public override void Face(Vector3 target) => navigator.Face(target);
 
-    public override void MoveTo(Vector3 target, float speed, float? finalRotation) => navigator.MoveTo(target, speed, finalRotation);
+    public override void MoveTo(WalkOrder order) => navigator.MoveTo(order);
 
     public override void Follow(SimCharacter? target, float speed) => navigator.Follow(target, speed, forced: false);
 

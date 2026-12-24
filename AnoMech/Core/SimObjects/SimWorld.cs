@@ -6,6 +6,7 @@ using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
@@ -60,6 +61,9 @@ public sealed class SimWorld : ISimObject, IDisposable
         return stream;
     }
 
+    // How the bots follow their strat's orders this run.
+    public BotHabits BotHabits { get; }
+
     // Converts between scenario-local coordinates (the SimXxx public API) and
     // world/global coordinates (the engine's GameObject->Position). Shared by
     // every SimCharacter (injected as a protected field) and used by spawners
@@ -69,6 +73,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     public SimWorld(EventScheduler events)
     {
         Events = events;
+        BotHabits = new BotHabits(this);
         Coordinates = new Coordinates(() => ScenarioOrigin);
     }
 

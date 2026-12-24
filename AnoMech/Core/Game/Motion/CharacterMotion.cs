@@ -33,7 +33,7 @@ internal abstract class CharacterMotion
 
     public abstract void TurnTo(float rotation);
     public abstract void Face(Vector3 target);
-    public abstract void MoveTo(Vector3 target, float speed, float? finalRotation);
+    public abstract void MoveTo(WalkOrder order);
     public abstract void Follow(SimCharacter? target, float speed);
     public abstract void Intercept(SimTether? tether, float margin);
 

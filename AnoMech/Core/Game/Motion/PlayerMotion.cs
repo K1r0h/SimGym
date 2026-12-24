@@ -83,9 +83,9 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
 
     public override void Face(Vector3 target) => navigator.Face(target);
 
-    public override void MoveTo(Vector3 target, float speed, float? finalRotation)
+    public override void MoveTo(WalkOrder order)
     {
-        if (DebugBotControl.Enabled) navigator.MoveTo(target, speed, finalRotation);
+        if (DebugBotControl.Enabled) navigator.MoveTo(order);
     }
 
     // Releasing always applies: it only ever hands control back.

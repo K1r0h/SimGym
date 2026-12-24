@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using System;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
 
@@ -18,6 +19,7 @@ public class Configuration : IPluginConfiguration
     public bool EnableMechanicResultMarks { get; set; } = false;
     public bool AutoCollapseWhileRunning { get; set; } = false;
     public bool AutoDisableAutoRestart { get; set; } = true;
+    public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
     public string LastSelectedScenario { get; set; } = "";
 
     // The player's own multiplayer server (see AnoMech.Relay.Host/README.md), used instead of

@@ -41,6 +41,26 @@ public sealed class EventScheduler
     // to report completion themselves.
     public bool IsEmpty => entries.Count == 0;
 
+    // When the first entry due at `time` or later fires.
+    public float? NextFrom(float time)
+    {
+        foreach (var entry in entries)
+            if (entry.Time >= time) return entry.Time;
+        return null;
+    }
+
+    // When the last entry due before `time` fires.
+    public float? LastBefore(float time)
+    {
+        float? last = null;
+        foreach (var entry in entries)
+        {
+            if (entry.Time >= time) break;
+            last = entry.Time;
+        }
+        return last;
+    }
+
     // The caller's file:line rides along to the fire log, so a trace line leads back to the
     // timeline entry. Wrappers that schedule on their caller's behalf forward their own caller info.
     public void Add(float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
