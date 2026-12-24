@@ -24,6 +24,8 @@ internal sealed class FruP1UtopianSky(FruP1Stage stage, FruP1FatebreakerState st
         stage.At(28.62f, () => stage.Fatebreaker?.Cast(state.UtopianStacks ? ActionId.UtopianSkyFire : ActionId.UtopianSkyLightning, animationLock: 3.1f));
         stage.At(32.6f, () => stage.Fatebreaker?.SetTargetable(false));
         stage.At(35.61f, () => OnImages(image => image.AddStatus(StatusId.Concealed, statusParam: 1)));
+        // Already there: retail sends their places again now, and cactbot reads the safe line off them.
+        stage.At(35.66f, () => OnImages(image => image.SetPosition(image.Placement())));
         stage.At(35.71f, () => OnImages(image => image.PlayActionTimeline(ActionTimelineId.WarpEnd)));
         stage.At(37.78f, () => OnRaisedImages(image => image.SetModelState(RaisedWeaponModelState)));
         stage.At(37.87f, () => OnRaisedImages(image => image.CastFromHelper(ActionId.BlastingZoneCast, at: FruP1Stage.Center, animationLock: 3.1f)));
