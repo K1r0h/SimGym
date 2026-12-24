@@ -172,6 +172,33 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.61f },
     };
 
+    public static readonly EnemyAction FaithSolemnChargeFire = SolemnCharge(ActionId.FaithSolemnChargeFire);
+    public static readonly EnemyAction FaithSolemnChargeLightning = SolemnCharge(ActionId.FaithSolemnChargeLightning);
+
+    // The vulnerability outlasts the next charge, so nobody can be hit by two in a row.
+    public static readonly EnemyAction FaithSinblaze = new(ActionId.FaithSinblaze)
+    {
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.71f },
+    };
+
+    public static readonly EnemyAction FaithSinsmite = new(ActionId.FaithSinsmite)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.54f },
+    };
+
+    // Comes out of the tethered player, who is never hit by it.
+    public static readonly EnemyAction FaithBowShock = new(ActionId.FaithBowShock)
+    {
+        Area = new() { Size = MathF.PI / 3f, AdjustTargets = ExceptOriginator },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.63f },
+        DeathExplanation = "one Bow Shock each: spread around the tethered player",
+    };
+
     // About half of those alive live through it in retail, in pulls already lost.
     public static readonly EnemyAction FatedBurnMark = new(ActionId.FatedBurnMark)
     {

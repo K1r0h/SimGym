@@ -9,6 +9,7 @@ public sealed class FruP1FatebreakerSettingsWindow(FruP1Parts parts)
 
     private static readonly string[] SafeLineLabels = ["Random", "N/S", "NE/SW", "E/W", "SE/NW"];
     private static readonly string[] PlayerTetherLabels = ["Random", "None", "Long", "Short"];
+    private static readonly string[] FaithTetherLabels = ["Random", "None", "First", "Second", "Third", "Fourth"];
 
     public void Draw()
     {
@@ -20,6 +21,7 @@ public sealed class FruP1FatebreakerSettingsWindow(FruP1Parts parts)
             if (parts.HasFlag(FruP1Parts.UtopianSky)) DrawUtopianSky();
             if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ChoiceRow("Image's Cyclonic Break:", "##fbimage", "Fire (pairs)", "Lightning (spread)", Overrides.ImagePairs, v => Overrides.ImagePairs = v);
             if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) DrawTurnOfTheHeavens();
+            if (parts.HasFlag(FruP1Parts.FallOfFaith)) DrawFallOfFaith();
             SettingsGrid.End();
         }
     }
@@ -38,6 +40,15 @@ public sealed class FruP1FatebreakerSettingsWindow(FruP1Parts parts)
         Overrides.PlayerTether = (FruP1PlayerTether?)ComboRow("Tether on you:", "##fbtether", PlayerTetherLabels, (int?)Overrides.PlayerTether);
     }
 
+    private void DrawFallOfFaith()
+    {
+        ChoiceRow("First tether:", "##fbfaith1", "Fire", "Lightning", Overrides.FaithFire1, v => Overrides.FaithFire1 = v);
+        ChoiceRow("Second tether:", "##fbfaith2", "Fire", "Lightning", Overrides.FaithFire2, v => Overrides.FaithFire2 = v);
+        ChoiceRow("Third tether:", "##fbfaith3", "Fire", "Lightning", Overrides.FaithFire3, v => Overrides.FaithFire3 = v);
+        ChoiceRow("Fourth tether:", "##fbfaith4", "Fire", "Lightning", Overrides.FaithFire4, v => Overrides.FaithFire4 = v);
+        Overrides.PlayerFaithTether = (FruP1PlayerFaithTether?)ComboRow("Faith tether on you:", "##fbfaithyou", FaithTetherLabels, (int?)Overrides.PlayerFaithTether);
+    }
+
     private void ResetAll()
     {
         Overrides.OpenerPairs = null;
@@ -48,6 +59,11 @@ public sealed class FruP1FatebreakerSettingsWindow(FruP1Parts parts)
         Overrides.TurnFire = null;
         Overrides.SafeSideWest = null;
         Overrides.PlayerTether = null;
+        Overrides.FaithFire1 = null;
+        Overrides.FaithFire2 = null;
+        Overrides.FaithFire3 = null;
+        Overrides.FaithFire4 = null;
+        Overrides.PlayerFaithTether = null;
     }
 
     private static int? ComboRow(string label, string id, string[] labels, int? value)

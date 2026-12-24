@@ -49,7 +49,6 @@ internal sealed class FruP1TurnOfTheHeavens(FruP1Stage stage, FruP1FatebreakerSt
         stage.At(77.95f, () => stage.Fatebreaker?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         stage.At(77.99f, () => stage.Fatebreaker?.SetTargetable(true));
         stage.At(78.28f, () => Hide(eastFaith, westFaith));
-        stage.At(79.12f, stage.BurnishedGlory);
     }
 
     private void SpawnImages()

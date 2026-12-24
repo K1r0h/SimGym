@@ -13,6 +13,8 @@ public enum FruP1Parts
     UtopianSky = 2,
     ImageCyclonicBreak = 4,
     TurnOfTheHeavens = 8,
+    BurnishedGlory = 16,
+    FallOfFaith = 32,
 }
 
 // A stretch of P1. Every piece is written on the phase's one clock, whose zero is 5s before the
@@ -43,6 +45,8 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         if (parts.HasFlag(FruP1Parts.UtopianSky)) new FruP1UtopianSky(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) new FruP1ImageCyclonicBreak(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) new FruP1TurnOfTheHeavens(stage, state).Schedule();
+        if (parts.HasFlag(FruP1Parts.BurnishedGlory)) stage.At(79.12f, stage.BurnishedGlory);
+        if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
     }
 
     public void OnStatusLost(StatusLost lost) => stage.OnStatusLost(lost);

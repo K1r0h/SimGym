@@ -238,6 +238,13 @@ public static class FruConstants
         public const uint BoundSinsmoke = 40167;
         public const uint FatedBurnMark = 40331;
         public const uint BurnishedGlory = 40170;
+        public const uint FallOfFaithFire = 40137;
+        public const uint FallOfFaithLightning = 40140;
+        public const uint FaithSolemnChargeFire = 40138;
+        public const uint FaithSolemnChargeLightning = 40141;
+        public const uint FaithSinsmite = 40142;
+        public const uint FaithBowShock = 40143;
+        public const uint FaithSinblaze = 40156;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;

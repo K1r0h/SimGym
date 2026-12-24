@@ -7,10 +7,13 @@ using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
+public readonly record struct FaithTether(PartyRole Role, bool Fire);
+
 // Cyclonic Break in fire (pairs) or lightning (spread), Utopian Sky in fire (two stacks, on both
 // tanks or both healers) or lightning (spread) with one safe line through the centre, then an
 // image's Cyclonic Break, rolled on its own. Turn of the Heavens then picks which element's halos are
-// the large ones, which side they're on, and who each of the two images tethers.
+// the large ones, which side they're on, and who each of the two images tethers. Fall of Faith tethers
+// four different players, each in either element.
 public sealed class FruP1FatebreakerState
 {
     public bool OpenerPairs { get; }
@@ -27,6 +30,9 @@ public sealed class FruP1FatebreakerState
     public bool LargeCirclesEast { get; }
     public PartyRole BoundFromEast { get; }
     public PartyRole BoundFromWest { get; }
+
+    // In the order they go off.
+    public IReadOnlyList<FaithTether> FaithTethers { get; }
 
     public FruP1FatebreakerState(Rng rng, FruP1FatebreakerStateOverrides overrides, PartyRole playerRole)
     {
@@ -47,6 +53,12 @@ public sealed class FruP1FatebreakerState
             _ => null,
         });
         (BoundFromEast, BoundFromWest) = LargeCirclesEast ? (bound[0], bound[1]) : (bound[1], bound[0]);
+
+        bool?[] fires = [overrides.FaithFire1, overrides.FaithFire2, overrides.FaithFire3, overrides.FaithFire4];
+        var holders = rng.Shuffle(Enum.GetValues<PartyRole>()).ToList();
+        if (overrides.PlayerFaithTether is { } faith)
+            PlacePlayer(holders, playerRole, faith == FruP1PlayerFaithTether.None ? null : (int)faith - 1, slots: fires.Length);
+        FaithTethers = fires.Select((fire, i) => new FaithTether(holders[i], fire ?? rng.NextBool())).ToList();
     }
 
     // Swaps the player into `slot`, or out of the first `slots` for null.

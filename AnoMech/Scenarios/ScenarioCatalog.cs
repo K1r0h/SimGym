@@ -92,6 +92,7 @@ public sealed class ScenarioCatalog
         new UmadP5ForsakenNull(),
         new FruP1FatebreakerScenario(),
         new FruP1TurnOfTheHeavensScenario(),
+        new FruP1FallOfFaithScenario(),
         new FruP2DiamondDustScenario(),
         new FruP2LightRampantScenario(),
         new FruP3UltimateRelativityScenario(),

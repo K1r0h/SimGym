@@ -17,6 +17,9 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     private const float TightJitter = 0.15f;
     private const float LaneJitter = 0.1f;
     private const float LaneOffset = 5.4f;
+    private const float HolderDistance = 5.4f;
+    private const float BehindDistance = 7.3f;
+    private const float BowShockSpread = 1.8f;
     private const float CallInRadius = 8f;
     private const float StackRadius = 13.5f;
     private const float InnerSpreadRadius = 13f;
@@ -43,6 +46,12 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     private static readonly Vector2[] PartySpots =
         [new(0, -5.1f), new(1.2f, -6.2f), new(-1.4f, 4.8f), new(0.2f, 5.5f), new(-0.2f, 5.2f), new(0.6f, 4.8f), new(0, 5.6f), new(1.2f, 5.4f)];
 
+    private static readonly PartyRole[] WestToEast =
+    [
+        PartyRole.PhysRangedDps, PartyRole.RegenHealer, PartyRole.MeleeDpsA, PartyRole.MainTank,
+        PartyRole.OffTank, PartyRole.MeleeDpsB, PartyRole.ShieldHealer, PartyRole.CasterDps,
+    ];
+
     private FruP1FatebreakerState state = null!;
 
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)
@@ -53,6 +62,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         if (parts.HasFlag(FruP1Parts.UtopianSky)) UtopianSky(ai);
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ImageCyclonicBreak(ai);
         if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) TurnOfTheHeavens(ai);
+        if (parts.HasFlag(FruP1Parts.FallOfFaith)) FallOfFaith(ai);
     }
 
     private void Opener(AiManager ai)
@@ -91,6 +101,18 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         ai.Move(77.3f, () => ByRole(role => PartySpots[(int)role]));
     }
 
+    private void FallOfFaith(AiManager ai)
+    {
+        ai.Move(86f, () => ByRole(role => PartySpots[(int)role]));
+        ai.Move(92f, () => ByRole(role => HoldsTether(role, 0) ? new(-HolderDistance, 0) : null), jitter: TightJitter);
+        ai.Move(95.2f, () => ByRole(role => HoldsTether(role, 1) ? new(HolderDistance, 0) : null), jitter: TightJitter);
+        ai.Move(97.7f, () => ByRole(role => HoldsTether(role, 2) ? new(-BehindDistance, 0) : null), jitter: TightJitter);
+        ai.Move(100.2f, () => ByRole(role => HoldsTether(role, 3) ? new(BehindDistance, 0) : BaitSpot(role, west: true, round: 0) ?? BaitSpot(role, west: false, round: 1)), jitter: TightJitter);
+        ai.Move(104.6f, () => ByRole(role => SwapHolders(role, first: 0, second: 2) ?? BaitSpot(role, west: true, round: 2)), jitter: TightJitter);
+        ai.Move(107.6f, () => ByRole(role => SwapHolders(role, first: 1, second: 3) ?? BaitSpot(role, west: false, round: 3)), jitter: TightJitter);
+        ai.Move(112.6f, () => ByRole(role => PartySpots[(int)role]));
+    }
+
     private ConeRadii OpenerRadii => state.OpenerPairs ? OpenerPairs : OpenerSpread;
 
     private ConeRadii ImageRadii => state.ImagePairs ? ImagePairs : ImageSpread;
@@ -116,6 +138,27 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         PartyRole.MeleeDpsA or PartyRole.CasterDps => Spot(SafeOctant(role) + FlankSpreadOctants, OuterSpreadRadius),
         _ => Spot(SafeOctant(role) - FlankSpreadOctants, OuterSpreadRadius),
     };
+
+    private bool HoldsTether(PartyRole role, int round) => state.FaithTethers[round].Role == role;
+
+    private Vector2? SwapHolders(PartyRole role, int first, int second)
+    {
+        var side = first == 0 ? -1f : 1f;
+        if (HoldsTether(role, first)) return new(side * BehindDistance, 0);
+        return HoldsTether(role, second) ? new(side * HolderDistance, 0) : null;
+    }
+
+    private Vector2? BaitSpot(PartyRole role, bool west, int round)
+    {
+        var free = WestToEast.Where(r => state.FaithTethers.All(t => t.Role != r)).ToArray();
+        PartyRole[] northThenSouth = west ? [free[0], free[1]] : [free[3], free[2]];
+        var place = Array.IndexOf(northThenSouth, role);
+        if (place < 0) return null;
+        var side = west ? -1f : 1f;
+        return state.FaithTethers[round].Fire
+            ? new(side * BehindDistance, 0)
+            : new(side * HolderDistance, place == 0 ? -BowShockSpread : BowShockSpread);
+    }
 
     private static bool NorthForLines(PartyRole role)
         => role is PartyRole.MainTank or PartyRole.OffTank or PartyRole.PhysRangedDps or PartyRole.CasterDps;
