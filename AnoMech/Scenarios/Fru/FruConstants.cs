@@ -273,6 +273,16 @@ public static class FruConstants
         public const uint FatebreakerAutoAttack = 40116;
         public const uint BurnishedGloryEnrage = 40128;
 
+        // -- P2 --
+        public const uint UsurperAutoAttack = 40176;
+        public const uint QuadrupleSlapFirst = 40191;
+        public const uint QuadrupleSlapSecond = 40192;
+        public const uint HallowedRayCast = 40210;
+        public const uint HallowedRay = 40211;
+        public const uint AbsoluteZeroCast = 40224;
+        public const uint AbsoluteZero = 40333;
+        public const uint SwellingFrost = 40225;
+
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;
         public const uint DiamondDust = 40197;
@@ -417,6 +427,8 @@ public static class FruConstants
         public const ushort Concealed = 1621;
         // Two Burn Marks on one player kill by damage alone, with no retail status to show for it.
         public const ushort BurnMarkHit = SimOnlyStatus.First + 0;
+        public const ushort QuadrupleSlapVulnerability = 4162;
+        public const ushort DeepFreeze = 1150;
         public const ushort ThinIce = 911;
         public const ushort Levitation = 1390;
         public const ushort Incurable = 2398;
@@ -486,6 +498,7 @@ public static class FruConstants
         public const uint Spread = 139;              // target_ae_s5f
         public const uint WaterCountdown = 184;      // m0581trg_dice0h
         public const uint FrigidStone = 345;         // tag_ae5m_8s_0v
+        public const uint HallowedRay = 525;
         public const uint LuminousHammer = 375;      // target_ae_s7k1
     }
 
@@ -500,6 +513,7 @@ public static class FruConstants
         public const uint BlastburnRight = 134;
         public const uint BlastburnLeft = 135;
         public const uint HeavenlyStrike = 156;
+        public const uint SwellingFrost = 66;
         public const uint DarkestDance = 201;
         public const uint DarkAero = 139;
         public const uint HallowedWings = 108;

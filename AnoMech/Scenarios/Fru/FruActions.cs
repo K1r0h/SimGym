@@ -258,6 +258,52 @@ public static class FruActions
         Timing = new() { ImpactDelay = 1.26f },
     };
 
+    // -- P2 --
+
+    public static readonly EnemyAction UsurperAutoAttack = new(ActionId.UsurperAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    public static readonly EnemyAction QuadrupleSlapFirst = new(ActionId.QuadrupleSlapFirst)
+    {
+        Cast = new() { AnimationLock = 1.6f },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.QuadrupleSlapVulnerability, 15f)],
+        Timing = new() { ImpactDelay = 0.76f },
+    };
+
+    // UNVERIFIED how much mitigation the vulnerability asks for: the tank always lived.
+    public static readonly EnemyAction QuadrupleSlapSecond = new(ActionId.QuadrupleSlapSecond)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.81f },
+    };
+
+    // Six have lived through it with two already down; UNVERIFIED how few can.
+    public static readonly EnemyAction HallowedRay = new(ActionId.HallowedRay)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(split: Stack(6))],
+        Timing = new() { ImpactDelay = 1.05f },
+    };
+
+    public static readonly EnemyAction AbsoluteZero = new(ActionId.AbsoluteZero)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.34f },
+    };
+
+    public static readonly EnemyAction SwellingFrost = new(ActionId.SwellingFrost)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Knockback(KnockbackId.SwellingFrost), ApplyStatus(StatusId.DeepFreeze, 15.74f)],
+        Timing = new() { ImpactDelay = 0.7f },
+    };
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)

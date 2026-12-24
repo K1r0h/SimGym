@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Fru.FruConstants;
 using Actions = AnoMech.Scenarios.Fru.FruActions;
@@ -14,6 +15,8 @@ internal sealed class FruP2Stage(SimWorld world)
 {
     public SimWorld World => world;
     public SimEnemy? Usurper { get; private set; }
+
+    public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 
     public void SpawnUsurper(Placement placement, SpawnVisibility visibility = SpawnVisibility.Visible)
         => Usurper = world.SpawnEnemy(new EnemySpawnConfig(

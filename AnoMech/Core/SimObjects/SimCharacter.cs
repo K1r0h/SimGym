@@ -193,7 +193,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal bool WalksWith(INavigated walker) => ReferenceEquals(Motion, walker);
 
 
-    public void AttachLockonVfx(uint lockonId) => ActorControl.HeadMarker(lockonId);
+    // target: whom a marker on the caster points at, for a line stack drawn from it.
+    public void AttachLockonVfx(uint lockonId, SimCharacter? target = null) => ActorControl.HeadMarker(lockonId, target?.EntityId);
 
     // FIXME: minor, keep track of tethers and slots attached to character
     public bool HasTetherInSlot0(ushort tetherId)

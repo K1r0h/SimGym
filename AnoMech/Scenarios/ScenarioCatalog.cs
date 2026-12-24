@@ -9,6 +9,7 @@ using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
 using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios.Fru.P2MirrorMirror;
+using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Apocalypse;
 using AnoMech.Scenarios.Fru.P3UltimateRelativity;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
@@ -99,6 +100,7 @@ public sealed class ScenarioCatalog
         new FruP2DiamondDustScenario(),
         new FruP2MirrorMirrorScenario(),
         new FruP2LightRampantScenario(),
+        new FruP2FullScenario(),
         new FruP3UltimateRelativityScenario(),
         new FruP3ApocalypseScenario(),
         new FruP4DarklitDragonsongScenario(),

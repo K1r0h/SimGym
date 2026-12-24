@@ -177,9 +177,9 @@ public sealed class ActorControl
 
     public void ClearTether() => Send(ClearTetherCategory);
 
-    public void HeadMarker(uint lockonId)
+    public void HeadMarker(uint lockonId, uint? targetEntityId = null)
     {
-        if (proxy() is { } chara) chara.ActorControl(HeadMarkerCategory, lockonId, chara.EntityId);
+        if (proxy() is { } chara) chara.ActorControl(HeadMarkerCategory, lockonId, targetEntityId ?? chara.EntityId);
     }
 
     public void SetModelState(byte value) => Send(ModelStateCategory, value);
