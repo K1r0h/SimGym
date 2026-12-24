@@ -7,10 +7,10 @@ using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Scenarios.Fru;
 
-// P2's light puddles: Diamond Dust's Sinbound Holy and Light Rampant's Luminous Hammer leave the same EObj.
-public sealed class FruHolyPuddles
+// P2's light puddles: Diamond Dust's Sinbound Holy and Light Rampant's Luminous Hammer leave the same EObj,
+// the intermission's Hiemal Ray a smaller one of its own.
+public sealed class FruHolyPuddles(float radius = 6f, uint eObjId = EObjId.HolyPuddle)
 {
-    private const float Radius = 6f;
     private const uint Arg2Base = 0x50;
     private const float BleedingDuration = 30f;
     private const float BleedingKillsAfter = 1.5f;
@@ -48,7 +48,7 @@ public sealed class FruHolyPuddles
         {
             puddle.Visual = world.SpawnEventObject(new EventObjectSpawnConfig
             {
-                EObjId = EObjId.HolyPuddle,
+                EObjId = eObjId,
                 Placement = new Placement(puddle.Position, 0f),
                 EventId = DirectorEventId,
                 TargetableStatus = 5,
@@ -79,7 +79,7 @@ public sealed class FruHolyPuddles
     {
         foreach (var member in world.Party.ActiveMembers().ToList())
             if (!member.HasStatus(StatusId.Bleeding)
-                && puddles.Any(p => !p.Faded && elapsed >= p.ArmedAt && Vector3.Distance(p.Position, member.Position) <= Radius))
+                && puddles.Any(p => !p.Faded && elapsed >= p.ArmedAt && Vector3.Distance(p.Position, member.Position) <= radius))
             {
                 member.AddStatus(StatusId.Bleeding, BleedingDuration);
                 world.Events.Add(BleedingKillsAfter, () => member.DieOfStatus(StatusId.Bleeding, explanation));

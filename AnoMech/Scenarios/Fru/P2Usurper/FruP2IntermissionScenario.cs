@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.SimObjects;
+
+namespace AnoMech.Scenarios.Fru.P2Usurper;
+
+// From Absolute Zero on.
+public sealed class FruP2IntermissionScenario : IScenario
+{
+    public string Name => "Intermission";
+    public IPhase Phase => FruZone.P2;
+
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2IntermissionAi()];
+
+    public void DrawSettings() => settingsWindow.Draw();
+    public object SettingsOverrides => settingsWindow.Overrides;
+    private readonly FruP2IntermissionSettingsWindow settingsWindow = new();
+
+    private FruP2Intermission intermission = null!;
+
+    public void Run(SimWorld world, int? selectedAi)
+    {
+        var state = new FruP2IntermissionState(world.Rng, settingsWindow.Overrides);
+        if (selectedAi is { } idx && idx < AiStrats.Count)
+            ((IScenarioAi<FruP2IntermissionState>)AiStrats[idx]).Run(state, world);
+
+        var stage = new FruP2Stage(world);
+        world.Events.Add(0f, () => stage.SpawnLightUsurper(new Placement(Vector3.Zero, 0f)));
+        world.Events.Add(0.6f, stage.TakeUpTheBattlePose);
+        new FruP2AbsoluteZero(stage).Schedule();
+        intermission = new FruP2Intermission(stage, state);
+        intermission.Schedule();
+    }
+
+    public void Tick(float delta, float elapsed) => intermission.Tick(elapsed);
+}

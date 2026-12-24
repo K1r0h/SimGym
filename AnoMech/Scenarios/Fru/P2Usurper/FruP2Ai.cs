@@ -55,18 +55,6 @@ public sealed class FruP2Ai(string name, string group, IScenarioAi<FruP2DiamondD
         [CasterDps] = 6.6f,
     };
 
-    private static readonly Dictionary<PartyRole, Vector2> PushSpots = new()
-    {
-        [MainTank] = new(0.2f, -2.2f),
-        [OffTank] = new(3.3f, 0),
-        [RegenHealer] = new(-1.1f, 1.2f),
-        [ShieldHealer] = new(0.7f, 0.7f),
-        [MeleeDpsA] = new(-2.5f, 0),
-        [MeleeDpsB] = new(0, 1.7f),
-        [PhysRangedDps] = new(-1.5f, -1.4f),
-        [CasterDps] = new(1.7f, -1.7f),
-    };
-
     public void Run(FruP2State state, SimWorld world)
     {
         var ai = new AiManager(world);
@@ -77,11 +65,8 @@ public sealed class FruP2Ai(string name, string group, IScenarioAi<FruP2DiamondD
         ai.Move(FruP2Interludes.HallowedRayAt + 0.3f, () => AiMove.Single(MainTank, new(0, -5.1f)));
         world.Events.Add(Judging.None, FruP2MirrorMirror.PhaseStart, () => new FruP2MirrorMirrorAi().Run(state.MirrorMirror, world));
         world.Events.Add(Judging.None, FruP2LightRampant.PhaseStart, () => lightRampant.Run(state.LightRampant, world));
-        world.Events.Add(Judging.None, FruP2AbsoluteZero.PhaseStart, () => HuddleForThePush(world));
+        world.Events.Add(Judging.None, FruP2AbsoluteZero.PhaseStart, () => new FruP2IntermissionAi().Run(state.Intermission, world));
     }
-
-    public static void HuddleForThePush(SimWorld world)
-        => new AiManager(world).Move(1f, () => ByRole(PushSpots), jitter: TightJitter);
 
     private static IAiMove LineStack()
         => AiMove.Create(Enum.GetValues<PartyRole>().Select(role => (Vector2?)new Vector2(0, LineStackDistances[role])).ToArray()).NaturalOrder();

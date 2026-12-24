@@ -12,6 +12,7 @@ public sealed class FruP2SettingsWindow
     private readonly FruP2DiamondDustSettingsWindow diamondDust = new();
     private readonly FruP2MirrorMirrorSettingsWindow mirrorMirror = new();
     private readonly FruP2LightRampantSettingsWindow lightRampant = new();
+    private readonly FruP2IntermissionSettingsWindow intermission = new();
 
     public FruP2StateOverrides Overrides { get; }
 
@@ -25,6 +26,7 @@ public sealed class FruP2SettingsWindow
             DiamondDust = diamondDust.Overrides,
             MirrorMirror = mirrorMirror.Overrides,
             LightRampant = lightRampant.Overrides,
+            Intermission = intermission.Overrides,
         };
     }
 
@@ -34,6 +36,7 @@ public sealed class FruP2SettingsWindow
         Section("Hallowed Ray", DrawHallowedRay);
         Section("Mirror, Mirror", mirrorMirror.Draw);
         Section("Light Rampant", lightRampant.Draw);
+        Section("Intermission", intermission.Draw);
     }
 
     private static void Section(string name, Action draw)

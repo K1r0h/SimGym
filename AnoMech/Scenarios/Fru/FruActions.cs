@@ -304,6 +304,36 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.7f },
     };
 
+    // Retail leaves Damage Down on whoever lives through it, as the few hit have.
+    public static readonly EnemyAction SinboundBlizzard = new(ActionId.SinboundBlizzard)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = MathF.PI / 18f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.67f },
+    };
+
+    // Retail leaves Damage Down on whoever lives through it, as the one hit has.
+    public static readonly EnemyAction HiemalStorm = new(ActionId.HiemalStorm)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.36f },
+    };
+
+    public static readonly EnemyAction HiemalRay = new(ActionId.HiemalRay)
+    {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.41f },
+    };
+
+    // Kills everyone; the veil always breaks first.
+    public static readonly EnemyAction EndlessIceAge = new(ActionId.EndlessIceAge)
+    {
+        Effects = [Damage(Lethal)],
+    };
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)

@@ -100,6 +100,7 @@ public sealed class ScenarioCatalog
         new FruP2DiamondDustScenario(),
         new FruP2MirrorMirrorScenario(),
         new FruP2LightRampantScenario(),
+        new FruP2IntermissionScenario(),
         new FruP2FullScenario(),
         new FruP3UltimateRelativityScenario(),
         new FruP3ApocalypseScenario(),

@@ -51,6 +51,11 @@ public static class FruConstants
     public static class MapEffect
     {
         public const byte P2Platform = 23;
+        // UNVERIFIED what each draws: the first is up while the crystals are, the second for the 6s after.
+        public const byte IntermissionStage = 24;
+        public const byte IntermissionEnd = 25;
+        public const uint IntermissionStageShow = 0x00020001;
+        public const uint IntermissionStageHide = 0x00080004;
         // The P3/P4 stage controller.
         public const byte OracleStage = 40;
         // UNVERIFIED what it draws: shown through P3, switched for Apocalypse.
@@ -119,6 +124,9 @@ public static class FruConstants
         public const uint FrozenMirror = 17824;
         public const uint Mirror = 17825;
         public const uint HolyLight = 17826;
+        public const uint CrystalOfLight = 17827;
+        public const uint CrystalOfDarkness = 17828;
+        public const uint IceVeil = 17829;
         public const uint OracleP3 = 17831;
         public const uint SorrowsHourglassP3 = 17832;
         public const uint UsurperP4 = 17833;
@@ -162,6 +170,9 @@ public static class FruConstants
         public const uint HolyLight = 9318;
         public const uint FrozenMirror = 13554;
         public const uint Mirror = 9317;
+        public const uint IceVeil = 9358;
+        public const uint CrystalOfLight = 13555;
+        public const uint CrystalOfDarkness = 13556;
         public const uint FragmentOfFate = 13559;
         public const uint Pandora = 13561;
     }
@@ -194,6 +205,9 @@ public static class FruConstants
         public const uint FrozenMirror = 0xA55BF9;
         public const uint Mirror = 0xA5743C;
         public const uint HolyLight = 0xA55BFA;
+        public const uint CrystalOfLight = 0xA55BFB;
+        public const uint CrystalOfDarkness = 0xA55BFC;
+        public const uint IceVeil = 0xA55BFD;
         public const uint OracleP3 = 0xA55BFF;
         public const uint RelativityHourglass = 0xA55C00;
         public const uint UsurperP4 = 0xA55C01;
@@ -282,6 +296,12 @@ public static class FruConstants
         public const uint AbsoluteZeroCast = 40224;
         public const uint AbsoluteZero = 40333;
         public const uint SwellingFrost = 40225;
+        public const uint HiemalStormCast = 40255;
+        public const uint HiemalStorm = 40256;
+        public const uint HiemalRay = 40257;
+        public const uint SinboundBlizzardCast = 40258;
+        public const uint SinboundBlizzard = 40262;
+        public const uint EndlessIceAge = 40259;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;
@@ -429,6 +449,11 @@ public static class FruConstants
         public const ushort BurnMarkHit = SimOnlyStatus.First + 0;
         public const ushort QuadrupleSlapVulnerability = 4162;
         public const ushort DeepFreeze = 1150;
+        // Unnamed; on the Usurper from the thaw until she is gone.
+        public const ushort UsurperFrozen = 2056;
+        public const ushort Invincibility = 775;
+        // On the Ice Veil once the crystals of light are gone; the sheet names it Vulnerability Down.
+        public const ushort VeilWeakened = 2198;
         public const ushort ThinIce = 911;
         public const ushort Levitation = 1390;
         public const ushort Incurable = 2398;
@@ -483,6 +508,8 @@ public static class FruConstants
     {
         public const ushort FaithFire = 249;
         public const ushort FaithLightning = 287;
+        public const ushort IceVeilSeal = 8;
+        public const ushort HiemalRay = 84;
         public const ushort ChainsOfEverlastingLight = 110;
         public const ushort CurseOfEverlastingLight = 111;
         public const ushort Slow = 133;
@@ -542,6 +569,7 @@ public static class FruConstants
     {
         // ExportedSG 38437: sgvf_n4gw_b3555.sgb.
         public const uint HolyPuddle = 0x1EBC4F;
+        public const uint HiemalRayPuddle = 0x1EA1CB;
         // ExportedSG 38841: sgvf_w_btl_b3566.sgb.
         public const uint DragonPuddle = 0x1EBD41;
         public const uint ApocalypseLight = 0x1EB0FF;
