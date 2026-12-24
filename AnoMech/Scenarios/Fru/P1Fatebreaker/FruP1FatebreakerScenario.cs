@@ -85,6 +85,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         cyclonicImage = SpawnImage(new Placement(Vector3.Zero, 0f));
     }
 
+    // UNVERIFIED: whether retail lists the images in the enemy list.
     private SimEnemy? SpawnImage(Placement placement)
         => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.FatebreakersImage,

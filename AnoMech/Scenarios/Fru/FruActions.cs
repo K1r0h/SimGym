@@ -40,6 +40,7 @@ public static class FruActions
 
     private static readonly VulnSpec VulnToPhysical = VulnerableTo(StatusId.PhysicalVulnerabilityUp);
 
+    // Cone width UNVERIFIED: real hits and misses fit any half-angle from 11.25° to 15°.
     public static readonly EnemyAction CyclonicBreakBait = new(ActionId.CyclonicBreakBait)
     {
         Cast = new() { AnimationLock = 2.1f },
@@ -57,6 +58,7 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.63f },
     };
 
+    // Lethal alone is a simplification: retail sometimes leaves a lone target alive.
     public static readonly EnemyAction Sinsmoke = new(ActionId.Sinsmoke)
     {
         Cast = new() { AnimationLock = 0.6f, FaceTarget = false },

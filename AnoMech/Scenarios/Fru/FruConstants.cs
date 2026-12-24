@@ -350,7 +350,7 @@ public static class FruConstants
     public static class StatusId
     {
         public const ushort PowderMarkTrail = 4166;
-        // Hides an image from anyone not close to it.
+        // Hides an image from anyone not close to it; UNVERIFIED that the client does so for a simulated actor.
         public const ushort Concealed = 1621;
         // Two Burn Marks on one player kill by damage alone, with no retail status to show for it.
         public const ushort BurnMarkHit = SimOnlyStatus.First + 0;
