@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Fru.FruConstants;
@@ -153,10 +154,14 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
             bot.MoveTo(destination, RunSpeed);
             return;
         }
-        world.Events.Add(leaveAt - elapsed, () =>
+        var wait = leaveAt - elapsed;
+        if (leaveNoSoonerThan > 0f) world.Events.Add(wait, () => Leave(null));
+        else world.BotHabits.SetOff(bot, destination, wait, leaveBy => Leave(leaveBy));
+
+        void Leave(float? leaveBy)
         {
-            if (moveOrders[role] == order && bot.IsAlive()) bot.MoveTo(destination, RunSpeed);
-        });
+            if (moveOrders[role] == order && bot.IsAlive()) bot.MoveTo(new WalkOrder(destination, RunSpeed) { LeaveBy = leaveBy, Rush = leaveBy is null });
+        }
     }
 
     private void MoveNow(SimCharacter bot, PartyRole role, Vector3 destination)
