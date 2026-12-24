@@ -8,13 +8,20 @@ using static AnoMech.Scenarios.Fru.P1Fatebreaker.FruP1FatebreakerState;
 
 namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
-public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
+public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScenarioAi<FruP1FatebreakerState>
 {
     public string Name => "NA · Clock Spots";
     public string Group => "NA";
 
     private const float DodgeOctants = 0.5f;
     private const float TightJitter = 0.15f;
+    private const float LaneJitter = 0.1f;
+    private const float LaneOffset = 5.4f;
+    private const float HolderDistance = 5.4f;
+    private const float BehindDistance = 7.3f;
+    private const float BowShockSpread = 1.8f;
+    private const float TankLane = 5f;
+    private const float BusterSpread = 6f;
     private const float CallInRadius = 8f;
     private const float StackRadius = 13.5f;
     private const float InnerSpreadRadius = 13f;
@@ -38,26 +45,87 @@ public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
     private static readonly Vector2[] WallSpots =
         [new(1f, -18.8f), new(13.2f, -13.5f), new(-16f, 0), new(0, 16.1f), new(-13.1f, 13.1f), new(13.2f, 13.1f), new(-13.5f, -13.5f), new(16.1f, 0)];
 
+    private static readonly Vector2[] PartySpots =
+        [new(0, -5.1f), new(1.2f, -6.2f), new(-1.4f, 4.8f), new(0.2f, 5.5f), new(-0.2f, 5.2f), new(0.6f, 4.8f), new(0, 5.6f), new(1.2f, 5.4f)];
+
+    private static readonly PartyRole[] FixedSoakers = [PartyRole.RegenHealer, PartyRole.CasterDps, PartyRole.ShieldHealer];
+    private static readonly PartyRole[] FillSoakers = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps];
+
+    private static readonly PartyRole[] WestToEast =
+    [
+        PartyRole.PhysRangedDps, PartyRole.RegenHealer, PartyRole.MeleeDpsA, PartyRole.MainTank,
+        PartyRole.OffTank, PartyRole.MeleeDpsB, PartyRole.ShieldHealer, PartyRole.CasterDps,
+    ];
+
     private FruP1FatebreakerState state = null!;
 
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)
     {
         state = stateParam;
-        var ai = new AiManager(world);
+        var ai = new AiManager(world, startsAt);
+        if (parts.HasFlag(FruP1Parts.Opener)) Opener(ai);
+        if (parts.HasFlag(FruP1Parts.UtopianSky)) UtopianSky(ai);
+        if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ImageCyclonicBreak(ai);
+        if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) TurnOfTheHeavens(ai);
+        if (parts.HasFlag(FruP1Parts.FallOfFaith)) FallOfFaith(ai);
+        if (parts.HasFlag(FruP1Parts.Towers)) Towers(ai);
+    }
+
+    private void Opener(AiManager ai)
+    {
         ai.Move(0.5f, () => ByRole(role => ConeBaitSpot(role, OpenerPairs)));
         ai.Move(6f, () => ByRole(role => ConeBaitSpot(role, OpenerRadii)), jitter: TightJitter, arrivalTime: 12f);
         ai.Move(12.2f, () => ByRole(role => PairOrSpreadSpot(role, state.OpenerPairs, OpenerRadii)), jitter: TightJitter, arrivalTime: 14.1f);
         ai.Move(14.3f, () => ByRole(role => ConeBaitSpot(role, OpenerRadii)), jitter: TightJitter, arrivalTime: 16.15f);
         ai.Move(16.3f, () => ByRole(role => PairOrSpreadSpot(role, state.OpenerPairs, OpenerRadii)), jitter: TightJitter, arrivalTime: 18.2f);
         ai.Move(18.4f, () => ByRole(role => BusterSpots[(int)role]));
+    }
+
+    private void UtopianSky(AiManager ai)
+    {
         ai.Move(33.2f, () => ByRole(role => WallSpots[(int)role]));
         ai.Move(39.3f, () => ByRole(role => HasRaisedImage(role) ? CallInSpot(role) : null));
         ai.Move(39.7f, () => ByRole(role => IsOppositeRaisedImage(role) ? CallInSpot(role) : null));
         ai.Move(41f, () => ByRole(role => state.UtopianStacks ? StackSpot(role) : SpreadSpot(role)), jitter: TightJitter);
+    }
+
+    private void ImageCyclonicBreak(AiManager ai)
+    {
         ai.Move(48f, () => ByRole(role => ConeBaitSpot(role, ImageRadii)), jitter: TightJitter);
         ai.Move(54.1f, () => ByRole(role => PairOrSpreadSpot(role, state.ImagePairs, ImageRadii)), jitter: TightJitter, arrivalTime: 56f);
         ai.Move(56.2f, () => ByRole(role => ConeBaitSpot(role, ImageRadii)), jitter: TightJitter, arrivalTime: 58.05f);
         ai.Move(58.2f, () => ByRole(role => PairOrSpreadSpot(role, state.ImagePairs, ImageRadii)), jitter: TightJitter, arrivalTime: 60.1f);
+    }
+
+    private void TurnOfTheHeavens(AiManager ai)
+    {
+        ai.Move(60.35f, () => ByRole(role => new Vector2(0, NorthForLines(role) ? -14.5f : 14.5f)));
+        ai.Move(62.6f, () => ByRole(role => TowardSafeSide(3f, NorthForLines(role) ? -13.5f : 13.5f)));
+        ai.Move(64.3f, () => ByRole(role => TowardSafeSide(7f, StackLane(role))), jitter: TightJitter);
+        ai.Move(68.45f, () => ByRole(role => TowardSafeSide(3f, StackLane(role))), jitter: LaneJitter);
+        ai.Move(72.4f, () => ByRole(role => TowardSafeSide(11f, StackLane(role))), jitter: LaneJitter);
+        ai.Move(77.3f, () => ByRole(role => PartySpots[(int)role]));
+    }
+
+    private void FallOfFaith(AiManager ai)
+    {
+        ai.Move(86f, () => ByRole(role => PartySpots[(int)role]));
+        ai.Move(92f, () => ByRole(role => HoldsTether(role, 0) ? new(-HolderDistance, 0) : null), jitter: TightJitter);
+        ai.Move(95.2f, () => ByRole(role => HoldsTether(role, 1) ? new(HolderDistance, 0) : null), jitter: TightJitter);
+        ai.Move(97.7f, () => ByRole(role => HoldsTether(role, 2) ? new(-BehindDistance, 0) : null), jitter: TightJitter);
+        ai.Move(100.2f, () => ByRole(role => HoldsTether(role, 3) ? new(BehindDistance, 0) : BaitSpot(role, west: true, round: 0) ?? BaitSpot(role, west: false, round: 1)), jitter: TightJitter);
+        ai.Move(104.6f, () => ByRole(role => SwapHolders(role, first: 0, second: 2) ?? BaitSpot(role, west: true, round: 2)), jitter: TightJitter);
+        ai.Move(107.6f, () => ByRole(role => SwapHolders(role, first: 1, second: 3) ?? BaitSpot(role, west: false, round: 3)), jitter: TightJitter);
+        ai.Move(112.6f, () => ByRole(role => PartySpots[(int)role]));
+    }
+
+    private void Towers(AiManager ai)
+    {
+        ai.Move(120.5f, () => ByRole(role => PartySpots[(int)role]));
+        ai.Move(134.4f, () => ByRole(role => state.TowersKnockback ? BesideTheLine(role, 6.7f) : role.IsTank() ? BesideTheLine(role, 12f) : TowerSpot(role)), jitter: TightJitter);
+        ai.Move(139.75f, () => ByRole(role => state.TowersKnockback ? BesideTheLine(role, 1f) : null), jitter: TightJitter);
+        ai.Move(142.7f, () => ByRole(role => role.IsTank() ? BusterSpot(role) : TowerSpot(role)), jitter: TightJitter);
+        ai.Move(145f, () => ByRole(role => PartySpots[(int)role]));
     }
 
     private ConeRadii OpenerRadii => state.OpenerPairs ? OpenerPairs : OpenerSpread;
@@ -85,6 +153,73 @@ public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
         PartyRole.MeleeDpsA or PartyRole.CasterDps => Spot(SafeOctant(role) + FlankSpreadOctants, OuterSpreadRadius),
         _ => Spot(SafeOctant(role) - FlankSpreadOctants, OuterSpreadRadius),
     };
+
+    private bool HoldsTether(PartyRole role, int round) => state.FaithTethers[round].Role == role;
+
+    private Vector2? SwapHolders(PartyRole role, int first, int second)
+    {
+        var side = first == 0 ? -1f : 1f;
+        if (HoldsTether(role, first)) return new(side * BehindDistance, 0);
+        return HoldsTether(role, second) ? new(side * HolderDistance, 0) : null;
+    }
+
+    private Vector2? BaitSpot(PartyRole role, bool west, int round)
+    {
+        var free = WestToEast.Where(r => state.FaithTethers.All(t => t.Role != r)).ToArray();
+        PartyRole[] northThenSouth = west ? [free[0], free[1]] : [free[3], free[2]];
+        var place = Array.IndexOf(northThenSouth, role);
+        if (place < 0) return null;
+        var side = west ? -1f : 1f;
+        return state.FaithTethers[round].Fire
+            ? new(side * BehindDistance, 0)
+            : new(side * HolderDistance, place == 0 ? -BowShockSpread : BowShockSpread);
+    }
+
+    private float TowerSide => state.TowersEast ? 1f : -1f;
+
+    private Vector2 BesideTheLine(PartyRole role, float distance) => role switch
+    {
+        PartyRole.MainTank => new(-TowerSide * distance, -TankLane),
+        PartyRole.OffTank => new(-TowerSide * distance, TankLane),
+        _ => new(TowerSide * distance, TowerSpot(role).Y),
+    };
+
+    private Vector2 BusterSpot(PartyRole role) => new(-TowerSide * BusterSpread, role == PartyRole.MainTank ? -BusterSpread : BusterSpread);
+
+    private Vector2 TowerSpot(PartyRole role)
+    {
+        var spot = FruP1Towers.TowerSpot(TowerOf(role), state.TowersEast);
+        return new(spot.X, spot.Z);
+    }
+
+    private int TowerOf(PartyRole role)
+    {
+        var place = Array.IndexOf(FixedSoakers, role);
+        if (place >= 0) return place;
+        var fill = Enumerable.Range(0, FixedSoakers.Length).SelectMany(tower => Enumerable.Repeat(tower, state.TowerSoakers[tower] - 1));
+        return fill.ElementAt(Array.IndexOf(FillSoakers, role));
+    }
+
+    private static bool NorthForLines(PartyRole role)
+        => role is PartyRole.MainTank or PartyRole.OffTank or PartyRole.PhysRangedDps or PartyRole.CasterDps;
+
+    private Vector2 TowardSafeSide(float distance, float z) => new(state.LargeCirclesEast ? -distance : distance, z);
+
+    private float StackLane(PartyRole role) => StacksNorth(role) ? -LaneOffset : LaneOffset;
+
+    private bool StacksNorth(PartyRole role)
+    {
+        if (role == state.LongTether) return true;
+        if (role == state.ShortTether) return false;
+        var bothSupports = !state.LongTether.IsDps() && !state.ShortTether.IsDps();
+        var bothDps = state.LongTether.IsDps() && state.ShortTether.IsDps();
+        return role switch
+        {
+            PartyRole.MainTank => !bothDps,
+            PartyRole.MeleeDpsA => bothSupports,
+            _ => !role.IsDps(),
+        };
+    }
 
     private static Vector2 ConeBaitSpot(PartyRole role, ConeRadii radii) => Spot(Clocks[(int)role], radii.Bait[(int)role]);
 

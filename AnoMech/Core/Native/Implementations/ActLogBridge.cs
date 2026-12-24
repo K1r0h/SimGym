@@ -24,6 +24,8 @@ internal static class ActLogBridge
     private const int Tether = 35;
     private const int DirectorControl = 33;
     private const int StartsCastingExtra = 263;
+    private const int ActorSetPos = 271;
+    private const int ActorControlExtra = 273;
 
     // Sims start mid-fight, so the cast a log reader keys a phase on may never happen. First cast of a sim's
     // mechanic -> the skipped cast to announce before it (cactbot's FRU phase tracker).
@@ -187,8 +189,23 @@ internal static class ActLogBridge
         statuses[entityId] = now;
     }
 
+    // Enemies only: the sim moves its players in ways the server never would. A walk is another line
+    // (270), which nothing reads yet.
+    public static void SetPos(uint entityId, Vector3 position, float rotation)
+    {
+        if (entityId >> 28 != 4) return;
+        Write(ActorSetPos, SetPosLine(entityId, position, rotation));
+    }
+
+    internal static string SetPosLine(uint entityId, Vector3 position, float rotation)
+        => string.Format(Inv, "{0:X8}|{1:0.0000}|00|00|{2:0.0000}|{3:0.0000}|{4:0.0000}",
+            entityId, rotation, position.X, position.Z, position.Y);
+
+    internal static string ControlExtraLine(uint entityId, uint category, uint arg1, uint arg2, uint arg3, uint arg4)
+        => string.Format(Inv, "{0:X8}|{1:X4}|{2:X}|{3:X}|{4:X}|{5:X}", entityId, category, arg1, arg2, arg3, arg4);
+
     // ActorControl categories that have a log line of their own.
-    public static void ActorControl(uint entityId, uint category, uint arg1, uint arg2, uint arg3)
+    public static void ActorControl(uint entityId, uint category, uint arg1, uint arg2, uint arg3, uint arg4)
     {
         switch (category)
         {
@@ -199,6 +216,9 @@ internal static class ActLogBridge
             case 0x23: // tether: arg2 = tether id, arg3 = target
                 Write(Tether, string.Format(Inv, "{0:X8}|{1}|{2:X8}|{3}|0000|0000|{4:X4}|{2:X8}|000F|0000",
                     entityId, ActorName(entityId), arg3, ActorName(arg3), arg2));
+                break;
+            case 0x3F: // model state: arg1 = the state
+                Write(ActorControlExtra, ControlExtraLine(entityId, category, arg1, arg2, arg3, arg4));
                 break;
         }
     }

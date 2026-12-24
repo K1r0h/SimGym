@@ -105,6 +105,8 @@ public static class FruConstants
     {
         public const uint Fatebreaker = 17819;
         public const uint FatebreakersImage = 17820;
+        public const uint HaloOfFlame = 17821;
+        public const uint HaloOfLevin = 17822;
         public const uint UsurperP2 = 17823;
         public const uint FrozenMirror = 17824;
         public const uint HolyLight = 17826;
@@ -137,6 +139,8 @@ public static class FruConstants
     {
         public const uint Fatebreaker = 9707;
         public const uint FatebreakersImage = 9708;
+        public const uint HaloOfFlame = 9710;
+        public const uint HaloOfLevin = 9711;
         public const uint Oracle = 9832;
         public const uint SorrowsHourglass = 9823;
         public const uint DelightsHourglass = 9825;
@@ -174,6 +178,8 @@ public static class FruConstants
     {
         public const uint Fatebreaker = 0xA55BF4;
         public const uint FatebreakersImage = 0xA55BF5;
+        public const uint HaloOfFlame = 0xA55BF6;
+        public const uint HaloOfLevin = 0xA55BF7;
         public const uint UsurperP2 = 0xA55BF8;
         public const uint FrozenMirror = 0xA55BF9;
         public const uint HolyLight = 0xA55BFA;
@@ -218,6 +224,43 @@ public static class FruConstants
         public const uint SinboundThunder = 40160;
         public const uint ImageCyclonicBreakFire = 40329;
         public const uint ImageCyclonicBreakLightning = 40330;
+        public const uint TurnOfTheHeavensFire = 40150;
+        public const uint TurnOfTheHeavensLightning = 40151;
+        public const uint TurnBurntStrikeLightning = 40163;
+        public const uint TurnBurnout = 40164;
+        public const uint TurnBurntStrikeFire = 40161;
+        public const uint TurnBlastburn = 40162;
+        public const uint BrightfireSmall = 40152;
+        public const uint BrightfireLarge = 40153;
+        public const uint BoundOfFaith = 40165;
+        public const uint FloatingFetters = 40171;
+        public const uint BoundSolemnCharge = 40166;
+        public const uint BoundSinsmoke = 40167;
+        public const uint FatedBurnMark = 40331;
+        public const uint BurnishedGlory = 40170;
+        public const uint FallOfFaithFire = 40137;
+        public const uint FallOfFaithLightning = 40140;
+        public const uint FaithSolemnChargeFire = 40138;
+        public const uint FaithSolemnChargeLightning = 40141;
+        public const uint FaithSinsmite = 40142;
+        public const uint FaithBowShock = 40143;
+        public const uint FaithSinblaze = 40156;
+        public const uint TowersBurntStrikeFire = 40129;
+        public const uint TowersBlastburn = 40130;
+        public const uint TowersBurntStrikeLightning = 40133;
+        public const uint TowersBurnout = 40134;
+        public const uint FireExplosionOne = 40131;
+        public const uint FireExplosionTwo = 40122;
+        public const uint FireExplosionThree = 40123;
+        public const uint FireExplosionFour = 40124;
+        public const uint FireUnmitigatedExplosion = 40132;
+        public const uint LightningExplosionOne = 40135;
+        public const uint LightningExplosionTwo = 40125;
+        public const uint LightningExplosionThree = 40126;
+        public const uint LightningExplosionFour = 40127;
+        public const uint LightningUnmitigatedExplosion = 40136;
+        public const uint FatebreakerAutoAttack = 40116;
+        public const uint BurnishedGloryEnrage = 40128;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;
@@ -350,6 +393,10 @@ public static class FruConstants
     public static class StatusId
     {
         public const ushort PowderMarkTrail = 4166;
+        public const ushort Prey = 1051;
+        public const ushort FatedBurnMark = 4165;
+        public const ushort FloatingFetters = 2304;
+        public const ushort BurnishedGloryBleeding = 2951;
         // Hides an image from anyone not close to it; UNVERIFIED that the client does so for a simulated actor.
         public const ushort Concealed = 1621;
         // Two Burn Marks on one player kill by damage alone, with no retail status to show for it.
@@ -401,8 +448,13 @@ public static class FruConstants
     public const ushort HourglassClockwiseParam = 0x15C;
     public const ushort HourglassCounterclockwiseParam = 0x10D;
 
+    // How high the fetters lift whoever they bind.
+    public const ushort FloatingFettersParam = 200;
+
     public static class TetherId
     {
+        public const ushort FaithFire = 249;
+        public const ushort FaithLightning = 287;
         public const ushort ChainsOfEverlastingLight = 110;
         public const ushort CurseOfEverlastingLight = 111;
         public const ushort Slow = 133;
@@ -429,6 +481,8 @@ public static class FruConstants
 
     public static class KnockbackId
     {
+        public const uint BlastburnRight = 134;
+        public const uint BlastburnLeft = 135;
         public const uint HeavenlyStrike = 156;
         public const uint DarkestDance = 201;
         public const uint DarkAero = 139;

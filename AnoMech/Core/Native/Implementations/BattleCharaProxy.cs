@@ -106,6 +106,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
             Z = position.Z,
         };
         PacketDispatcherPointers.HandleActorSetPosPacket(obj->EntityId, &packet);
+        ActLogBridge.SetPos(obj->EntityId, position, MathUtil.NormalizeRotation(rotation));
     }
 
     public void Move(Vector3 position, float rotation, ActorMoveFlags flags, float speed)
@@ -341,7 +342,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         var obj = Ptr;
         if (obj == null) return;
         PacketDispatcher.HandleActorControlPacket(obj->EntityId, category, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, NoTarget, false);
-        ActLogBridge.ActorControl(obj->EntityId, category, arg1, arg2, arg3);
+        ActLogBridge.ActorControl(obj->EntityId, category, arg1, arg2, arg3, arg4);
     }
 
     public void ActorControlTarget(uint category, GameObjectId target, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0)

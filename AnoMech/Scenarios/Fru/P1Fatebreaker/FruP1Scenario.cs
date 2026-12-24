@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.SimObjects;
+
+namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
+
+[Flags]
+public enum FruP1Parts
+{
+    Opener = 1,
+    UtopianSky = 2,
+    ImageCyclonicBreak = 4,
+    TurnOfTheHeavens = 8,
+    BurnishedGlory = 16,
+    FallOfFaith = 32,
+    Towers = 64,
+    All = Opener | UtopianSky | ImageCyclonicBreak | TurnOfTheHeavens | BurnishedGlory | FallOfFaith | Towers,
+}
+
+// A stretch of P1. Every piece is written on the phase's one clock, whose zero is 5s before the
+// first Cyclonic Break; `startsAt` is where on it the run begins.
+public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsAt = 0f) : IScenario
+{
+    public string Name => name;
+    public IPhase Phase => FruZone.P1;
+    public float BgmSecondsAtStart => startsAt;
+
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt)];
+
+    public void DrawSettings() => settingsWindow.Draw();
+    public object SettingsOverrides => settingsWindow.Overrides;
+    private readonly FruP1FatebreakerSettingsWindow settingsWindow = new(parts);
+
+    private FruP1Stage stage = null!;
+    private FruP1Towers? towers;
+
+    public void Run(SimWorld world, int? selectedAi)
+    {
+        var state = new FruP1FatebreakerState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
+        if (selectedAi is { } idx && idx < AiStrats.Count)
+            ((IScenarioAi<FruP1FatebreakerState>)AiStrats[idx]).Run(state, world);
+
+        stage = new FruP1Stage(world, startsAt);
+        stage.SpawnFatebreaker(hidden: !parts.HasFlag(FruP1Parts.Opener) && parts.HasFlag(FruP1Parts.TurnOfTheHeavens));
+        if (parts.HasFlag(FruP1Parts.Opener)) new FruP1Opener(stage, state).Schedule();
+        if (parts.HasFlag(FruP1Parts.UtopianSky)) new FruP1UtopianSky(stage, state).Schedule();
+        if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) new FruP1ImageCyclonicBreak(stage, state).Schedule();
+        if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) new FruP1TurnOfTheHeavens(stage, state).Schedule();
+        if (parts.HasFlag(FruP1Parts.BurnishedGlory)) stage.At(79.12f, stage.BurnishedGlory);
+        if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
+        towers = parts.HasFlag(FruP1Parts.Towers) ? new FruP1Towers(stage, state) : null;
+        towers?.Schedule();
+    }
+
+    public void OnActionResolved(ActionResolved resolved) => towers?.OnActionResolved(resolved);
+
+    public void OnStatusLost(StatusLost lost) => stage.OnStatusLost(lost);
+}

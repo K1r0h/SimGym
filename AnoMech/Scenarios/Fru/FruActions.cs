@@ -109,6 +109,155 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.63f },
     };
 
+    // The four Burnt Strikes and the two Burnouts. Impact UNVERIFIED but for Turn of the Heavens' fire
+    // one: nobody was hit by the others.
+    private static EnemyAction BurntStrike(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 4.1f, FaceTarget = false },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 1.13f },
+    };
+
+    private static EnemyAction Burnout(uint actionId) => new(actionId)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 1.13f },
+    };
+
+    // Pushes each player straight away from the line. Knockback immunity doesn't stop it: Inner
+    // Strength never has; UNVERIFIED for Arm's Length and Surecast, which nobody has tried.
+    private static EnemyAction Blastburn(uint actionId) => new(actionId)
+    {
+        Effects = [On(RightOfOrigin, Knockback(KnockbackId.BlastburnRight)), On(LeftOfOrigin, Knockback(KnockbackId.BlastburnLeft))],
+        Timing = new() { ImpactDelay = 1.05f },
+    };
+
+    public static readonly EnemyAction TurnBurntStrikeLightning = BurntStrike(ActionId.TurnBurntStrikeLightning);
+    public static readonly EnemyAction TurnBurntStrikeFire = BurntStrike(ActionId.TurnBurntStrikeFire);
+    public static readonly EnemyAction TurnBurnout = Burnout(ActionId.TurnBurnout);
+    public static readonly EnemyAction TurnBlastburn = Blastburn(ActionId.TurnBlastburn);
+
+    // Retail leaves Damage Down on whoever lives through it, as they mostly do.
+    private static EnemyAction Brightfire(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.93f },
+    };
+
+    public static readonly EnemyAction BrightfireSmall = Brightfire(ActionId.BrightfireSmall);
+    public static readonly EnemyAction BrightfireLarge = Brightfire(ActionId.BrightfireLarge);
+
+    public static readonly EnemyAction FloatingFetters = new(ActionId.FloatingFetters)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [ApplyStatus(StatusId.FloatingFetters, 3.95f, statusParam: FloatingFettersParam), SetCasterModelState(28)],
+        Timing = new() { ImpactDelay = 0.49f },
+    };
+
+    // Only its look: a helper's action follows with the damage.
+    private static EnemyAction SolemnCharge(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [SetCasterModelState(0)],
+        Timing = new() { ImpactDelay = 1.47f },
+    };
+
+    public static readonly EnemyAction BoundSolemnCharge = SolemnCharge(ActionId.BoundSolemnCharge);
+
+    public static readonly EnemyAction BoundSinsmoke = new(ActionId.BoundSinsmoke)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(1.96f)],
+        Timing = new() { ImpactDelay = 0.61f },
+    };
+
+    public static readonly EnemyAction FaithSolemnChargeFire = SolemnCharge(ActionId.FaithSolemnChargeFire);
+    public static readonly EnemyAction FaithSolemnChargeLightning = SolemnCharge(ActionId.FaithSolemnChargeLightning);
+
+    // The vulnerability outlasts the next charge, so nobody can be hit by two in a row.
+    public static readonly EnemyAction FaithSinblaze = new(ActionId.FaithSinblaze)
+    {
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.71f },
+    };
+
+    public static readonly EnemyAction FaithSinsmite = new(ActionId.FaithSinsmite)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.54f },
+    };
+
+    // Comes out of the tethered player, who is never hit by it.
+    public static readonly EnemyAction FaithBowShock = new(ActionId.FaithBowShock)
+    {
+        Area = new() { Size = MathF.PI / 3f, AdjustTargets = ExceptOriginator },
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(3.95f)],
+        Timing = new() { ImpactDelay = 0.63f },
+        DeathExplanation = "one Bow Shock each: spread around the tethered player",
+    };
+
+    public static readonly EnemyAction TowersBurntStrikeFire = BurntStrike(ActionId.TowersBurntStrikeFire);
+    public static readonly EnemyAction TowersBurntStrikeLightning = BurntStrike(ActionId.TowersBurntStrikeLightning);
+    public static readonly EnemyAction TowersBlastburn = Blastburn(ActionId.TowersBlastburn);
+    public static readonly EnemyAction TowersBurnout = Burnout(ActionId.TowersBurnout);
+
+    private static EnemyAction TowerExplosion(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.66f },
+    };
+
+    // By how many must soak it, from one.
+    public static readonly EnemyAction[] FireExplosions =
+    [
+        TowerExplosion(ActionId.FireExplosionOne), TowerExplosion(ActionId.FireExplosionTwo),
+        TowerExplosion(ActionId.FireExplosionThree), TowerExplosion(ActionId.FireExplosionFour),
+    ];
+
+    public static readonly EnemyAction[] LightningExplosions =
+    [
+        TowerExplosion(ActionId.LightningExplosionOne), TowerExplosion(ActionId.LightningExplosionTwo),
+        TowerExplosion(ActionId.LightningExplosionThree), TowerExplosion(ActionId.LightningExplosionFour),
+    ];
+
+    // Retail leaves a few alive. The lightning one is UNVERIFIED: only the fire one has gone off.
+    private static EnemyAction UnmitigatedExplosion(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.81f },
+        DeathExplanation = "too few in a tower",
+    };
+
+    public static readonly EnemyAction FireUnmitigatedExplosion = UnmitigatedExplosion(ActionId.FireUnmitigatedExplosion);
+    public static readonly EnemyAction LightningUnmitigatedExplosion = UnmitigatedExplosion(ActionId.LightningUnmitigatedExplosion);
+
+    public static readonly EnemyAction FatebreakerAutoAttack = new(ActionId.FatebreakerAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    // About half of those alive live through it in retail, in pulls already lost.
+    public static readonly EnemyAction FatedBurnMark = new(ActionId.FatedBurnMark)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.69f },
+        DeathExplanation = "a player tethered by Bound of Faith died",
+    };
+
+    public static readonly EnemyAction BurnishedGlory = new(ActionId.BurnishedGlory)
+    {
+        Cast = new() { AnimationLock = 2.44f },
+        Effects = [Damage(), ApplyStatus(StatusId.BurnishedGloryBleeding, 15f, atImpact: true, amplitude: DamageOverTimeAmplitude)],
+        Timing = new() { ImpactDelay = 1.26f },
+    };
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 
@@ -27,6 +28,14 @@ public static class Targets
     public static readonly ITargetAdjustment ExceptCastTarget = Where((ctx, h) => h != ctx.Target);
 
     public static readonly ITargetAdjustment NotFacingCaster = Where((ctx, h) => !h.Placement().IsLookingAt(ctx.Caster.Position));
+
+    // By the side of the line through the action's origin they stand on, seen along its facing.
+    public static readonly ITargetAdjustment RightOfOrigin = Where((ctx, h) => RightwardOffset(ctx.Origin, h.Position) > 0f);
+
+    public static readonly ITargetAdjustment LeftOfOrigin = Where((ctx, h) => RightwardOffset(ctx.Origin, h.Position) <= 0f);
+
+    private static float RightwardOffset(Placement origin, Vector3 point)
+        => Vector3.Dot(point - origin.Position, origin.MoveRight(1f).Position - origin.Position);
 
     public static ITargetAdjustment HavingStatus(ushort statusId) => Where((_, h) => h.HasStatus(statusId));
 
