@@ -75,6 +75,7 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         // The actor arrives a few frames later; hold the slot for it.
         CharacterManagerHelper.Reserve(idx);
         entityId = id;
+        ActLogBridge.SetPos(id, placement.Position, MathUtil.NormalizeRotation(placement.Rotation));
         return BattleCharaProxy.ForSlot(idx);
     }
 
