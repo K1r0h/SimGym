@@ -19,6 +19,10 @@ public interface IPhase
     // start.
     IReadOnlyDictionary<byte, ushort> ArenaMapEffectOverrides => ImmutableDictionary<byte, ushort>.Empty;
 
+    // What the arena does as a run carried over from the phase before gets here; weather and music
+    // follow on their own. A run that starts in the phase gets ArenaMapEffectOverrides instead.
+    void Arrive(SimWorld world) { }
+
     // Optional phase-wide setup, between zone and scenario Run. Default no-op.
     void Run(SimWorld world) { }
 }
@@ -27,9 +31,10 @@ public interface IPhase
 public sealed class Phase : IPhase
 {
     private readonly Action<SimWorld>? init;
+    private readonly Action<SimWorld>? arrive;
 
     public Phase(IZone zone, string name, byte? weather, ushort bgm, Action<SimWorld>? init = null,
-        IReadOnlyDictionary<byte, ushort>? arenaMapEffectOverrides = null)
+        IReadOnlyDictionary<byte, ushort>? arenaMapEffectOverrides = null, Action<SimWorld>? arrive = null)
     {
         Zone = zone;
         Name = name;
@@ -37,6 +42,7 @@ public sealed class Phase : IPhase
         Bgm = bgm;
         ArenaMapEffectOverrides = arenaMapEffectOverrides ?? ImmutableDictionary<byte, ushort>.Empty;
         this.init = init;
+        this.arrive = arrive;
     }
 
     public IZone Zone { get; }
@@ -46,4 +52,5 @@ public sealed class Phase : IPhase
     public IReadOnlyDictionary<byte, ushort> ArenaMapEffectOverrides { get; }
 
     public void Run(SimWorld world) => init?.Invoke(world);
+    public void Arrive(SimWorld world) => arrive?.Invoke(world);
 }

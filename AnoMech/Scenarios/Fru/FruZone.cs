@@ -10,9 +10,11 @@ namespace AnoMech.Scenarios.Fru;
 public sealed class FruZone : IZone
 {
     public static readonly FruZone Instance = new();
+    public static readonly Phase FullPull = new(Instance, "", WeatherId.Fatebreaker, BgmId.Fatebreaker);
     public static readonly Phase P1 = new(Instance, "P1", WeatherId.Fatebreaker, BgmId.Fatebreaker);
     public static readonly Phase P2 = new(Instance, "P2", WeatherId.Usurper, BgmId.Usurper,
-        arenaMapEffectOverrides: new Dictionary<byte, ushort> { [MapEffect.P2Platform] = 0x1 });
+        arenaMapEffectOverrides: new Dictionary<byte, ushort> { [MapEffect.P2Platform] = 0x1 },
+        arrive: world => world.Map.AddEffect(MapEffect.ShowPlatform, MapEffect.P2Platform));
     public static readonly Phase P3 = new(Instance, "P3", WeatherId.Oracle, BgmId.Oracle,
         arenaMapEffectOverrides: new Dictionary<byte, ushort>
         {

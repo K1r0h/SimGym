@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using System.Linq;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.SimObjects;
+using Dalamud.Bindings.ImGui;
+
+namespace AnoMech.Scenarios;
+
+// One leg of a chain: a scenario that plays a whole phase, and when it follows on the clock of the
+// leg before it. The arena changes at ArrivesAt; the scenario's own clock starts at StartsAt.
+public sealed record ChainLeg(string Name, IScenario Scenario, float ArrivesAt = 0f, float StartsAt = 0f);
+
+// Whole phases back to back, from any of them on. A leg runs exactly as it does alone, only later: it
+// schedules from the moment it is run, and hears events and ticks on its own clock. To add a phase,
+// add a leg.
+public abstract class ScenarioChain : IScenario
+{
+    private readonly IReadOnlyList<ChainLeg> legs;
+    private readonly List<(IScenario Scenario, float StartedAt)> started = [];
+    private readonly ScenarioChainSettings settings;
+
+    protected ScenarioChain(string name, IPhase phase, params ChainLeg[] legs)
+    {
+        Name = name;
+        Phase = phase;
+        this.legs = legs;
+        settings = new(legs.Select(leg => leg.Scenario.SettingsOverrides).ToList());
+        AiStrats = legs.SelectMany(leg => leg.Scenario.AiStrats).Select(ai => ai.Group).Distinct()
+            .Select(IScenarioAi (group) => new ChainAi(group, legs.Select(leg => StratIn(leg.Scenario, group)).ToList())).ToList();
+    }
+
+    public string Name { get; }
+    public IPhase Phase { get; }
+    public IPhase StartPhase => legs[Checkpoint].Scenario.Phase;
+    public float BgmSecondsAtStart => legs[Checkpoint].Scenario.BgmSecondsAtStart;
+    public bool SupportsSolo => legs.All(leg => leg.Scenario.SupportsSolo);
+    public IReadOnlyList<IScenarioAi> AiStrats { get; }
+
+    // Every start and restart begins at the chosen one.
+    public IReadOnlyList<string> Checkpoints => legs.Select(leg => leg.Name).ToList();
+
+    public int Checkpoint
+    {
+        get => settings.Checkpoint;
+        set => settings.Checkpoint = value;
+    }
+
+    public object SettingsOverrides => settings;
+    public IReadOnlyList<string> SettingsConflicts => legs.Skip(Checkpoint).SelectMany(leg => leg.Scenario.SettingsConflicts).ToList();
+
+    public void DrawSettings()
+    {
+        var checkpoint = Checkpoint;
+        var names = Checkpoints.ToArray();
+        SettingsGrid.ItemWidth(140);
+        if (ImGui.Combo("Start from##chaincheckpoint", ref checkpoint, names, names.Length)) Checkpoint = checkpoint;
+        foreach (var leg in legs)
+        {
+            if (!ImGui.TreeNode($"{leg.Name}##chainleg")) continue;
+            leg.Scenario.DrawSettings();
+            ImGui.TreePop();
+        }
+    }
+
+    // A phase without a strat of the group falls back to its first one.
+    private static int StratIn(IScenario scenario, string? group)
+        => scenario.AiStrats.Select((ai, index) => (ai, index)).FirstOrDefault(s => s.ai.Group == group).index;
+
+    public void Run(SimWorld world, int? selectedAi)
+    {
+        started.Clear();
+        var strats = selectedAi is { } idx && idx < AiStrats.Count ? ((ChainAi)AiStrats[idx]).Strats : null;
+        var at = 0f;
+        for (var i = Checkpoint; i < legs.Count; i++)
+        {
+            var leg = legs[i];
+            var strat = strats?[i];
+            if (i == Checkpoint)
+            {
+                Begin(world, leg.Scenario, strat);
+                continue;
+            }
+            world.Events.Add(Judging.None, at + leg.ArrivesAt, () => ArriveIn(world, leg.Scenario.Phase));
+            at += leg.StartsAt;
+            world.Events.Add(Judging.None, at, () => Begin(world, leg.Scenario, strat));
+        }
+    }
+
+    private void Begin(SimWorld world, IScenario scenario, int? strat)
+    {
+        started.Add((scenario, world.Events.Elapsed));
+        scenario.Run(world, strat);
+    }
+
+    private static void ArriveIn(SimWorld world, IPhase phase)
+    {
+        phase.Arrive(world);
+        if (phase.Weather is { } weather) world.Map.SetWeather(weather);
+        if (!Plugin.Config.SuppressBgm && phase.Bgm != 0) world.PlayBgm(phase.Bgm);
+    }
+
+    public void Tick(float delta, float elapsed)
+    {
+        foreach (var (scenario, startedAt) in started) scenario.Tick(delta, elapsed - startedAt);
+    }
+
+    public void OnActionResolved(ActionResolved resolved) => started.ForEach(leg => leg.Scenario.OnActionResolved(resolved));
+    public void OnStatusAdded(StatusAdded added) => started.ForEach(leg => leg.Scenario.OnStatusAdded(added));
+    public void OnStatusLost(StatusLost lost) => started.ForEach(leg => leg.Scenario.OnStatusLost(lost));
+    public void OnTetherEnded(TetherEnded ended) => started.ForEach(leg => leg.Scenario.OnTetherEnded(ended));
+
+    private sealed class ChainAi(string? group, IReadOnlyList<int> strats) : IScenarioAi
+    {
+        public string Name => group ?? "Default";
+        public string? Group => group;
+        public IReadOnlyList<int> Strats => strats;
+    }
+}
+
+public sealed class ScenarioChainSettings(IReadOnlyList<object?> legs)
+{
+    // An index into the chain's Checkpoints.
+    public int Checkpoint { get; set; }
+
+    // Each leg's own overrides.
+    public IReadOnlyList<object?> Legs => legs;
+}

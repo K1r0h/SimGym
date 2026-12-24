@@ -64,6 +64,7 @@ public static class FruConstants
         public const uint OracleFloorAfterApocalypse = 0x00080001;
         public const byte PandoraArena = 47;
 
+        public const uint ShowPlatform = 0x00020001;
         public const uint FreezeFloor = 0x00200010;
         public const uint ThawFloor = 0x00400001;
 

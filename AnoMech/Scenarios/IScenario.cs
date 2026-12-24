@@ -24,6 +24,9 @@ public interface IScenario : IWorldEventListener
     // from each strat's IScenarioAi.Group.
     IReadOnlyList<IScenarioAi> AiStrats { get; }
 
+    // The phase a run opens in; differs from Phase only for a chain begun at a later checkpoint.
+    IPhase StartPhase => Phase;
+
     // How far into the phase's track the real fight is when this scenario starts.
     float BgmSecondsAtStart => 0f;
 

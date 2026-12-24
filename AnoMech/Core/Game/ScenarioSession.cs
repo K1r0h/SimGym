@@ -145,7 +145,7 @@ public sealed class ScenarioSession
         // The run's clock starts at 0, as EventScheduler.FromRunStart's offsets assume: a stay's
         // first run follows no End to have cleared it.
         world.Events.Clear();
-        var phase = Scenario.Phase;
+        var phase = Scenario.StartPhase;
         var zone = phase.Zone;
         world.PlaceWaymarks(ResolveWaymarks(zone, run.SelectedWaymark));
         var seed = run.Seed ?? Random.Shared.Next();
@@ -292,7 +292,7 @@ public sealed class ScenarioSession
 
     private void StartMusic()
     {
-        var phase = Scenario.Phase;
+        var phase = Scenario.StartPhase;
         DiagnosticLog.Info($"[Bgm] Suppress scenario BGM: {(Plugin.Config.SuppressBgm ? "on" : "off")}.");
         if (!Plugin.Config.SuppressBgm && phase.Bgm != 0)
             world.PlayBgm(phase.Bgm, Scenario.BgmSecondsAtStart);
