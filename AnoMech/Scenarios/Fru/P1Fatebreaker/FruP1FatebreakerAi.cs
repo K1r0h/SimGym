@@ -8,13 +8,15 @@ using static AnoMech.Scenarios.Fru.P1Fatebreaker.FruP1FatebreakerState;
 
 namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
-public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
+public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScenarioAi<FruP1FatebreakerState>
 {
     public string Name => "NA · Clock Spots";
     public string Group => "NA";
 
     private const float DodgeOctants = 0.5f;
     private const float TightJitter = 0.15f;
+    private const float LaneJitter = 0.1f;
+    private const float LaneOffset = 5.4f;
     private const float CallInRadius = 8f;
     private const float StackRadius = 13.5f;
     private const float InnerSpreadRadius = 13f;
@@ -38,26 +40,55 @@ public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
     private static readonly Vector2[] WallSpots =
         [new(1f, -18.8f), new(13.2f, -13.5f), new(-16f, 0), new(0, 16.1f), new(-13.1f, 13.1f), new(13.2f, 13.1f), new(-13.5f, -13.5f), new(16.1f, 0)];
 
+    private static readonly Vector2[] PartySpots =
+        [new(0, -5.1f), new(1.2f, -6.2f), new(-1.4f, 4.8f), new(0.2f, 5.5f), new(-0.2f, 5.2f), new(0.6f, 4.8f), new(0, 5.6f), new(1.2f, 5.4f)];
+
     private FruP1FatebreakerState state = null!;
 
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)
     {
         state = stateParam;
-        var ai = new AiManager(world);
+        var ai = new AiManager(world, startsAt);
+        if (parts.HasFlag(FruP1Parts.Opener)) Opener(ai);
+        if (parts.HasFlag(FruP1Parts.UtopianSky)) UtopianSky(ai);
+        if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ImageCyclonicBreak(ai);
+        if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) TurnOfTheHeavens(ai);
+    }
+
+    private void Opener(AiManager ai)
+    {
         ai.Move(0.5f, () => ByRole(role => ConeBaitSpot(role, OpenerPairs)));
         ai.Move(6f, () => ByRole(role => ConeBaitSpot(role, OpenerRadii)), jitter: TightJitter, arrivalTime: 12f);
         ai.Move(12.2f, () => ByRole(role => PairOrSpreadSpot(role, state.OpenerPairs, OpenerRadii)), jitter: TightJitter, arrivalTime: 14.1f);
         ai.Move(14.3f, () => ByRole(role => ConeBaitSpot(role, OpenerRadii)), jitter: TightJitter, arrivalTime: 16.15f);
         ai.Move(16.3f, () => ByRole(role => PairOrSpreadSpot(role, state.OpenerPairs, OpenerRadii)), jitter: TightJitter, arrivalTime: 18.2f);
         ai.Move(18.4f, () => ByRole(role => BusterSpots[(int)role]));
+    }
+
+    private void UtopianSky(AiManager ai)
+    {
         ai.Move(33.2f, () => ByRole(role => WallSpots[(int)role]));
         ai.Move(39.3f, () => ByRole(role => HasRaisedImage(role) ? CallInSpot(role) : null));
         ai.Move(39.7f, () => ByRole(role => IsOppositeRaisedImage(role) ? CallInSpot(role) : null));
         ai.Move(41f, () => ByRole(role => state.UtopianStacks ? StackSpot(role) : SpreadSpot(role)), jitter: TightJitter);
+    }
+
+    private void ImageCyclonicBreak(AiManager ai)
+    {
         ai.Move(48f, () => ByRole(role => ConeBaitSpot(role, ImageRadii)), jitter: TightJitter);
         ai.Move(54.1f, () => ByRole(role => PairOrSpreadSpot(role, state.ImagePairs, ImageRadii)), jitter: TightJitter, arrivalTime: 56f);
         ai.Move(56.2f, () => ByRole(role => ConeBaitSpot(role, ImageRadii)), jitter: TightJitter, arrivalTime: 58.05f);
         ai.Move(58.2f, () => ByRole(role => PairOrSpreadSpot(role, state.ImagePairs, ImageRadii)), jitter: TightJitter, arrivalTime: 60.1f);
+    }
+
+    private void TurnOfTheHeavens(AiManager ai)
+    {
+        ai.Move(60.35f, () => ByRole(role => new Vector2(0, NorthForLines(role) ? -14.5f : 14.5f)));
+        ai.Move(62.6f, () => ByRole(role => TowardSafeSide(3f, NorthForLines(role) ? -13.5f : 13.5f)));
+        ai.Move(64.3f, () => ByRole(role => TowardSafeSide(7f, StackLane(role))), jitter: TightJitter);
+        ai.Move(68.45f, () => ByRole(role => TowardSafeSide(3f, StackLane(role))), jitter: LaneJitter);
+        ai.Move(72.4f, () => ByRole(role => TowardSafeSide(11f, StackLane(role))), jitter: LaneJitter);
+        ai.Move(77.3f, () => ByRole(role => PartySpots[(int)role]));
     }
 
     private ConeRadii OpenerRadii => state.OpenerPairs ? OpenerPairs : OpenerSpread;
@@ -85,6 +116,27 @@ public sealed class FruP1FatebreakerAi : IScenarioAi<FruP1FatebreakerState>
         PartyRole.MeleeDpsA or PartyRole.CasterDps => Spot(SafeOctant(role) + FlankSpreadOctants, OuterSpreadRadius),
         _ => Spot(SafeOctant(role) - FlankSpreadOctants, OuterSpreadRadius),
     };
+
+    private static bool NorthForLines(PartyRole role)
+        => role is PartyRole.MainTank or PartyRole.OffTank or PartyRole.PhysRangedDps or PartyRole.CasterDps;
+
+    private Vector2 TowardSafeSide(float distance, float z) => new(state.LargeCirclesEast ? -distance : distance, z);
+
+    private float StackLane(PartyRole role) => StacksNorth(role) ? -LaneOffset : LaneOffset;
+
+    private bool StacksNorth(PartyRole role)
+    {
+        if (role == state.LongTether) return true;
+        if (role == state.ShortTether) return false;
+        var bothSupports = !state.LongTether.IsDps() && !state.ShortTether.IsDps();
+        var bothDps = state.LongTether.IsDps() && state.ShortTether.IsDps();
+        return role switch
+        {
+            PartyRole.MainTank => !bothDps,
+            PartyRole.MeleeDpsA => bothSupports,
+            _ => !role.IsDps(),
+        };
+    }
 
     private static Vector2 ConeBaitSpot(PartyRole role, ConeRadii radii) => Spot(Clocks[(int)role], radii.Bait[(int)role]);
 

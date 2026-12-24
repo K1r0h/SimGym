@@ -9,7 +9,8 @@ namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
 // Cyclonic Break in fire (pairs) or lightning (spread), Utopian Sky in fire (two stacks, on both
 // tanks or both healers) or lightning (spread) with one safe line through the centre, then an
-// image's Cyclonic Break, rolled on its own.
+// image's Cyclonic Break, rolled on its own. Turn of the Heavens then picks which element's halos are
+// the large ones, which side they're on, and who each of the two images tethers.
 public sealed class FruP1FatebreakerState
 {
     public bool OpenerPairs { get; }
@@ -21,7 +22,13 @@ public sealed class FruP1FatebreakerState
     public IReadOnlyList<int> RaisedImages { get; }
     public bool ImagePairs { get; }
 
-    public FruP1FatebreakerState(Rng rng, FruP1FatebreakerStateOverrides overrides)
+    // The Halos of Flame are the large circles; otherwise those of Levin are.
+    public bool TurnFire { get; }
+    public bool LargeCirclesEast { get; }
+    public PartyRole BoundFromEast { get; }
+    public PartyRole BoundFromWest { get; }
+
+    public FruP1FatebreakerState(Rng rng, FruP1FatebreakerStateOverrides overrides, PartyRole playerRole)
     {
         OpenerPairs = overrides.OpenerPairs ?? rng.NextBool();
         UtopianStacks = overrides.UtopianStacks ?? rng.NextBool();
@@ -29,7 +36,32 @@ public sealed class FruP1FatebreakerState
         SafeLine = overrides.SafeLine ?? rng.Next(4);
         RaisedImages = Enumerable.Range(0, 4).Where(line => line != SafeLine).Select(line => rng.NextBool() ? line : line + 4).ToList();
         ImagePairs = overrides.ImagePairs ?? rng.NextBool();
+
+        TurnFire = overrides.TurnFire ?? rng.NextBool();
+        LargeCirclesEast = overrides.SafeSideWest ?? rng.NextBool();
+        var bound = rng.Shuffle(Enum.GetValues<PartyRole>()).ToList();
+        if (overrides.PlayerTether is { } forced) PlacePlayer(bound, playerRole, forced switch
+        {
+            FruP1PlayerTether.Long => 0,
+            FruP1PlayerTether.Short => 1,
+            _ => null,
+        });
+        (BoundFromEast, BoundFromWest) = LargeCirclesEast ? (bound[0], bound[1]) : (bound[1], bound[0]);
     }
+
+    // Swaps the player into `slot`, or out of the first `slots` for null.
+    private static void PlacePlayer(List<PartyRole> order, PartyRole player, int? slot, int slots = 2)
+    {
+        var from = order.IndexOf(player);
+        var to = slot ?? (from < slots ? order.Count - 1 : from);
+        (order[from], order[to]) = (order[to], order[from]);
+    }
+
+    public bool IsBound(PartyRole role) => role == BoundFromEast || role == BoundFromWest;
+
+    // The tether that crosses the arena, seen from the small circles' side.
+    public PartyRole LongTether => LargeCirclesEast ? BoundFromEast : BoundFromWest;
+    public PartyRole ShortTether => LargeCirclesEast ? BoundFromWest : BoundFromEast;
 
     public bool TakesUtopianHit(PartyRole role)
         => !UtopianStacks || (StacksOnTanks ? role.IsTank() : role is PartyRole.RegenHealer or PartyRole.ShieldHealer);

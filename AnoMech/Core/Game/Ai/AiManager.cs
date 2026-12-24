@@ -26,10 +26,14 @@ public sealed class AiManager
     private const float MoveDeadlineSafetyMargin = 0.25f;
 
     private readonly SimWorld world;
+    private readonly float startsAt;
 
-    public AiManager(SimWorld world)
+    // startsAt: where on the clock its times are given in the run begins, for a strat written on its
+    // phase's clock.
+    public AiManager(SimWorld world, float startsAt = 0f)
     {
         this.world = world;
+        this.startsAt = startsAt;
     }
 
     /// <summary>Schedule bots movement</summary> 
@@ -39,7 +43,7 @@ public sealed class AiManager
     public void Move(float time, Func<IAiMove> positions, float jitter = DefaultJitter, float? arrivalTime = null, bool sprint = false,
         float? facing = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(time - startsAt, () =>
         {
             var move = positions();
             for (int i = 0; i < 8; i++)
@@ -75,7 +79,7 @@ public sealed class AiManager
     // Arm's Length or Surecast, whichever each one's job has. No roles = the whole party.
     public void Kbi(float time, IReadOnlyCollection<PartyRole>? roles = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(time - startsAt, () =>
         {
             foreach (var role in roles ?? Enum.GetValues<PartyRole>())
                 if (world.Party.Get(role) is ISimPartyMember member)
@@ -87,7 +91,7 @@ public sealed class AiManager
     // spawn mid-run.
     public void Provoke(float time, PartyRole role, Func<SimEnemy?> enemy, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(time - startsAt, () =>
         {
             if (world.Party.Get(role) is ISimPartyMember member && enemy() is { } target)
                 member.UseAction(JobActions.Provoke, target);
@@ -96,7 +100,7 @@ public sealed class AiManager
 
     public void Automarker(float time, Func<Dictionary<PartyRole, Sign>> mapping, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        world.Events.Add(time, () =>
+        world.Events.Add(time - startsAt, () =>
         {
             world.Party.ClearMarks();
             var marks = mapping();

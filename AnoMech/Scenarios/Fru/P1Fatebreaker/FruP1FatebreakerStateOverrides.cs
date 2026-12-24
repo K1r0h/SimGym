@@ -9,4 +9,14 @@ public sealed class FruP1FatebreakerStateOverrides
     // 0 = N/S, 1 = NE/SW, 2 = E/W, 3 = SE/NW.
     public int? SafeLine { get; set; }
     public bool? ImagePairs { get; set; }
+    public bool? TurnFire { get; set; }
+    public bool? SafeSideWest { get; set; }
+    public FruP1PlayerTether? PlayerTether { get; set; }
+}
+
+public enum FruP1PlayerTether
+{
+    None,
+    Long,
+    Short,
 }
