@@ -93,6 +93,7 @@ public sealed class ScenarioCatalog
         new FruP1FatebreakerScenario(),
         new FruP1TurnOfTheHeavensScenario(),
         new FruP1FallOfFaithScenario(),
+        new FruP1TowersScenario(),
         new FruP2DiamondDustScenario(),
         new FruP2LightRampantScenario(),
         new FruP3UltimateRelativityScenario(),

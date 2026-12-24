@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -17,8 +16,6 @@ namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 internal sealed class FruP1TurnOfTheHeavens(FruP1Stage stage, FruP1FatebreakerState state)
 {
     private const float HaloRadius = 15f;
-    // The lines are aimed from this far behind the image that swings them.
-    private const float LineReach = 40f;
 
     private static readonly Placement West = new(new Vector3(-Geometry.ArenaRadius, 0, 0), MathF.PI / 2f);
     private static readonly Placement North = new(new Vector3(0, 0, -Geometry.ArenaRadius), 0f);
@@ -31,9 +28,9 @@ internal sealed class FruP1TurnOfTheHeavens(FruP1Stage stage, FruP1FatebreakerSt
         stage.At(50f, SpawnImages);
         stage.At(53.51f, () => Show(caller, westImage));
         stage.At(54.54f, () => caller?.Cast(state.TurnFire ? ActionId.TurnOfTheHeavensFire : ActionId.TurnOfTheHeavensLightning, animationLock: 2.44f));
-        stage.At(54.52f, () => Line(westImage, Actions.TurnBurntStrikeLightning, Actions.TurnBurnout, West));
+        stage.At(54.52f, () => FruP1Stage.Line(westImage, Actions.TurnBurntStrikeLightning, Actions.TurnBurnout, West));
         stage.At(59.43f, () => Show(northImage));
-        stage.At(60.55f, () => Line(northImage, Actions.TurnBurntStrikeFire, Actions.TurnBlastburn, North));
+        stage.At(60.55f, () => FruP1Stage.Line(northImage, Actions.TurnBurntStrikeFire, Actions.TurnBlastburn, North));
         stage.At(61.44f, () => Show(eastFaith, westFaith));
         stage.At(61.76f, SpawnHalos);
         stage.At(62.5f, TetherFaith);
@@ -68,13 +65,6 @@ internal sealed class FruP1TurnOfTheHeavens(FruP1Stage stage, FruP1FatebreakerSt
     private static void Hide(params SimEnemy?[] images)
     {
         foreach (var image in images) image?.PlayActionTimeline(ActionTimelineId.WarpStart);
-    }
-
-    private static void Line(SimEnemy? image, EnemyAction strike, EnemyAction followUp, Placement from)
-    {
-        var origin = from.MoveForward(-LineReach).Position;
-        image?.Cast(strike, origin);
-        image?.CastFromHelper(followUp, origin, at: from);
     }
 
     // The poles split: south goes with the east, north with the west.

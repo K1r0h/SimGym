@@ -20,6 +20,8 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     private const float HolderDistance = 5.4f;
     private const float BehindDistance = 7.3f;
     private const float BowShockSpread = 1.8f;
+    private const float TankLane = 5f;
+    private const float BusterSpread = 6f;
     private const float CallInRadius = 8f;
     private const float StackRadius = 13.5f;
     private const float InnerSpreadRadius = 13f;
@@ -46,6 +48,9 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     private static readonly Vector2[] PartySpots =
         [new(0, -5.1f), new(1.2f, -6.2f), new(-1.4f, 4.8f), new(0.2f, 5.5f), new(-0.2f, 5.2f), new(0.6f, 4.8f), new(0, 5.6f), new(1.2f, 5.4f)];
 
+    private static readonly PartyRole[] FixedSoakers = [PartyRole.RegenHealer, PartyRole.CasterDps, PartyRole.ShieldHealer];
+    private static readonly PartyRole[] FillSoakers = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps];
+
     private static readonly PartyRole[] WestToEast =
     [
         PartyRole.PhysRangedDps, PartyRole.RegenHealer, PartyRole.MeleeDpsA, PartyRole.MainTank,
@@ -63,6 +68,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ImageCyclonicBreak(ai);
         if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) TurnOfTheHeavens(ai);
         if (parts.HasFlag(FruP1Parts.FallOfFaith)) FallOfFaith(ai);
+        if (parts.HasFlag(FruP1Parts.Towers)) Towers(ai);
     }
 
     private void Opener(AiManager ai)
@@ -113,6 +119,15 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         ai.Move(112.6f, () => ByRole(role => PartySpots[(int)role]));
     }
 
+    private void Towers(AiManager ai)
+    {
+        ai.Move(120.5f, () => ByRole(role => PartySpots[(int)role]));
+        ai.Move(134.4f, () => ByRole(role => state.TowersKnockback ? BesideTheLine(role, 6.7f) : role.IsTank() ? BesideTheLine(role, 12f) : TowerSpot(role)), jitter: TightJitter);
+        ai.Move(139.75f, () => ByRole(role => state.TowersKnockback ? BesideTheLine(role, 1f) : null), jitter: TightJitter);
+        ai.Move(142.7f, () => ByRole(role => role.IsTank() ? BusterSpot(role) : TowerSpot(role)), jitter: TightJitter);
+        ai.Move(145f, () => ByRole(role => PartySpots[(int)role]));
+    }
+
     private ConeRadii OpenerRadii => state.OpenerPairs ? OpenerPairs : OpenerSpread;
 
     private ConeRadii ImageRadii => state.ImagePairs ? ImagePairs : ImageSpread;
@@ -158,6 +173,31 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         return state.FaithTethers[round].Fire
             ? new(side * BehindDistance, 0)
             : new(side * HolderDistance, place == 0 ? -BowShockSpread : BowShockSpread);
+    }
+
+    private float TowerSide => state.TowersEast ? 1f : -1f;
+
+    private Vector2 BesideTheLine(PartyRole role, float distance) => role switch
+    {
+        PartyRole.MainTank => new(-TowerSide * distance, -TankLane),
+        PartyRole.OffTank => new(-TowerSide * distance, TankLane),
+        _ => new(TowerSide * distance, TowerSpot(role).Y),
+    };
+
+    private Vector2 BusterSpot(PartyRole role) => new(-TowerSide * BusterSpread, role == PartyRole.MainTank ? -BusterSpread : BusterSpread);
+
+    private Vector2 TowerSpot(PartyRole role)
+    {
+        var spot = FruP1Towers.TowerSpot(TowerOf(role), state.TowersEast);
+        return new(spot.X, spot.Z);
+    }
+
+    private int TowerOf(PartyRole role)
+    {
+        var place = Array.IndexOf(FixedSoakers, role);
+        if (place >= 0) return place;
+        var fill = Enumerable.Range(0, FixedSoakers.Length).SelectMany(tower => Enumerable.Repeat(tower, state.TowerSoakers[tower] - 1));
+        return fill.ElementAt(Array.IndexOf(FillSoakers, role));
     }
 
     private static bool NorthForLines(PartyRole role)

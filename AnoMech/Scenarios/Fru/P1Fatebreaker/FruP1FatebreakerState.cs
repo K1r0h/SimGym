@@ -13,7 +13,8 @@ public readonly record struct FaithTether(PartyRole Role, bool Fire);
 // tanks or both healers) or lightning (spread) with one safe line through the centre, then an
 // image's Cyclonic Break, rolled on its own. Turn of the Heavens then picks which element's halos are
 // the large ones, which side they're on, and who each of the two images tethers. Fall of Faith tethers
-// four different players, each in either element.
+// four different players, each in either element. Of the last three towers' six soakers each tower
+// takes at least one.
 public sealed class FruP1FatebreakerState
 {
     public bool OpenerPairs { get; }
@@ -33,6 +34,15 @@ public sealed class FruP1FatebreakerState
 
     // In the order they go off.
     public IReadOnlyList<FaithTether> FaithTethers { get; }
+
+    // The line before the towers knocks away; otherwise it widens.
+    public bool TowersKnockback { get; }
+    public bool TowersEast { get; }
+    // North to south.
+    public IReadOnlyList<int> TowerSoakers { get; }
+
+    public static readonly IReadOnlyList<IReadOnlyList<int>> SoakPatterns =
+        [[1, 1, 4], [1, 4, 1], [4, 1, 1], [1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1], [2, 2, 2]];
 
     public FruP1FatebreakerState(Rng rng, FruP1FatebreakerStateOverrides overrides, PartyRole playerRole)
     {
@@ -59,6 +69,10 @@ public sealed class FruP1FatebreakerState
         if (overrides.PlayerFaithTether is { } faith)
             PlacePlayer(holders, playerRole, faith == FruP1PlayerFaithTether.None ? null : (int)faith - 1, slots: fires.Length);
         FaithTethers = fires.Select((fire, i) => new FaithTether(holders[i], fire ?? rng.NextBool())).ToList();
+
+        TowersKnockback = overrides.TowersKnockback ?? rng.NextBool();
+        TowersEast = overrides.TowersEast ?? rng.NextBool();
+        TowerSoakers = SoakPatterns[overrides.SoakPattern ?? rng.Next(SoakPatterns.Count)];
     }
 
     // Swaps the player into `slot`, or out of the first `slots` for null.

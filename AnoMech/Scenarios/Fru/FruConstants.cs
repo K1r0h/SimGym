@@ -245,6 +245,22 @@ public static class FruConstants
         public const uint FaithSinsmite = 40142;
         public const uint FaithBowShock = 40143;
         public const uint FaithSinblaze = 40156;
+        public const uint TowersBurntStrikeFire = 40129;
+        public const uint TowersBlastburn = 40130;
+        public const uint TowersBurntStrikeLightning = 40133;
+        public const uint TowersBurnout = 40134;
+        public const uint FireExplosionOne = 40131;
+        public const uint FireExplosionTwo = 40122;
+        public const uint FireExplosionThree = 40123;
+        public const uint FireExplosionFour = 40124;
+        public const uint FireUnmitigatedExplosion = 40132;
+        public const uint LightningExplosionOne = 40135;
+        public const uint LightningExplosionTwo = 40125;
+        public const uint LightningExplosionThree = 40126;
+        public const uint LightningExplosionFour = 40127;
+        public const uint LightningUnmitigatedExplosion = 40136;
+        public const uint FatebreakerAutoAttack = 40116;
+        public const uint BurnishedGloryEnrage = 40128;
 
         // -- P2 Diamond Dust --
         public const uint MirrorImage = 40180;

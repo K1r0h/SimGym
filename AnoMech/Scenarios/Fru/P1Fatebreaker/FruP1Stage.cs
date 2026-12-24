@@ -20,6 +20,8 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
     // Where a Solemn Charge ends, short of its target.
     private const float ChargeGap = 5.5f;
     private const float ChargeLandsAfter = 1f;
+    // The Burnt Strikes are aimed from this far behind whoever swings them.
+    private const float LineReach = 40f;
 
     public SimWorld World => world;
     public SimEnemy? Fatebreaker { get; private set; }
@@ -90,6 +92,19 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
         if (MainTank is not { } marked) return;
         Fatebreaker?.CastFromHelper(Actions.BurnMark, at: marked.Placement());
         if (NearestTo(marked).FirstOrDefault() is { } nearest) Fatebreaker?.CastFromHelper(Actions.BurnMark, at: nearest.Placement());
+    }
+
+    public static void Line(SimEnemy? image, EnemyAction strike, EnemyAction followUp, Placement from)
+    {
+        var origin = from.MoveForward(-LineReach).Position;
+        image?.Cast(strike, origin);
+        image?.CastFromHelper(followUp, origin, at: from);
+    }
+
+    public void PowderMarkTrail()
+    {
+        MainTank?.AttachLockonVfx(LockonId.PowderMarkTrail);
+        Fatebreaker?.Cast(Actions.PowderMarkTrail, MainTank);
     }
 
     public void BurnishedGlory() => Fatebreaker?.Cast(Actions.BurnishedGlory);

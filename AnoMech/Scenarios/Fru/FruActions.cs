@@ -199,6 +199,50 @@ public static class FruActions
         DeathExplanation = "one Bow Shock each: spread around the tethered player",
     };
 
+    public static readonly EnemyAction TowersBurntStrikeFire = BurntStrike(ActionId.TowersBurntStrikeFire);
+    public static readonly EnemyAction TowersBurntStrikeLightning = BurntStrike(ActionId.TowersBurntStrikeLightning);
+    public static readonly EnemyAction TowersBlastburn = Blastburn(ActionId.TowersBlastburn);
+    public static readonly EnemyAction TowersBurnout = Burnout(ActionId.TowersBurnout);
+
+    private static EnemyAction TowerExplosion(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.66f },
+    };
+
+    // By how many must soak it, from one.
+    public static readonly EnemyAction[] FireExplosions =
+    [
+        TowerExplosion(ActionId.FireExplosionOne), TowerExplosion(ActionId.FireExplosionTwo),
+        TowerExplosion(ActionId.FireExplosionThree), TowerExplosion(ActionId.FireExplosionFour),
+    ];
+
+    public static readonly EnemyAction[] LightningExplosions =
+    [
+        TowerExplosion(ActionId.LightningExplosionOne), TowerExplosion(ActionId.LightningExplosionTwo),
+        TowerExplosion(ActionId.LightningExplosionThree), TowerExplosion(ActionId.LightningExplosionFour),
+    ];
+
+    // Retail leaves a few alive. The lightning one is UNVERIFIED: only the fire one has gone off.
+    private static EnemyAction UnmitigatedExplosion(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.81f },
+        DeathExplanation = "too few in a tower",
+    };
+
+    public static readonly EnemyAction FireUnmitigatedExplosion = UnmitigatedExplosion(ActionId.FireUnmitigatedExplosion);
+    public static readonly EnemyAction LightningUnmitigatedExplosion = UnmitigatedExplosion(ActionId.LightningUnmitigatedExplosion);
+
+    public static readonly EnemyAction FatebreakerAutoAttack = new(ActionId.FatebreakerAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
     // About half of those alive live through it in retail, in pulls already lost.
     public static readonly EnemyAction FatedBurnMark = new(ActionId.FatedBurnMark)
     {

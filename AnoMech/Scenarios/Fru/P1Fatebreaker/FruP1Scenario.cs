@@ -15,6 +15,7 @@ public enum FruP1Parts
     TurnOfTheHeavens = 8,
     BurnishedGlory = 16,
     FallOfFaith = 32,
+    Towers = 64,
 }
 
 // A stretch of P1. Every piece is written on the phase's one clock, whose zero is 5s before the
@@ -32,6 +33,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
     private readonly FruP1FatebreakerSettingsWindow settingsWindow = new(parts);
 
     private FruP1Stage stage = null!;
+    private FruP1Towers? towers;
 
     public void Run(SimWorld world, int? selectedAi)
     {
@@ -47,7 +49,11 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) new FruP1TurnOfTheHeavens(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.BurnishedGlory)) stage.At(79.12f, stage.BurnishedGlory);
         if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
+        towers = parts.HasFlag(FruP1Parts.Towers) ? new FruP1Towers(stage, state) : null;
+        towers?.Schedule();
     }
+
+    public void OnActionResolved(ActionResolved resolved) => towers?.OnActionResolved(resolved);
 
     public void OnStatusLost(StatusLost lost) => stage.OnStatusLost(lost);
 }
