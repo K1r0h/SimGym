@@ -537,7 +537,46 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.64f },
     };
 
+    public static readonly EnemyAction Junction = new(ActionId.Junction)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.54f },
+    };
+
     // -- P3 --
+
+    public static readonly EnemyAction OracleAutoAttack = new(ActionId.OracleAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    // Retail leaves everyone on 1 HP; the sim has no HP to take.
+    public static readonly EnemyAction HellsJudgment = new(ActionId.HellsJudgment)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    // A cleave the tanks may share; real main tanks take it alone on their cooldowns. UNVERIFIED how
+    // wide it is: nobody has stood within 79° of its middle without being its target.
+    public static readonly EnemyAction BlackHalo = new(ActionId.BlackHalo)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.76f },
+    };
+
+    public static readonly EnemyAction MemorysEnd = new(ActionId.MemorysEnd)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.18f },
+    };
 
     public static readonly EnemyAction UltimateRelativity = new(ActionId.UltimateRelativity)
     {

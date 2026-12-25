@@ -20,6 +20,12 @@ public sealed class FruZone : IZone
         {
             [MapEffect.OracleStage] = 0x1,
             [MapEffect.OracleFloor] = 0x1,
+        },
+        arrive: world =>
+        {
+            world.Map.AddEffect(MapEffect.HidePlatform, MapEffect.P2Platform);
+            world.Map.AddEffect(MapEffect.ShowPlatform, MapEffect.OracleStage);
+            world.Map.AddEffect(MapEffect.ShowPlatform, MapEffect.OracleFloor);
         });
     public static readonly Phase P4 = new(Instance, "P4", WeatherId.Oracle, BgmId.OracleAndUsurper,
         arenaMapEffectOverrides: new Dictionary<byte, ushort>

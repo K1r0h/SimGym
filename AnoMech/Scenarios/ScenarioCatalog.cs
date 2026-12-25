@@ -12,6 +12,7 @@ using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios.Fru.P2MirrorMirror;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Apocalypse;
+using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P3UltimateRelativity;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
@@ -109,6 +110,7 @@ public sealed class ScenarioCatalog
         new FruP2FullScenario(),
         new FruP3UltimateRelativityScenario(),
         new FruP3ApocalypseScenario(),
+        new FruP3FullScenario(),
         new FruP4DarklitDragonsongScenario(),
         new FruP4CrystallizeTimeScenario(),
         new FruP5FulgentBladeScenario(),

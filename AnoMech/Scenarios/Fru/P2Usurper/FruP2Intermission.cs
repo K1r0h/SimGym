@@ -13,10 +13,12 @@ namespace AnoMech.Scenarios.Fru.P2Usurper;
 // The crystals between P2 and P3, on the clock of the Absolute Zero that freezes the party. Each
 // crystal of darkness aims a cone at whoever is nearest, each crystal of light drops a storm on
 // whoever is nearest and tethers them for its ray. The Ice Veil can be hurt once the four crystals of
-// light are gone. Nothing here takes damage: the crystals fall when the state says.
+// light are gone. Nothing here takes damage: the crystals fall when the state says. Junction ends it,
+// and the Usurper is gone as the Oracle of Darkness appears.
 // Not shown: Gaia, who breaks the veil in retail; her spawn packet's look was never captured.
 internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState state)
 {
+    private const float UsurperGoneAt = 107.6f;
     private const float RayPuddleShowsAfterRay = 0.58f;
     // UNVERIFIED: players are still in one 0.8s after it shows, unhurt, and nobody stays longer.
     private const float RayPuddleArmsAfterShowing = 1.5f;
@@ -56,10 +58,17 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
             var c = crystal;
             world.Events.Add(state.LightFallsAt[c], () => Shatter(c));
         }
-        world.Events.Add(79.96f, BreakTheVeil);
+        world.Events.Add(Judging.None, 79.98f, () => veil?.CancelCast(CastCancelReason.Cancelled));
+        world.Events.Add(Judging.None, 79.98f, () => darks.ForEach(dark => dark?.FadeOut()));
+        world.Events.Add(Judging.Shown, 80f, ReleaseTheUsurper);
+        world.Events.Add(82.01f, () => veil?.Defeat(corpseFadeDelay: 6.07f));
         world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionStage));
         world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionEnd));
         world.Events.Add(Judging.Shown, 86f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionEnd));
+        world.Events.Add(Judging.Shown, 93.2f, () => stage.Usurper?.SetModelState(0));
+        world.Events.Add(Judging.Hit, 93.29f, () => stage.Usurper?.CastFromHelper(Actions.Junction, at: new Placement(Vector3.Zero, 0f)));
+        world.Events.Add(Judging.Shown, 105.32f, () => stage.Usurper?.PlayActionTimeline(TimelineId.UsurperHide));
+        world.Events.Add(Judging.None, UsurperGoneAt, () => stage.Usurper?.Despawn());
     }
 
     public void Tick(float elapsed) => puddles.BleedWhoeverStandsIn(world, elapsed - startedAt, "stepped in a Hiemal Ray puddle");
@@ -160,9 +169,10 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
         veil?.AddStatus(StatusId.VeilWeakened);
     }
 
-    private void BreakTheVeil()
+    private void ReleaseTheUsurper()
     {
-        veil?.Defeat(corpseFadeDelay: 1f);
-        foreach (var dark in darks) dark?.FadeOut();
+        stage.Usurper?.RemoveStatus(StatusId.UsurperFrozen);
+        stage.Usurper?.SetModelState(0x1F);
+        stage.Usurper?.PlayActionTimeline(TimelineId.UsurperReleased);
     }
 }

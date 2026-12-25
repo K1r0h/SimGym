@@ -65,6 +65,7 @@ public static class FruConstants
         public const byte PandoraArena = 47;
 
         public const uint ShowPlatform = 0x00020001;
+        public const uint HidePlatform = 0x00080004;
         public const uint FreezeFloor = 0x00200010;
         public const uint ThawFloor = 0x00400001;
 
@@ -345,7 +346,11 @@ public static class FruConstants
         public const uint HouseOfLightCast = 40189;
         public const uint HouseOfLight = 40188;
 
+        public const uint Junction = 40226;
+
         // -- P3 --
+        public const uint OracleAutoAttack = 40264;
+        public const uint HellsJudgment = 40265;
         public const uint UltimateRelativity = 40266;
         public const uint Return = 40267;
         public const uint ReturnIV = 40268;
@@ -372,8 +377,12 @@ public static class FruConstants
         public const uint Speed = 40293;
         public const uint Quicken = 40294;
         public const uint Slow = 40295;
+        public const uint BlackHalo = 40290;
         public const uint ApocalypseCast = 40296;
         public const uint Apocalypse = 40297;
+        public const uint MemorysEndCast = 40300;
+        // 40336 is the one that kills, when she isn't low enough.
+        public const uint MemorysEnd = 40335;
         public const uint DarkestDanceCast = 40181;
         public const uint DarkestDance = 40182;
         public const uint DarkestDanceKnockback = 40183;
@@ -527,6 +536,7 @@ public static class FruConstants
         public const uint WaterCountdown = 184;      // m0581trg_dice0h
         public const uint FrigidStone = 345;         // tag_ae5m_8s_0v
         public const uint HallowedRay = 525;
+        public const uint BlackHalo = 259;
         public const uint LuminousHammer = 375;      // target_ae_s7k1
     }
 
@@ -590,6 +600,11 @@ public static class FruConstants
         public const ushort UsurperHide = 4581;
         public const ushort OracleHide = 4576;
         public const ushort OracleShow = 4564;
+        // Played by the Oracle once her enrage is over and again before she leaves; what they show is UNVERIFIED.
+        public const ushort OracleBeaten = 3213;
+        public const ushort OracleRises = 3214;
+        // The Usurper as the Ice Veil gives in; what it shows is UNVERIFIED.
+        public const ushort UsurperReleased = 3239;
         // Played by the Visions as Darklit Dragonsong goes off; what they show is UNVERIFIED.
         public const ushort GaiaDarklit = 3207;
         public const ushort RyneDarklit = 11415;

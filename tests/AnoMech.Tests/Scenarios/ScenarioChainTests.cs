@@ -58,6 +58,70 @@ public class ScenarioChainTests
         Assert.That(lastSeen, Is.InRange(159f, PhaseTwoZero));
     }
 
+    private static List<(float Time, HashSet<uint> Bosses)> BossesFromPhaseTwoOn(float stopAt)
+    {
+        var seen = new List<(float, HashSet<uint>)>();
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = stopAt,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 1,
+            Probe = p => seen.Add((p.Time, p.World.Children.OfType<SimEnemy>()
+                .Where(e => e.IsActive && !(e.BNpcBaseId == BNpcBaseId.OracleP3 && !e.Targetable)).Select(e => e.BNpcBaseId).ToHashSet())),
+        });
+        Assert.That(run.Passed, Is.True, run.ToString);
+        return seen;
+    }
+
+    private static float LastSeen(List<(float Time, HashSet<uint> Bosses)> seen, uint boss) => seen.Last(s => s.Bosses.Contains(boss)).Time;
+
+    // Phase 2's own clock, on which Phase 3's begins at 271.57; she can be targeted 4.91s later.
+    private const float OracleAppears = 276.48f;
+
+    [Test]
+    public void PhaseTwosEnemiesAreGoneWhenTheOracleAppears()
+    {
+        var seen = BossesFromPhaseTwoOn(stopAt: 285f);
+        var appears = seen.First(s => s.Bosses.Contains(BNpcBaseId.OracleP3)).Time;
+        Assert.Multiple(() =>
+        {
+            Assert.That(appears, Is.EqualTo(OracleAppears).Within(0.1f));
+            Assert.That(LastSeen(seen, BNpcBaseId.CrystalOfLight), Is.LessThan(250f));
+            Assert.That(LastSeen(seen, BNpcBaseId.CrystalOfDarkness), Is.EqualTo(250.21f).Within(0.2f));
+            Assert.That(LastSeen(seen, BNpcBaseId.IceVeil), Is.EqualTo(258.71f).Within(0.2f));
+            Assert.That(LastSeen(seen, BNpcBaseId.UsurperP2), Is.EqualTo(OracleAppears).Within(0.2f));
+        });
+    }
+
+    [Test]
+    public void NoBossIsLeftWhenPhaseThreeIsOver()
+    {
+        var seen = BossesFromPhaseTwoOn(stopAt: 455f);
+        Assert.That(seen.Last().Time, Is.GreaterThan(451f));
+        Assert.That(seen.Last().Bosses.Intersect([BNpcBaseId.UsurperP2, BNpcBaseId.IceVeil, BNpcBaseId.CrystalOfLight, BNpcBaseId.CrystalOfDarkness,
+            BNpcBaseId.OracleP3, BNpcBaseId.SorrowsHourglassP3]), Is.Empty);
+    }
+
+    [Test]
+    public void ThePhaseThreeCheckpointOpensWithTheOracle()
+    {
+        float? judgment = null;
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
+        {
+            StopAt = 12f,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 2,
+            Probe = p =>
+            {
+                if (p.World.Children.OfType<SimEnemy>().Any(e => e.CastActionId == ActionId.HellsJudgment && e.IsCasting)) judgment ??= p.Time;
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, Is.True, run.ToString);
+            Assert.That(judgment, Is.EqualTo(5f).Within(0.1f));
+            Assert.That(new FruFullPullScenario { Checkpoint = 2 }.StartPhase, Is.SameAs(FruZone.P3));
+        });
+    }
+
     [Test]
     public void StartingAtACheckpointSkipsTheLegsBefore()
     {
