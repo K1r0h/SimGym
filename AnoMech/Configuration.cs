@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using System;
+using System.Collections.Generic;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
@@ -21,6 +22,13 @@ public class Configuration : IPluginConfiguration
     public bool AutoDisableAutoRestart { get; set; } = true;
     public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
     public string LastSelectedScenario { get; set; } = "";
+
+    // PhaseMenu keys of the mechanic folders left open in the scenario menu; the rest are closed.
+    public HashSet<string> OpenMechanicFolders { get; set; } = [];
+
+    // True when that changed anything worth saving.
+    public bool SetMechanicFolderOpen(string key, bool open)
+        => open ? OpenMechanicFolders.Add(key) : OpenMechanicFolders.Remove(key);
 
     // The player's own multiplayer server (see AnoMech.Relay.Host/README.md), used instead of
     // DefaultRelay while UseCustomRelay is on. Kept while the default is picked, so switching

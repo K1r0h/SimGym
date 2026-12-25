@@ -49,6 +49,7 @@ public sealed class ScenarioCatalog
     public IReadOnlyList<IZone> Zones { get; }
     private readonly Dictionary<IZone, IReadOnlyList<IPhase>> phasesByZone;
     private readonly Dictionary<IPhase, IReadOnlyList<IScenario>> scenariosByPhase;
+    private readonly Dictionary<IZone, ScenarioMenu> menus;
 
     private ScenarioCatalog(IReadOnlyList<IScenario> scenarios)
     {
@@ -77,10 +78,12 @@ public sealed class ScenarioCatalog
         Zones = zones;
         phasesByZone = phases.ToDictionary(kv => kv.Key, IReadOnlyList<IPhase> (kv) => kv.Value);
         scenariosByPhase = byPhase.ToDictionary(kv => kv.Key, IReadOnlyList<IScenario> (kv) => kv.Value);
+        menus = zones.ToDictionary(zone => zone, zone => new ScenarioMenu(this, zone));
     }
 
     public IReadOnlyList<IPhase> PhasesOf(IZone zone) => phasesByZone[zone];
     public IReadOnlyList<IScenario> ScenariosOf(IPhase phase) => scenariosByPhase[phase];
+    public ScenarioMenu MenuOf(IZone zone) => menus[zone];
 
     public static ScenarioCatalog Create() => new(
     [

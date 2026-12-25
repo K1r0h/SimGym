@@ -49,4 +49,18 @@ public class ConfigurationTests
         Assert.That(RelayWire.IsValidSecret(config.EnsurePeerSecret()));
         Assert.That(config.PeerSecret, Is.Not.EqualTo("tampered"));
     }
+
+    [Test]
+    public void MechanicFoldersStartClosedAndRememberBeingOpened()
+    {
+        var config = new Configuration();
+        Assert.That(config.OpenMechanicFolders, Is.Empty);
+        Assert.That(config.SetMechanicFolderOpen("P1", true), Is.True);
+        Assert.That(config.SetMechanicFolderOpen("P1", true), Is.False, "nothing new to save");
+
+        var reloaded = System.Text.Json.JsonSerializer.Deserialize<Configuration>(System.Text.Json.JsonSerializer.Serialize(config))!;
+        Assert.That(reloaded.OpenMechanicFolders, Is.EqualTo(new[] { "P1" }));
+        Assert.That(reloaded.SetMechanicFolderOpen("P1", false), Is.True);
+        Assert.That(reloaded.OpenMechanicFolders, Is.Empty);
+    }
 }

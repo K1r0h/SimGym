@@ -25,6 +25,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
 {
     public string Name => name;
     public IPhase Phase => FruZone.P1;
+    public ScenarioScope Scope => parts == FruP1Parts.All ? ScenarioScope.FullPhase : ScenarioScope.Mechanic;
     public float BgmSecondsAtStart => startsAt;
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt)];

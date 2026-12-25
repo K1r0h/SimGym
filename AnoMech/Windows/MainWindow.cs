@@ -318,9 +318,12 @@ public unsafe class MainWindow : Window, IDisposable
         foreach (var zone in Plugin.Game.Catalog.Zones)
         {
             widest = Math.Max(widest, ImGui.CalcTextSize(zone.Name).X + style.IndentSpacing);
-            foreach (var phase in Plugin.Game.Catalog.PhasesOf(zone))
-                foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(phase))
-                    widest = Math.Max(widest, ImGui.CalcTextSize(scenario.DisplayName()).X + style.IndentSpacing);
+            var menu = Plugin.Game.Catalog.MenuOf(zone);
+            foreach (var entry in menu.Flat)
+                widest = Math.Max(widest, ImGui.CalcTextSize(entry.Label).X + style.IndentSpacing
+                    + (entry.Scenario is ScenarioChain ? CheckpointWidth + style.ItemSpacing.X : 0f));
+            foreach (var entry in menu.Phases.SelectMany(phase => phase.Mechanics))
+                widest = Math.Max(widest, ImGui.CalcTextSize(entry.Label).X + style.IndentSpacing * 3);
         }
         var measured = widest
             + style.FramePadding.X * 2
@@ -372,42 +375,94 @@ public unsafe class MainWindow : Window, IDisposable
 
     private void DrawZoneScenarios(IZone zone, float sectionRight)
     {
-        var inSession = InSession;
-        var guest = IsGuest;
         var buttonPadding = ImGui.GetStyle().FramePadding;
         buttonPadding.X += ScenarioButtonExtraPadding * ImGuiHelpers.GlobalScale;
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, buttonPadding);
         ImGui.PushStyleVar(ImGuiStyleVar.ButtonTextAlign, new Vector2(0f, 0.5f));
-        foreach (var phase in Plugin.Game.Catalog.PhasesOf(zone))
-            foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(phase))
+        var menu = Plugin.Game.Catalog.MenuOf(zone);
+        foreach (var entry in menu.Flat) DrawScenarioEntry(entry, sectionRight);
+        foreach (var phase in menu.Phases)
+        {
+            if (phase.Full is { } full) DrawScenarioEntry(full, sectionRight);
+            else
             {
-                var selected = _selectedScenario == scenario;
-                var mpUnsupported = inSession && !scenario.SupportsMultiplayer;
-                if (selected) PushSelectedScenarioStyle();
-                else PushScenarioHoverStyle();
-                // Zone-qualified: two zones can hold same-named scenarios (UMAD and UCOB
-                // both have a P5 "Exaflares"), and a shared ImGui id makes the second
-                // button unclickable.
-                ImGui.PushID(scenario.FullName());
-                var buttonWidth = sectionRight - ImGui.GetCursorScreenPos().X;
-                ImGui.BeginDisabled(mpUnsupported || guest);
-                var clicked = ImGui.Button(scenario.DisplayName(), new Vector2(buttonWidth, 0));
-                ImGui.EndDisabled();
-                if ((mpUnsupported || guest) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                    ImGui.SetTooltip(guest ? "The host picks the scenario." : "This scenario doesn't support multiplayer.");
-                if (selected)
-                {
-                    DrawSelectionAccent();
-                    ImGui.PopStyleColor(3);
-                }
-                else
-                {
-                    ImGui.PopStyleColor(2);
-                }
-                ImGui.PopID();
-                if (clicked) SelectScenario(scenario);
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(phase.Title);
             }
+            DrawMechanicFolder(phase, sectionRight);
+        }
         ImGui.PopStyleVar(2);
+    }
+
+    // A closed folder still shows the selected mechanic, so what Start would run is never hidden.
+    private void DrawMechanicFolder(PhaseMenu phase, float sectionRight)
+    {
+        if (phase.Mechanics.Count == 0) return;
+        ImGui.Indent();
+        var wasOpen = Plugin.Config.OpenMechanicFolders.Contains(phase.Key);
+        ImGui.SetNextItemOpen(wasOpen, ImGuiCond.Always);
+        var open = ImGui.TreeNodeEx($"Mechanics ({phase.Mechanics.Count})###mechanics-{phase.Key}",
+            ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.NoTreePushOnOpen);
+        if (open != wasOpen && Plugin.Config.SetMechanicFolderOpen(phase.Key, open)) Plugin.Config.Save();
+        ImGui.Indent();
+        foreach (var entry in phase.Mechanics)
+            if (open || entry.Scenario == _selectedScenario) DrawScenarioEntry(entry, sectionRight);
+        ImGui.Unindent();
+        ImGui.Unindent();
+    }
+
+    private static float CheckpointWidth => 110f * ImGuiHelpers.GlobalScale;
+
+    private void DrawScenarioEntry(MenuEntry entry, float sectionRight)
+    {
+        var scenario = entry.Scenario;
+        var chain = scenario as ScenarioChain;
+        var guest = IsGuest;
+        var selected = _selectedScenario == scenario;
+        var mpUnsupported = InSession && !scenario.SupportsMultiplayer;
+        if (selected) PushSelectedScenarioStyle();
+        else PushScenarioHoverStyle();
+        // Zone-qualified: two zones can hold same-named scenarios (UMAD and UCOB
+        // both have a P5 "Exaflares"), and a shared ImGui id makes the second
+        // button unclickable.
+        ImGui.PushID(scenario.FullName());
+        var buttonWidth = sectionRight - ImGui.GetCursorScreenPos().X;
+        if (chain != null) buttonWidth -= CheckpointWidth + ImGui.GetStyle().ItemSpacing.X;
+        ImGui.BeginDisabled(mpUnsupported || guest);
+        var clicked = ImGui.Button(entry.Label, new Vector2(buttonWidth, 0));
+        ImGui.EndDisabled();
+        if ((mpUnsupported || guest) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(guest ? "The host picks the scenario." : "This scenario doesn't support multiplayer.");
+        if (selected)
+        {
+            DrawSelectionAccent();
+            ImGui.PopStyleColor(3);
+        }
+        else
+        {
+            ImGui.PopStyleColor(2);
+        }
+        if (chain != null)
+        {
+            ImGui.SameLine();
+            ImGui.BeginDisabled(mpUnsupported || guest);
+            clicked |= DrawCheckpoint(chain);
+            ImGui.EndDisabled();
+        }
+        ImGui.PopID();
+        if (clicked) SelectScenario(scenario);
+    }
+
+    // True when one was picked, which selects the chain too: Start would otherwise run something else.
+    private static bool DrawCheckpoint(ScenarioChain chain)
+    {
+        var names = chain.Checkpoints.ToArray();
+        var checkpoint = chain.Checkpoint;
+        ImGui.SetNextItemWidth(CheckpointWidth);
+        var picked = ImGui.Combo("##checkpoint", ref checkpoint, names, names.Length);
+        if (picked) chain.Checkpoint = checkpoint;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Start from this phase, on every restart too.");
+        return picked;
     }
 
     private void RestoreSelectedScenario()

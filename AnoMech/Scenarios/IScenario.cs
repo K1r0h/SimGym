@@ -14,6 +14,10 @@ public interface IScenario : IWorldEventListener
     // Its phase — usually `=> TopZone.P5`.
     IPhase Phase { get; }
 
+    // How much of the fight it plays. A fight with a full phase gets a folder of mechanics per phase
+    // in the menu (see ScenarioMenu).
+    ScenarioScope Scope => ScenarioScope.Mechanic;
+
     bool SupportsSolo => false;
 
     // Core replication works for any scenario; this also needs the debug-bot AI replay plumbing
@@ -59,9 +63,16 @@ public interface IScenario : IWorldEventListener
     void RunInstanceEvents(SimWorld world) { }
 }
 
+public enum ScenarioScope
+{
+    Mechanic,
+    FullPhase,
+    FullPull,
+}
+
 public static class ScenarioExtensions
 {
-    // Menu label, e.g. "P5 Delta".
+    // e.g. "P5 Delta". Saved selections match on FullName, so a rename loses them.
     public static string DisplayName(this IScenario scenario)
     {
         var phase = scenario.Phase;
