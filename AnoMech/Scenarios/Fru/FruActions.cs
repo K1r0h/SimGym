@@ -36,6 +36,13 @@ public static class FruActions
     private static IEnemyActionEffect ApplyFireResistanceDown(float duration, bool atImpact = false)
         => ApplyStatus(StatusId.FireResistanceDownII, duration, atImpact, amplitude: 72);
 
+    // The mitigation asked of a human tank comes from each hit's size in real pulls, before mitigation and
+    // on 234k HP, less a little: the sim has no healers' shields or party mitigation to help. A tank who
+    // lives through a hit at full HP with nothing up isn't asked for any, nor for auto-attacks (about 60k).
+
+    // Just over a tank's HP: any one button.
+    private static readonly Severity AnyMitigation = TankBuster.MinMit(0.1f);
+
     // -- P1 --
 
     private static readonly VulnSpec VulnToPhysical = VulnerableTo(StatusId.PhysicalVulnerabilityUp);
@@ -76,14 +83,16 @@ public static class FruActions
     public static readonly EnemyAction PowderMarkTrail = new(ActionId.PowderMarkTrail)
     {
         Cast = new() { AnimationLock = 2.44f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PowderMarkTrail, 16f), ApplyPhysicalVuln(14f, atImpact: true)],
+        // About 655k.
+        Effects = [Damage(TankBuster.MinMit(0.5f)), ApplyStatus(StatusId.PowderMarkTrail, 16f), ApplyPhysicalVuln(14f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction BurnMark = new(ActionId.BurnMark)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Effects = [Damage(VulnerableTo(StatusId.BurnMarkHit), TankBuster), ApplyStatus(StatusId.BurnMarkHit, 1f)],
+        // About 265k.
+        Effects = [Damage(VulnerableTo(StatusId.BurnMarkHit), AnyMitigation), ApplyStatus(StatusId.BurnMarkHit, 1f)],
         Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "the tanks take one Burn Mark each, 10y from everyone else",
     };
@@ -267,18 +276,22 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.8f },
     };
 
+    // About 520k each. UNVERIFIED: only ten seen without an invulnerability, which real tanks press for both.
+    private static readonly Severity QuadrupleSlapHit = TankBuster.MinMit(0.5f);
+
     public static readonly EnemyAction QuadrupleSlapFirst = new(ActionId.QuadrupleSlapFirst)
     {
         Cast = new() { AnimationLock = 1.6f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.QuadrupleSlapVulnerability, 15f)],
+        Effects = [Damage(QuadrupleSlapHit), ApplyStatus(StatusId.QuadrupleSlapVulnerability, 15f)],
         Timing = new() { ImpactDelay = 0.76f },
     };
 
-    // UNVERIFIED how much mitigation the vulnerability asks for: the tank always lived.
+    // UNVERIFIED how much more the vulnerability asks for: nobody has taken this one with it and no
+    // invulnerability.
     public static readonly EnemyAction QuadrupleSlapSecond = new(ActionId.QuadrupleSlapSecond)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = [Damage(TankBuster)],
+        Effects = [Damage(QuadrupleSlapHit)],
         Timing = new() { ImpactDelay = 0.81f },
     };
 
@@ -567,7 +580,8 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Area = new() { Size = MathF.PI / 4f },
-        Effects = [Damage(TankBuster)],
+        // About 700k alone. UNVERIFIED: half of it each when shared, seen once.
+        Effects = [Damage(split: ByHeadcount((1, TankBuster.MinMit(0.55f)), (2, TankBuster.MinMit(0.2f))))],
         Timing = new() { ImpactDelay = 0.76f },
     };
 
@@ -690,7 +704,8 @@ public static class FruActions
     public static readonly EnemyAction DarkestDance = new(ActionId.DarkestDance)
     {
         Cast = new() { AnimationLock = 2.8f },
-        Effects = [Damage(TankBuster), ApplyPhysicalVuln(3.78f, atImpact: true)],
+        // About 650k.
+        Effects = [Damage(TankBuster.MinMit(0.55f)), ApplyPhysicalVuln(3.78f, atImpact: true)],
         Timing = new() { ImpactDelay = 1.15f },
     };
 
@@ -751,10 +766,12 @@ public static class FruActions
     public static readonly EnemyAction SomberDanceFar = new(ActionId.SomberDanceFar)
     {
         Cast = new() { AnimationLock = 3.3f },
-        Effects = [Damage(TankBuster), ApplyPhysicalVuln(3.96f, atImpact: true)],
+        // About 270k.
+        Effects = [Damage(AnyMitigation), ApplyPhysicalVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 1.16f },
     };
 
+    // About 250k: tanks have lived through it on nothing, but for the first one's vulnerability.
     public static readonly EnemyAction SomberDanceNear = new(ActionId.SomberDanceNear)
     {
         Cast = new() { AnimationLock = 2.8f },
@@ -762,11 +779,15 @@ public static class FruActions
         Timing = new() { ImpactDelay = 1.30f },
     };
 
+    // About 170k in all, four times in 3.2s. No one hit kills a tank, but the four do: two tanks need some
+    // mitigation through them, one alone a lot more (a real one has lived on 42%).
+    private static readonly Distribution AkhMornStack = ByHeadcount((1, TankBuster.MinMit(0.4f)), (2, AnyMitigation), (3, TankBuster), (4, Normal));
+
     public static readonly EnemyAction AkhMornUsurperHit = new(ActionId.AkhMornUsurperHit)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [
-            Damage(VulnerableTo(StatusId.DarknessDesign), split: Stack(4, understacked: TankBuster)),
+            Damage(VulnerableTo(StatusId.DarknessDesign), split: AkhMornStack),
             ApplyStatus(StatusId.LightsDesign, 3.96f, atImpact: true)
         ],
         Timing = new() { ImpactDelay = 0.63f },
@@ -776,7 +797,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [
-            Damage(VulnerableTo(StatusId.LightsDesign), split: Stack(4, understacked: TankBuster)),
+            Damage(VulnerableTo(StatusId.LightsDesign), split: AkhMornStack),
             ApplyStatus(StatusId.DarknessDesign, 3.96f, atImpact: true)
         ],
         Timing = new() { ImpactDelay = 0.63f },
@@ -894,15 +915,17 @@ public static class FruActions
 
     // Hits and pushes everyone in its 40y x 50y rectangle, in order of distance along the Usurper's
     // facing. The front four take the wing, the first as a tank buster, die to it if they still
-    // carry the first wing's Magic Vuln Up, and gain it; the rest take a lighter hit. Retail tanks
-    // have survived the vulnerable hit under heavy cooldowns, which the sim doesn't model.
+    // carry the first wing's Magic Vuln Up, and gain it; the rest take a lighter hit. Without it no
+    // tank needs mitigation (about 100k in front). With it real tanks take about 420k in front and live on
+    // their 40% cooldown, and about 130k behind.
     public static readonly EnemyAction HallowedWingsKnockback = new(ActionId.HallowedWingsKnockback)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects =
         [
             On(Front(4), 
-                    Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
+                    Damage(VulnerableTo(StatusId.MagicVulnerabilityUp, tankMitigation: 0f),
+                        split: WildCharge(front: 1, frontHit: new(VulnerableTo(StatusId.MagicVulnerabilityUp, tankMitigation: 0.4f), TankBuster))),
                     ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)
             ),
             On(BehindFront(4), Damage()),
