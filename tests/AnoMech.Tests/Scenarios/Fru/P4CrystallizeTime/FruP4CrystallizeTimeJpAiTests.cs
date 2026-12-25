@@ -61,6 +61,7 @@ public class FruP4CrystallizeTimeJpAiTests
                 var overrides = (FruP4CrystallizeTimeStateOverrides)o;
                 overrides.Corner = corner;
                 overrides.SlowNorthwest = true;
+                overrides.SixTwoAkhMorn = false;
             },
             Probe = p =>
             {

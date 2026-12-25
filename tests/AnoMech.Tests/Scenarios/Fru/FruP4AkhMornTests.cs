@@ -20,8 +20,8 @@ public class FruP4AkhMornTests
         {
             Overrides = o =>
             {
-                if (o is FruP4DarklitDragonsongStateOverrides darklit) darklit.SixTwoAkhMorn = true;
-                if (o is FruP4CrystallizeTimeStateOverrides crystallize) crystallize.SixTwoAkhMorn = true;
+                if (o is FruP4DarklitDragonsongStateOverrides darklit) darklit.SixTwoAkhMorn = null;
+                if (o is FruP4CrystallizeTimeStateOverrides crystallize) crystallize.SixTwoAkhMorn = null;
             },
             Probe = p =>
             {
@@ -33,7 +33,7 @@ public class FruP4AkhMornTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Passed, Is.True, run.ToString);
-            Assert.That(Vector3.Distance(spots[MainTank], spots[OffTank]), Is.LessThan(2f));
+            foreach (var tank in new[] { MainTank, OffTank }) Assert.That(Vector3.Distance(spots[tank], new(0, 0, 10f)), Is.LessThan(1.2f), $"{tank} on C");
             foreach (var role in PerRole.All.Where(r => !r.IsTank()))
                 Assert.That(Vector3.Distance(spots[role], spots[MainTank]), Is.GreaterThan(5f), role.ToString());
         });

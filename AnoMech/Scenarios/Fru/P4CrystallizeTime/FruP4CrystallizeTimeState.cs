@@ -58,7 +58,7 @@ public sealed class FruP4CrystallizeTimeState
         if (overrides.Corner is { } corner) Corner = corner;
         Quietus = overrides.Quietus ?? rng.Shuffle(Enum.GetValues<PartyRole>()).Take(3).ToList();
         SpiritTakerTarget = overrides.SpiritTakerTarget ?? rng.NextRole();
-        SixTwoAkhMorn = overrides.SixTwoAkhMorn == true;
+        SixTwoAkhMorn = overrides.SixTwoAkhMorn != false;
         OracleAkhMornTarget = FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 

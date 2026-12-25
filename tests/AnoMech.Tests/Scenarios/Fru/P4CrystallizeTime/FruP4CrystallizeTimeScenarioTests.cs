@@ -30,6 +30,7 @@ public class FruP4CrystallizeTimeScenarioTests
         => Negative<FruP4CrystallizeTimeScenario>(player)
             .Overrides<FruP4CrystallizeTimeStateOverrides>(o =>
             {
+                o.SixTwoAkhMorn = false;
                 o.Debuffs = new Dictionary<PartyRole, CrystallizeDebuff>
                 {
                     [MainTank] = CrystallizeDebuff.RedAero,

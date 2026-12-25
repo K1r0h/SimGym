@@ -12,8 +12,8 @@ namespace AnoMech.Scenarios.Fru;
 // stack; in 6-2 both tanks share the Usurper's and the other six take the Oracle's in the middle.
 internal static class FruP4AkhMorn
 {
-    // Where the tanks of real 6-2 pulls stood.
-    private static readonly Vector3 TanksSpot = new(0, 0, 7.8f);
+    // On the C marker.
+    private static readonly Vector3 TanksSpot = new(0, 0, 10f);
 
     public static Vector3 SixTwoSpot(PartyRole role) => role.IsTank() ? TanksSpot : Vector3.Zero;
 
@@ -33,9 +33,9 @@ internal static class FruP4AkhMorn
     public static bool? DrawChoice(bool? sixTwo)
     {
         SettingsGrid.Row("Akh Morn:");
-        if (ImGui.RadioButton("7-1##akhmorn", sixTwo != true)) sixTwo = null;
+        if (ImGui.RadioButton("6-2 (both tanks on C)##akhmorn", sixTwo != false)) sixTwo = null;
         ImGui.SameLine();
-        if (ImGui.RadioButton("6-2 (tanks together)##akhmorn", sixTwo == true)) sixTwo = true;
+        if (ImGui.RadioButton("7-1##akhmorn", sixTwo == false)) sixTwo = false;
         return sixTwo;
     }
 }

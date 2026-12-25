@@ -57,7 +57,7 @@ public sealed class FruP4DarklitDragonsongState
         if (shape == 1) (lineup[1], lineup[2]) = (lineup[2], lineup[1]);
         if (shape == 2) (lineup[1], lineup[3]) = (lineup[3], lineup[1]);
         LineupOrder = lineup;
-        SixTwoAkhMorn = overrides.SixTwoAkhMorn == true;
+        SixTwoAkhMorn = overrides.SixTwoAkhMorn != false;
         OracleAkhMornTarget = FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 

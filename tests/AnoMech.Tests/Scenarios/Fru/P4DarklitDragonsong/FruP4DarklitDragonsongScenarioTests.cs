@@ -25,6 +25,7 @@ public class FruP4DarklitDragonsongScenarioTests
         => Negative<FruP4DarklitDragonsongScenario>(player)
             .Overrides<FruP4DarklitDragonsongStateOverrides>(o =>
             {
+                o.SixTwoAkhMorn = false;
                 o.EastWing = true;
                 o.ChainedTank = MainTank;
                 o.ChainedHealer = RegenHealer;
