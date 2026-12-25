@@ -193,7 +193,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private MenuConditions ReadMenuConditions()
     {
         var inInstance = Game.World.Map.IsInInstance;
-        var canOpen = ClientState.IsLoggedIn && ObjectTable.LocalPlayer != null
+        // Dalamud constructs the plugin on another thread, where the player can't be read.
+        var canOpen = ThreadSafety.IsMainThread && ClientState.IsLoggedIn && ObjectTable.LocalPlayer != null
             && !Condition[ConditionFlag.BetweenAreas] && !Condition[ConditionFlag.BetweenAreas51]
             && (!inInstance || Natives.Zone.IsReady(mapEffects: false));
         return new(Config.GameStyleMenu, canOpen, ClientState.IsLoggedIn, inInstance, Multiplayer.InSession);

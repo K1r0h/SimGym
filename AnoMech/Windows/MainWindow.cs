@@ -293,7 +293,7 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
     {
         var style = ImGui.GetStyle();
         var widest = 0f;
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        foreach (var zone in Plugin.Game.Catalog.ListedZones)
         {
             widest = Math.Max(widest, ImGui.CalcTextSize(zone.Name).X + style.IndentSpacing);
             var menu = Plugin.Game.Catalog.MenuOf(zone);
@@ -326,7 +326,7 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
             DrawZoneScenarios(lockedZone, right);
             return;
         }
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        foreach (var zone in Plugin.Game.Catalog.ListedZones)
         {
             var shouldOpen = model.OpenZone == zone;
             ImGui.SetNextItemOpen(shouldOpen, ImGuiCond.Always);
