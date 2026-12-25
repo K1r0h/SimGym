@@ -52,7 +52,7 @@ public sealed class FruP5FulgentBladeScenario : IScenario
 
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(1f, () => pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
-        world.Events.Add(1.5f, () => pandora?.Cast(Actions.FulgentBlade));
+        world.Events.Add(Judging.Shown, 1.5f, () => pandora?.Cast(Actions.FulgentBlade));
         world.Events.Add(1.5f, () => pandora?.KeepFacing(world.Party.Get(PartyRole.MainTank)));
         world.Events.Add(1.5f, SpawnSeams);
         world.Events.Add(9.45f, () => BeatAllSeams(SeamAppearState, SeamAppearMask));
@@ -76,7 +76,7 @@ public sealed class FruP5FulgentBladeScenario : IScenario
         world.Events.Add(23.3f, SwingAtTanks);
         world.Events.Add(23.95f, AutoAttackTanks);
         world.Events.Add(24.75f, () => RemoveSeams(1));
-        world.Events.Add(26.35f, () => pandora?.Cast(ActionId.AkhMornPandora, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 26.35f, () => pandora?.Cast(ActionId.AkhMornPandora, animationLock: 3.1f));
         world.Events.Add(26.5f, () => BeatSeams(2, SeamFireState, SeamFireMask));
         world.Events.Add(28.75f, () => RemoveSeams(2));
         for (var group = 0; group < GroupCount; group++)

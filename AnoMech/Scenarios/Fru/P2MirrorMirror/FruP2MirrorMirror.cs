@@ -29,21 +29,21 @@ internal sealed class FruP2MirrorMirror(FruP2Stage stage, FruP2MirrorMirrorState
 
     public void Schedule()
     {
-        world.Events.Add(5f, () => usurper?.Cast(Actions.MirrorMirror));
+        world.Events.Add(Judging.Shown, 5f, () => usurper?.Cast(Actions.MirrorMirror));
         world.Events.Add(10.04f, ShowMirrors);
         world.Events.Add(UsurperFollowsAt, () => usurper?.SetTarget(world.Party.Get(PartyRole.MainTank)));
-        world.Events.Add(16.15f, () => usurper?.VoiceLine(VoiceLineId.ScytheKick));
-        world.Events.Add(16.15f, () => usurper?.Cast(Actions.ScytheKick));
+        world.Events.Add(Judging.Shown, 16.15f, () => usurper?.VoiceLine(VoiceLineId.ScytheKick));
+        world.Events.Add(Judging.Shown, 16.15f, () => usurper?.Cast(Actions.ScytheKick));
         world.Events.Add(22.11f, LightUpTheRedMirrors);
         world.Events.Add(22.23f, () => blue?.Cast(Actions.ReflectedScytheKickBlue));
         world.Events.Add(22.23f, () => reds.ForEach(red => red?.Cast(Actions.ReflectedScytheKickRed)));
         world.Events.Add(Judging.Hit, FirstBaitsAt, () => stage.BaitHouseOfLight(usurper));
         world.Events.Add(Judging.Hit, FirstBaitsAt, () => stage.BaitHouseOfLight(blue));
-        world.Events.Add(24.13f, () => HideMirror(state.BlueOctant));
+        world.Events.Add(Judging.Shown, 24.13f, () => HideMirror(state.BlueOctant));
         world.Events.Add(Judging.Hit, SecondBaitsAt, () => reds.ForEach(stage.BaitHouseOfLight));
-        world.Events.Add(33.32f, () => usurper?.Cast(state.Pairs ? ActionId.BanishPairsCast : ActionId.BanishSpreadCast, animationLock: 3.1f));
-        world.Events.Add(33.32f, () => usurper?.VoiceLine(VoiceLineId.Banish));
-        world.Events.Add(34.19f, () => state.RedOctants.ToList().ForEach(HideMirror));
+        world.Events.Add(Judging.Shown, 33.32f, () => usurper?.Cast(state.Pairs ? ActionId.BanishPairsCast : ActionId.BanishSpreadCast, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 33.32f, () => usurper?.VoiceLine(VoiceLineId.Banish));
+        world.Events.Add(Judging.Shown, 34.19f, () => state.RedOctants.ToList().ForEach(HideMirror));
         world.Events.Add(Judging.Hit, BanishAt, Banish);
     }
 

@@ -26,26 +26,26 @@ internal sealed class FruP1TurnOfTheHeavens(FruP1Stage stage, FruP1FatebreakerSt
     public void Schedule()
     {
         stage.At(50f, SpawnImages);
-        stage.At(53.51f, () => Show(caller, westImage));
-        stage.At(54.54f, () => caller?.Cast(state.TurnFire ? ActionId.TurnOfTheHeavensFire : ActionId.TurnOfTheHeavensLightning, animationLock: 2.44f));
-        stage.At(54.52f, () => FruP1Stage.Line(westImage, Actions.TurnBurntStrikeLightning, Actions.TurnBurnout, West));
-        stage.At(59.43f, () => Show(northImage));
-        stage.At(60.55f, () => FruP1Stage.Line(northImage, Actions.TurnBurntStrikeFire, Actions.TurnBlastburn, North));
-        stage.At(61.44f, () => Show(eastFaith, westFaith));
+        stage.At(Judging.Shown, 53.51f, () => Show(caller, westImage));
+        stage.At(Judging.Shown, 54.54f, () => caller?.Cast(state.TurnFire ? ActionId.TurnOfTheHeavensFire : ActionId.TurnOfTheHeavensLightning, animationLock: 2.44f));
+        stage.At(Judging.Shown, 54.52f, () => FruP1Stage.Line(westImage, Actions.TurnBurntStrikeLightning, Actions.TurnBurnout, West));
+        stage.At(Judging.Shown, 59.43f, () => Show(northImage));
+        stage.At(Judging.Shown, 60.55f, () => FruP1Stage.Line(northImage, Actions.TurnBurntStrikeFire, Actions.TurnBlastburn, North));
+        stage.At(Judging.Shown, 61.44f, () => Show(eastFaith, westFaith));
         stage.At(61.76f, SpawnHalos);
         stage.At(62.5f, TetherFaith);
-        stage.At(62.56f, () => OnFaith((image, _) => image.Cast(ActionId.BoundOfFaith)));
-        stage.At(63.96f, () => Hide(caller));
-        stage.At(64.6f, CastBrightfire);
-        stage.At(66.59f, () => Hide(westImage));
-        stage.At(72.6f, () => Hide(northImage));
+        stage.At(Judging.Shown, 62.56f, () => OnFaith((image, _) => image.Cast(ActionId.BoundOfFaith)));
+        stage.At(Judging.Shown, 63.96f, () => Hide(caller));
+        stage.At(Judging.Shown, 64.6f, CastBrightfire);
+        stage.At(Judging.Shown, 66.59f, () => Hide(westImage));
+        stage.At(Judging.Shown, 72.6f, () => Hide(northImage));
         stage.At(73.17f, () => OnFaith(stage.FloatingFetters));
         stage.At(75.21f, () => OnFaith((image, role) => stage.SolemnCharge(image, Actions.BoundSolemnCharge, role)));
         stage.At(75.88f, DespawnHalos);
         stage.At(76.53f, () => OnFaith(Sinsmoke));
-        stage.At(77.95f, () => stage.Fatebreaker?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        stage.At(77.99f, () => stage.Fatebreaker?.SetTargetable(true));
-        stage.At(78.28f, () => Hide(eastFaith, westFaith));
+        stage.At(Judging.Shown, 77.95f, () => stage.Fatebreaker?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        stage.At(Judging.Shown, 77.99f, () => stage.Fatebreaker?.SetTargetable(true));
+        stage.At(Judging.Shown, 78.28f, () => Hide(eastFaith, westFaith));
     }
 
     private void SpawnImages()

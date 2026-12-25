@@ -31,13 +31,13 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
     {
         stage.At(123.05f, stage.PowderMarkTrail);
         stage.At(131.02f, () => stage.Fatebreaker?.SetPosition(FruP1Stage.Center));
-        stage.At(133.12f, CastLine);
-        stage.At(133.12f, CastTowers);
+        stage.At(Judging.Shown, 133.12f, CastLine);
+        stage.At(Judging.Shown, 133.12f, CastTowers);
         stage.At(143.67f, AutoAttack);
         stage.At(144.14f, stage.ExplodePowderMark);
         stage.At(146.71f, AutoAttack);
-        stage.At(148.7f, () => stage.BattleTalk(2));
-        stage.At(148.78f, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
+        stage.At(Judging.Shown, 148.7f, () => stage.BattleTalk(2));
+        stage.At(Judging.Shown, 148.78f, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
         stage.At(DefeatedAt, Defeat);
         stage.At(DiesAt, () => stage.Fatebreaker?.Defeat(corpseFadeDelay: 1f));
     }

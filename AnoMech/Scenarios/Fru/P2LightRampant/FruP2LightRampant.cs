@@ -53,16 +53,16 @@ internal sealed class FruP2LightRampant(FruP2Stage stage, FruP2LightRampantState
 
     public void Schedule()
     {
-        world.Events.Add(1.73f, () => usurper?.Cast(ActionId.Unnamed, Vector3.Zero, animationLock: 1.1f));
+        world.Events.Add(Judging.Shown, 1.73f, () => usurper?.Cast(ActionId.Unnamed, Vector3.Zero, animationLock: 1.1f));
         world.Events.Add(2.79f, () => usurper?.SetPosition(new Placement(Vector3.Zero, MathF.PI)));
-        world.Events.Add(3f, () => usurper?.Cast(Actions.LightRampant));
-        world.Events.Add(3f, () => usurper?.VoiceLine(VoiceLineId.LightRampant));
+        world.Events.Add(Judging.Shown, 3f, () => usurper?.Cast(Actions.LightRampant));
+        world.Events.Add(Judging.Shown, 3f, () => usurper?.VoiceLine(VoiceLineId.LightRampant));
         world.Events.Add(8.75f, LoopTheUnmarkedFromWhereTheyStand);
         world.Events.Add(8.75f, AssignDebuffs);
         world.Events.Add(8.75f, () => Chain(StatusId.ChainsOfEverlastingLight, TetherId.ChainsOfEverlastingLight, CursesAt - 8.75f));
-        world.Events.Add(11f, () => usurper?.SetTargetable(false));
+        world.Events.Add(Judging.Shown, 11f, () => usurper?.SetTargetable(false));
         world.Events.Add(11f, ShowTowers);
-        world.Events.Add(11.1f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
+        world.Events.Add(Judging.Shown, 11.1f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
         for (var wave = 0; wave < HammerWaves; wave++)
         {
             var w = wave;
@@ -83,14 +83,14 @@ internal sealed class FruP2LightRampant(FruP2Stage stage, FruP2LightRampantState
         world.Events.Add(25.4f, () => Burst(first: false));
         world.Events.Add(25.7f, ShowCenterTower);
         world.Events.Add(29.58f, () => RemoveOrbs(first: true));
-        world.Events.Add(29.93f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(32f, () => usurper?.Cast(state.Pairs ? ActionId.BanishPairsCast : ActionId.BanishSpreadCast, animationLock: 3.1f));
-        world.Events.Add(32f, () => usurper?.VoiceLine(VoiceLineId.Banish));
+        world.Events.Add(Judging.Shown, 29.93f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.Shown, 32f, () => usurper?.Cast(state.Pairs ? ActionId.BanishPairsCast : ActionId.BanishSpreadCast, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 32f, () => usurper?.VoiceLine(VoiceLineId.Banish));
         world.Events.Add(32.76f, () => RemoveOrbs(first: false));
         world.Events.Add(33.8f, CenterTower);
         world.Events.Add(37.1f, Banish);
-        world.Events.Add(40.08f, () => usurper?.SetTargetable(true));
-        world.Events.Add(40.23f, () => usurper?.Cast(ActionId.HouseOfLightCast, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 40.08f, () => usurper?.SetTargetable(true));
+        world.Events.Add(Judging.Shown, 40.23f, () => usurper?.Cast(ActionId.HouseOfLightCast, animationLock: 3.1f));
         world.Events.Add(45.95f, HouseOfLight);
     }
 

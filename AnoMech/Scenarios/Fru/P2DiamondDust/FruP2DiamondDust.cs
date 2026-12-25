@@ -31,37 +31,37 @@ internal sealed class FruP2DiamondDust(FruP2Stage stage, FruP2DiamondDustState s
     public void Schedule()
     {
         world.Events.Add(0f, SpawnMirror);
-        world.Events.Add(0.6f, () => usurper?.SetModelState(4));
+        world.Events.Add(Judging.Shown, 0.6f, () => usurper?.SetModelState(4));
         world.Events.Add(0.68f, () => FruP2Stage.DashStart(usurper, UsurperOpeningSpot));
         world.Events.Add(1.35f, () => FruP2Stage.DashArrive(usurper, UsurperOpeningSpot));
         world.Events.Add(1.67f, () => usurper?.TurnTo(MathF.PI));
-        world.Events.Add(2f, () => usurper?.Cast(ActionId.MirrorImage, animationLock: 2.1f));
-        world.Events.Add(7.05f, () => world.Map.AddEffect(MapEffect.DiamondDustStart, MapEffect.DiamondDust));
-        world.Events.Add(7.1f, () => usurper?.VoiceLine(VoiceLineId.DiamondDust));
-        world.Events.Add(7.1f, () => usurper?.Cast(Actions.DiamondDust));
+        world.Events.Add(Judging.Shown, 2f, () => usurper?.Cast(ActionId.MirrorImage, animationLock: 2.1f));
+        world.Events.Add(Judging.Shown, 7.05f, () => world.Map.AddEffect(MapEffect.DiamondDustStart, MapEffect.DiamondDust));
+        world.Events.Add(Judging.Shown, 7.1f, () => usurper?.VoiceLine(VoiceLineId.DiamondDust));
+        world.Events.Add(Judging.Shown, 7.1f, () => usurper?.Cast(Actions.DiamondDust));
         world.Events.Add(8.33f, ShowMirror);
-        world.Events.Add(11.15f, () => world.Map.AddEffect(MapEffect.DiamondDustEnd, MapEffect.DiamondDust));
+        world.Events.Add(Judging.Shown, 11.15f, () => world.Map.AddEffect(MapEffect.DiamondDustEnd, MapEffect.DiamondDust));
         world.Events.Add(14.65f, () => DropIcicles(0));
         world.Events.Add(14.78f, () => mirror?.TurnTo(MathF.PI));
-        world.Events.Add(14.95f, () => mirror?.VoiceLine(state.Axe ? VoiceLineId.AxeKick : VoiceLineId.ScytheKick));
-        world.Events.Add(14.95f, () => mirror?.Cast(state.Axe ? Actions.AxeKick : Actions.ScytheKick));
-        world.Events.Add(15.13f, () => usurper?.SetTargetable(false));
+        world.Events.Add(Judging.Shown, 14.95f, () => mirror?.VoiceLine(state.Axe ? VoiceLineId.AxeKick : VoiceLineId.ScytheKick));
+        world.Events.Add(Judging.Shown, 14.95f, () => mirror?.Cast(state.Axe ? Actions.AxeKick : Actions.ScytheKick));
+        world.Events.Add(Judging.Shown, 15.13f, () => usurper?.SetTargetable(false));
         world.Events.Add(15.13f, MarkFrigidStones);
-        world.Events.Add(15.22f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
-        world.Events.Add(15.93f, () => mirror?.SetModeAttributeFlags(0xF9));
+        world.Events.Add(Judging.Shown, 15.22f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
+        world.Events.Add(Judging.Shown, 15.93f, () => mirror?.SetModeAttributeFlags(0xF9));
         world.Events.Add(18.7f, () => DropIcicles(1));
-        world.Events.Add(21.7f, HouseOfLight);
-        world.Events.Add(22.33f, () => mirror?.SetModeAttributeFlags(0xFC));
+        world.Events.Add(Judging.Hit, 21.7f, HouseOfLight);
+        world.Events.Add(Judging.Shown, 22.33f, () => mirror?.SetModeAttributeFlags(0xFC));
         world.Events.Add(22.7f, () => DropIcicles(2));
-        world.Events.Add(23.3f, FrigidStones);
+        world.Events.Add(Judging.Hit, 23.3f, FrigidStones);
         world.Events.Add(24.48f, () => FruP2Stage.DashStart(mirror, state.MirrorPosition));
         world.Events.Add(25.15f, () => FruP2Stage.DashArrive(mirror, state.MirrorPosition));
         world.Events.Add(25.33f, () => usurper?.SetPosition(new Placement(Vector3.Zero, 0f)));
-        world.Events.Add(25.46f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.Shown, 25.46f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(25.6f, () => mirror?.Face(Vector3.Zero));
-        world.Events.Add(25.8f, () => mirror?.Cast(ActionId.SinboundHolyCast, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 25.8f, () => mirror?.Cast(ActionId.SinboundHolyCast, animationLock: 3.1f));
         world.Events.Add(27.6f, () => usurper?.Cast(Actions.HeavenlyStrike));
-        world.Events.Add(30.65f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
+        world.Events.Add(Judging.Shown, 30.65f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
         for (var wave = 0; wave < HolyWaves; wave++)
         {
             var w = wave;
@@ -73,26 +73,26 @@ internal sealed class FruP2DiamondDust(FruP2Stage stage, FruP2DiamondDustState s
             world.Events.Add(showsAt + PuddleLastsAfterShowing, () => puddles.Remove(w));
         }
         world.Events.Add(32.75f, () => usurper?.SetPosition(new Placement(state.GazePosition, 0f).Face(Vector3.Zero)));
-        world.Events.Add(32.87f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.Shown, 32.87f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(34.9f, TurnUsurperToLightAndMirrorToIce);
         world.Events.Add(40.05f, () => usurper?.CastFromHelper(Actions.ShiningArmor));
         world.Events.Add(40.05f, () => mirror?.CastFromHelper(ActionId.FrostArmor, animationLock: 2.1f));
-        world.Events.Add(IceStart, () => mirror?.SetModeAttributeFlags(0xF0));
+        world.Events.Add(Judging.Shown, IceStart, () => mirror?.SetModeAttributeFlags(0xF0));
         world.Events.Add(IceStart, FreezeTheFloor);
-        world.Events.Add(42.9f, () => mirror?.SetModeAttributeFlags(0xF3));
-        world.Events.Add(43f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
-        world.Events.Add(43f, () => mirror?.VoiceLine(state.Stillness ? VoiceLineId.TwinStillness : VoiceLineId.TwinSilence));
-        world.Events.Add(43f, () => mirror?.Cast(state.Stillness ? Actions.TwinStillnessFirst : Actions.TwinSilenceFirst));
-        world.Events.Add(47.28f, () => mirror?.SetModelState(5));
-        world.Events.Add(48.57f, () => mirror?.SetModeAttributeFlags(0xF0));
+        world.Events.Add(Judging.Shown, 42.9f, () => mirror?.SetModeAttributeFlags(0xF3));
+        world.Events.Add(Judging.Shown, 43f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
+        world.Events.Add(Judging.Shown, 43f, () => mirror?.VoiceLine(state.Stillness ? VoiceLineId.TwinStillness : VoiceLineId.TwinSilence));
+        world.Events.Add(Judging.Shown, 43f, () => mirror?.Cast(state.Stillness ? Actions.TwinStillnessFirst : Actions.TwinSilenceFirst));
+        world.Events.Add(Judging.Shown, 47.28f, () => mirror?.SetModelState(5));
+        world.Events.Add(Judging.Shown, 48.57f, () => mirror?.SetModeAttributeFlags(0xF0));
         world.Events.Add(48.65f, () => mirror?.Cast(state.Stillness ? Actions.TwinStillnessSecond : Actions.TwinSilenceSecond));
-        world.Events.Add(49.54f, () => mirror?.SetModelState(0));
-        world.Events.Add(51.62f, () => mirror?.SetVisibleInEnemyList(false));
-        world.Events.Add(51.74f, () => mirror?.PlayActionTimeline(TimelineId.MirrorHide));
-        world.Events.Add(52.17f, () => world.Map.AddEffect(MapEffect.ThawFloor, MapEffect.P2Platform));
+        world.Events.Add(Judging.Shown, 49.54f, () => mirror?.SetModelState(0));
+        world.Events.Add(Judging.Shown, 51.62f, () => mirror?.SetVisibleInEnemyList(false));
+        world.Events.Add(Judging.Shown, 51.74f, () => mirror?.PlayActionTimeline(TimelineId.MirrorHide));
+        world.Events.Add(Judging.Shown, 52.17f, () => world.Map.AddEffect(MapEffect.ThawFloor, MapEffect.P2Platform));
         world.Events.Add(52.17f, () => usurper?.SetPosition(new Placement(Vector3.Zero, MathF.PI)));
-        world.Events.Add(52.17f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(52.17f, () => usurper?.SetTargetable(true));
+        world.Events.Add(Judging.Shown, 52.17f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.Shown, 52.17f, () => usurper?.SetTargetable(true));
     }
 
     private void SpawnMirror()

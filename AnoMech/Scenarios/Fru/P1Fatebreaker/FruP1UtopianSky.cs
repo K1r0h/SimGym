@@ -20,21 +20,21 @@ internal sealed class FruP1UtopianSky(FruP1Stage stage, FruP1FatebreakerState st
     public void Schedule()
     {
         stage.At(0f, SpawnImages);
-        stage.At(28.54f, () => stage.BattleTalk(1));
-        stage.At(28.62f, () => stage.Fatebreaker?.Cast(state.UtopianStacks ? ActionId.UtopianSkyFire : ActionId.UtopianSkyLightning, animationLock: 3.1f));
-        stage.At(32.6f, () => stage.Fatebreaker?.SetTargetable(false));
-        stage.At(35.61f, () => OnImages(image => image.AddStatus(StatusId.Concealed, statusParam: 1)));
+        stage.At(Judging.Shown, 28.54f, () => stage.BattleTalk(1));
+        stage.At(Judging.Shown, 28.62f, () => stage.Fatebreaker?.Cast(state.UtopianStacks ? ActionId.UtopianSkyFire : ActionId.UtopianSkyLightning, animationLock: 3.1f));
+        stage.At(Judging.Shown, 32.6f, () => stage.Fatebreaker?.SetTargetable(false));
+        stage.At(Judging.Shown, 35.61f, () => OnImages(image => image.AddStatus(StatusId.Concealed, statusParam: 1)));
         // Already there: retail sends their places again now, and cactbot reads the safe line off them.
         stage.At(35.66f, () => OnImages(image => image.SetPosition(image.Placement())));
-        stage.At(35.71f, () => OnImages(image => image.PlayActionTimeline(ActionTimelineId.WarpEnd)));
-        stage.At(37.78f, () => OnRaisedImages(image => image.SetModelState(RaisedWeaponModelState)));
-        stage.At(37.87f, () => OnRaisedImages(image => image.CastFromHelper(ActionId.BlastingZoneCast, at: FruP1Stage.Center, animationLock: 3.1f)));
-        stage.At(40.91f, HideImages);
-        stage.At(46.9f, () => OnRaisedImages(image => image.RemoveStatus(StatusId.Concealed)));
+        stage.At(Judging.Shown, 35.71f, () => OnImages(image => image.PlayActionTimeline(ActionTimelineId.WarpEnd)));
+        stage.At(Judging.Shown, 37.78f, () => OnRaisedImages(image => image.SetModelState(RaisedWeaponModelState)));
+        stage.At(Judging.Shown, 37.87f, () => OnRaisedImages(image => image.CastFromHelper(ActionId.BlastingZoneCast, at: FruP1Stage.Center, animationLock: 3.1f)));
+        stage.At(Judging.Shown, 40.91f, HideImages);
+        stage.At(Judging.Shown, 46.9f, () => OnRaisedImages(image => image.RemoveStatus(StatusId.Concealed)));
         stage.At(46.95f, () => OnRaisedImages(image => image.Cast(Actions.BlastingZone)));
-        stage.At(47.7f, () => OnRaisedImages(image => image.SetModelState(0)));
+        stage.At(Judging.Shown, 47.7f, () => OnRaisedImages(image => image.SetModelState(0)));
         stage.At(47.74f, SinboundFireOrThunder);
-        stage.At(49.33f, () => OnRaisedImages(image => image.PlayActionTimeline(ActionTimelineId.WarpStart)));
+        stage.At(Judging.Shown, 49.33f, () => OnRaisedImages(image => image.PlayActionTimeline(ActionTimelineId.WarpStart)));
     }
 
     private void SpawnImages()

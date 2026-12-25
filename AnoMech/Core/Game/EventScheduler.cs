@@ -10,7 +10,11 @@ public enum Judging
 {
     Unknown,
     None,
+    // Shows the party something, and does nothing to anybody yet: a cast bar, a marker, a pose.
+    Shown,
     Hit,
+    // Knocks somebody away from where a hit found them: a small step before it lands changes the way they go.
+    Push,
     // A strat gives its next order.
     Order,
 }
@@ -30,6 +34,9 @@ public sealed class EventScheduler
     private string? firing;
 
     public float Elapsed => elapsed;
+
+    // When the timeline last did something the party may have to read: a cast, a marker, a tether.
+    public float LastNews { get; private set; } = float.NegativeInfinity;
 
     // Moves the clock without firing; whatever falls due fires on the next Tick.
     public void Advance(float seconds) => elapsed += MathF.Max(0f, seconds);
@@ -68,7 +75,7 @@ public sealed class EventScheduler
         {
             foreach (var entry in entries)
                 if (entry.Judging == Judging.Unknown && hittingLines.Contains(entry.Source)) yield return (entry.Time, Judging.Hit);
-                else if (entry.Judging != Judging.None) yield return (entry.Time, entry.Judging);
+                else if (entry.Judging is not (Judging.None or Judging.Shown)) yield return (entry.Time, entry.Judging);
         }
     }
 
@@ -78,7 +85,7 @@ public sealed class EventScheduler
         foreach (var (time, judging) in Judgings)
         {
             if (time >= before) break;
-            if (judging == Judging.Hit) last = time;
+            if (judging is Judging.Hit or Judging.Push) last = time;
         }
         return last;
     }
@@ -116,6 +123,7 @@ public sealed class EventScheduler
             // one broken callback loses only itself.
             Plugin.Log.Verbose($"[EventScheduler] fired {due.Source} (due {due.Time:F2})");
             firing = due.Judging == Judging.Unknown ? due.Source : null;
+            if (due.Judging is Judging.Unknown or Judging.Shown) LastNews = due.Time;
             try
             {
                 due.Action();
@@ -133,6 +141,7 @@ public sealed class EventScheduler
         entries.Clear();
         hittingLines.Clear();
         elapsed = 0f;
+        LastNews = float.NegativeInfinity;
     }
 
     private readonly record struct Entry(float Time, Action Action, Judging Judging, string Source);

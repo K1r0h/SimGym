@@ -44,9 +44,9 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(1f, () => pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
         world.Events.Add(1.16f, PandoraBattleTalk);
-        world.Events.Add(1.3f, () => pandora?.Cast(ActionId.ParadiseRegained, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 1.3f, () => pandora?.Cast(ActionId.ParadiseRegained, animationLock: 3.1f));
         world.Events.Add(TowerShowAt(0), () => ShowTower(0));
-        world.Events.Add(7.27f, () => BattleTalk(0x27, RyneBattleTalk));
+        world.Events.Add(Judging.Shown, 7.27f, () => BattleTalk(0x27, RyneBattleTalk));
         world.Events.Add(8.3f, () =>
         {
             pandora?.SetModelState(4);
@@ -55,7 +55,7 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
         });
         world.Events.Add(TowerShowAt(1), () => ShowTower(1));
         world.Events.Add(12.4f, TargetWingBait);
-        world.Events.Add(12.4f, () => BattleTalk(0x28, GaiaBattleTalk));
+        world.Events.Add(Judging.Shown, 12.4f, () => BattleTalk(0x28, GaiaBattleTalk));
         world.Events.Add(TowerShowAt(2), () => ShowTower(2));
         world.Events.Add(15.5f, () => FaceTank(PartyRole.MainTank));
         world.Events.Add(TowerHitAt(0), () => { ResolveTower(0); WingCleave(0); });
@@ -72,16 +72,16 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
             pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false);
         });
 
-        world.Events.Add(30.35f, () => pandora?.Cast(ActionId.PolarizingStrikes, animationLock: 2.1f));
+        world.Events.Add(Judging.Shown, 30.35f, () => pandora?.Cast(ActionId.PolarizingStrikes, animationLock: 2.1f));
         for (var round = 0; round < 4; round++)
         {
             var r = round;
             world.Events.Add(LinesAt(r) - 0.1f, () => AimLines(r));
             world.Events.Add(LinesAt(r), () => CastLines(r));
-            if (r < 3) world.Events.Add(PathsCastAt(r), () => pandora?.Cast(ActionId.PolarizingPaths, animationLock: 2.1f));
+            if (r < 3) world.Events.Add(Judging.Shown, PathsCastAt(r), () => pandora?.Cast(ActionId.PolarizingPaths, animationLock: 2.1f));
             world.Events.Add(EchoAt(r), () => Echo(r));
         }
-        world.Events.Add(49.45f, () => BattleTalk(0x29, GaiaBattleTalk));
+        world.Events.Add(Judging.Shown, 49.45f, () => BattleTalk(0x29, GaiaBattleTalk));
     }
 
     public void Tick(float delta, float elapsed)

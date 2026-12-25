@@ -43,11 +43,11 @@ internal sealed class FruP1FallOfFaith(FruP1Stage stage, FruP1FatebreakerState s
         var tether = state.FaithTethers[round];
         if (round > 0)
         {
-            stage.At(start - 1.06f, () => images[round - 1]?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-            stage.At(start + 14.79f, () => images[round - 1]?.PlayActionTimeline(ActionTimelineId.WarpStart));
+            stage.At(Judging.Shown, start - 1.06f, () => images[round - 1]?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+            stage.At(Judging.Shown, start + 14.79f, () => images[round - 1]?.PlayActionTimeline(ActionTimelineId.WarpStart));
         }
         stage.At(start, () => Tether(round, tether));
-        stage.At(start + 0.06f, () => Caster(round)?.Cast(tether.Fire ? ActionId.FallOfFaithFire : ActionId.FallOfFaithLightning));
+        stage.At(Judging.Shown, start + 0.06f, () => Caster(round)?.Cast(tether.Fire ? ActionId.FallOfFaithFire : ActionId.FallOfFaithLightning));
         stage.At(start + lag + FettersAfter, () => stage.FloatingFetters(Caster(round), tether.Role));
         stage.At(start + lag + ChargeAfter, () => stage.SolemnCharge(Caster(round), tether.Fire ? Actions.FaithSolemnChargeFire : Actions.FaithSolemnChargeLightning, tether.Role));
         if (tether.Fire) stage.At(start + lag + HitAfter, () => Sinblaze(round, tether));

@@ -18,10 +18,10 @@ internal sealed class FruP2AbsoluteZero(FruP2Stage stage)
 
     public void Schedule()
     {
-        world.Events.Add(5f, () => usurper?.Cast(ActionId.AbsoluteZeroCast, animationLock: 2.1f));
-        world.Events.Add(14.97f, () => usurper?.SetTargetable(false));
+        world.Events.Add(Judging.Shown, 5f, () => usurper?.Cast(ActionId.AbsoluteZeroCast, animationLock: 2.1f));
+        world.Events.Add(Judging.Shown, 14.97f, () => usurper?.SetTargetable(false));
         world.Events.Add(15.86f, () => usurper?.CastFromHelper(Actions.AbsoluteZero, at: new Placement(Vector3.Zero, 0f)));
-        world.Events.Add(17.54f, () => usurper?.SetModelState(7));
+        world.Events.Add(Judging.Shown, 17.54f, () => usurper?.SetModelState(7));
         world.Events.Add(18.19f, () => usurper?.CastFromHelper(Actions.SwellingFrost, at: new Placement(Vector3.Zero, 0f)));
     }
 }

@@ -43,18 +43,18 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
 
         world.Events.Add(0f, SpawnOracle);
         world.Events.Add(0.87f, StopTime);
-        world.Events.Add(0.87f, () => OracleBattleTalk(0xC));
-        world.Events.Add(1f, () => oracle?.Cast(Actions.UltimateRelativity));
-        world.Events.Add(5.9f, () => OracleBattleTalk(0xD));
+        world.Events.Add(Judging.Shown, 0.87f, () => OracleBattleTalk(0xC));
+        world.Events.Add(Judging.Shown, 1f, () => oracle?.Cast(Actions.UltimateRelativity));
+        world.Events.Add(Judging.Shown, 5.9f, () => OracleBattleTalk(0xD));
         world.Events.Add(AssignAt, AssignDebuffs);
         world.Events.Add(AssignAt, SpawnHourglasses);
         world.Events.Add(15f, TetherHourglasses);
-        world.Events.Add(19.8f, () => SetHourglasses(MapEffect.RelativityHourglassFlowing, _ => true));
+        world.Events.Add(Judging.Shown, 19.8f, () => SetHourglasses(MapEffect.RelativityHourglassFlowing, _ => true));
         world.Events.Add(20.65f, SpeedUpAndSlowDownHourglasses);
         for (var wave = 0; wave < 3; wave++)
         {
             var w = wave;
-            world.Events.Add(HourglassFlowAt(w), () => SetHourglasses(MapEffect.RelativityHourglassDraining, clock => Wave(clock) == w));
+            world.Events.Add(Judging.Shown, HourglassFlowAt(w), () => SetHourglasses(MapEffect.RelativityHourglassDraining, clock => Wave(clock) == w));
             world.Events.Add(FireAt(w), () => ResolveFire(w));
             world.Events.Add(LaserStartAt(w), () => StartLasers(w));
             if (w < 2) world.Events.Add(ReturnAt(earlyReturn: w == 0), () => SaveReturns(earlyReturn: w == 0));
@@ -68,7 +68,7 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
         world.Events.Add(StunAt, () => world.Party.ActiveMembers().ToList().ForEach(m => m.AddStatus(StatusId.Stun, StunEndAt - StunAt)));
         world.Events.Add(RewindAt, Rewind);
         world.Events.Add(FinalAt, ResolveReturnDebuffs);
-        world.Events.Add(55.7f, () => oracle?.Cast(ActionId.ShellCrusherCast, animationLock: 0.2f));
+        world.Events.Add(Judging.Shown, 55.7f, () => oracle?.Cast(ActionId.ShellCrusherCast, animationLock: 0.2f));
         world.Events.Add(59.2f, ShellCrusher);
     }
 

@@ -235,7 +235,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                         var distance = who is ISimPartyMember ? push.Distance : world.NpcPushDistance(who.Position, push.From, push.Distance);
                         who.Push(push.From, distance, distance / push.Speed);
                     }
-                });
+                }, Judging.Push);
             }
             if (outcome.Killed)
                 Schedule(action.Timing.ImpactDelay, () => who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation)), Judging.None);

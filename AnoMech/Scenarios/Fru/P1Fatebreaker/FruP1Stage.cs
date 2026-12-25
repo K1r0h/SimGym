@@ -27,7 +27,10 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
     public SimEnemy? Fatebreaker { get; private set; }
 
     public void At(float time, Action act, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => world.Events.Add(time - startsAt, act, file, line);
+        => At(Judging.Unknown, time, act, file, line);
+
+    public void At(Judging judging, float time, Action act, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => world.Events.Add(judging, time - startsAt, act, file, line);
 
     public void SpawnFatebreaker(bool hidden)
         => Fatebreaker = world.SpawnEnemy(new EnemySpawnConfig(

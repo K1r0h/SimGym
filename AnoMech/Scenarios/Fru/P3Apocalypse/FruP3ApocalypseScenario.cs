@@ -53,18 +53,18 @@ public sealed class FruP3ApocalypseScenario : IScenario
 
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(1f, () => oracle?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
-        world.Events.Add(2.1f, () => oracle?.VoiceLine(VoiceLineId.SpellInWaitingRefrain));
-        world.Events.Add(2.1f, () => oracle?.Cast(Actions.SpellInWaitingRefrain));
-        world.Events.Add(7.2f, () => oracle?.Cast(Actions.DarkWaterCast));
-        world.Events.Add(7.2f, () => MarkWaterHolders(LockonId.Stack, 1, 2, 3));
+        world.Events.Add(Judging.Shown, 2.1f, () => oracle?.VoiceLine(VoiceLineId.SpellInWaitingRefrain));
+        world.Events.Add(Judging.Shown, 2.1f, () => oracle?.Cast(Actions.SpellInWaitingRefrain));
+        world.Events.Add(Judging.Shown, 7.2f, () => oracle?.Cast(Actions.DarkWaterCast));
+        world.Events.Add(Judging.Shown, 7.2f, () => MarkWaterHolders(LockonId.Stack, 1, 2, 3));
         world.Events.Add(12.3f, TargetWaterHolders);
         world.Events.Add(WaterAppliedAt, ApplyDarkWater);
-        world.Events.Add(15.3f, OracleBattleTalk);
-        world.Events.Add(15.3f, () => oracle?.Cast(ActionId.ApocalypseCast, animationLock: 2.1f));
+        world.Events.Add(Judging.Shown, 15.3f, OracleBattleTalk);
+        world.Events.Add(Judging.Shown, 15.3f, () => oracle?.Cast(ActionId.ApocalypseCast, animationLock: 2.1f));
         world.Events.Add(15.8f, SpawnLights);
-        world.Events.Add(WaterMarkerAt(1), () => MarkWaterHolders(LockonId.WaterCountdown, 1));
-        world.Events.Add(20.1f, () => world.Map.AddEffect(MapEffect.OracleFloorApocalypse, MapEffect.OracleFloor));
-        world.Events.Add(21.5f, () => oracle?.Cast(ActionId.SpiritTakerCast, animationLock: 0.2f));
+        world.Events.Add(Judging.Shown, WaterMarkerAt(1), () => MarkWaterHolders(LockonId.WaterCountdown, 1));
+        world.Events.Add(Judging.Shown, 20.1f, () => world.Map.AddEffect(MapEffect.OracleFloorApocalypse, MapEffect.OracleFloor));
+        world.Events.Add(Judging.Shown, 21.5f, () => oracle?.Cast(ActionId.SpiritTakerCast, animationLock: 0.2f));
         for (var beat = 0; beat < LightBeatCount; beat++)
         {
             var b = beat;
@@ -72,28 +72,28 @@ public sealed class FruP3ApocalypseScenario : IScenario
         }
         world.Events.Add(WaterAt(1), () => DarkWater(1));
         world.Events.Add(24.8f, () => oracle?.Cast(Actions.SpiritTaker, world.Party.Get(state.SpiritTakerTarget)));
-        world.Events.Add(27.6f, () => oracle?.Cast(ActionId.OracleReposition, animationLock: 1.1f));
+        world.Events.Add(Judging.Shown, 27.6f, () => oracle?.Cast(ActionId.OracleReposition, animationLock: 1.1f));
         world.Events.Add(28.7f, () => oracle?.SetRotation(MathF.PI));
-        world.Events.Add(30.9f, () => oracle?.Cast(ActionId.DarkEruptionCast, animationLock: 3.1f));
-        world.Events.Add(30.9f, () => world.Party.ActiveMembers().ToList().ForEach(m => m.AttachLockonVfx(LockonId.Spread)));
+        world.Events.Add(Judging.Shown, 30.9f, () => oracle?.Cast(ActionId.DarkEruptionCast, animationLock: 3.1f));
+        world.Events.Add(Judging.Shown, 30.9f, () => world.Party.ActiveMembers().ToList().ForEach(m => m.AttachLockonVfx(LockonId.Spread)));
         for (var wave = 0; wave < WaveCount; wave++)
         {
             var w = wave;
             world.Events.Add(WaveAt(w), () => Explode(w));
         }
-        world.Events.Add(WaterMarkerAt(2), () => MarkWaterHolders(LockonId.WaterCountdown, 2));
+        world.Events.Add(Judging.Shown, WaterMarkerAt(2), () => MarkWaterHolders(LockonId.WaterCountdown, 2));
         world.Events.Add(36f, DarkEruption);
-        world.Events.Add(38.5f, () => oracle?.Cast(ActionId.DarkestDanceCast, animationLock: 0.2f));
+        world.Events.Add(Judging.Shown, 38.5f, () => oracle?.Cast(ActionId.DarkestDanceCast, animationLock: 0.2f));
         world.Events.Add(WaterAt(2), () => DarkWater(2));
         world.Events.Add(44f, DarkestDance);
         world.Events.Add(45.1f, () => oracle?.SetPosition(danceLanding));
-        world.Events.Add(45.25f, () => world.Map.AddEffect(MapEffect.OracleFloorAfterApocalypse, MapEffect.OracleFloor));
+        world.Events.Add(Judging.Shown, 45.25f, () => world.Map.AddEffect(MapEffect.OracleFloorAfterApocalypse, MapEffect.OracleFloor));
         world.Events.Add(45.5f, RemoveLights);
-        world.Events.Add(WaterMarkerAt(3), () => MarkWaterHolders(LockonId.WaterCountdown, 3));
+        world.Events.Add(Judging.Shown, WaterMarkerAt(3), () => MarkWaterHolders(LockonId.WaterCountdown, 3));
         world.Events.Add(46.8f, () => oracle?.Cast(Actions.DarkestDanceKnockback));
         world.Events.Add(WaterAt(3), () => DarkWater(3));
-        world.Events.Add(51.1f, () => oracle?.VoiceLine(VoiceLineId.ShockwavePulsar));
-        world.Events.Add(51.2f, () => oracle?.Cast(Actions.ShockwavePulsar));
+        world.Events.Add(Judging.Shown, 51.1f, () => oracle?.VoiceLine(VoiceLineId.ShockwavePulsar));
+        world.Events.Add(Judging.Shown, 51.2f, () => oracle?.Cast(Actions.ShockwavePulsar));
     }
 
     private void SpawnActors()

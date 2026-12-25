@@ -21,15 +21,15 @@ internal sealed class FruP2Interludes(FruP2Stage stage, FruP2State state)
     public void Schedule()
     {
         world.Events.Add(0f, () => stage.SpawnUsurper(new Placement(Vector3.Zero, MathF.PI), SpawnVisibility.HiddenUntilShown));
-        world.Events.Add(0.1f, () => stage.Usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(0.1f, () => stage.Usurper?.SetTargetable(true));
+        world.Events.Add(Judging.Shown, 0.1f, () => stage.Usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.Shown, 0.1f, () => stage.Usurper?.SetTargetable(true));
         world.Events.Add(5f, () => Slap(first: true));
-        world.Events.Add(10.74f, () => stage.Usurper?.SetModelState(5));
+        world.Events.Add(Judging.Shown, 10.74f, () => stage.Usurper?.SetModelState(5));
         world.Events.Add(11.62f, () => Slap(first: false));
-        world.Events.Add(14.95f, () => stage.Usurper?.SetModelState(0));
-        world.Events.Add(17.18f, () => stage.Usurper?.SetModelState(4));
+        world.Events.Add(Judging.Shown, 14.95f, () => stage.Usurper?.SetModelState(0));
+        world.Events.Add(Judging.Shown, 17.18f, () => stage.Usurper?.SetModelState(4));
         world.Events.Add(72.95f, MarkHallowedRay);
-        world.Events.Add(73.05f, () => stage.Usurper?.Cast(ActionId.HallowedRayCast, animationLock: 0.4f));
+        world.Events.Add(Judging.Shown, 73.05f, () => stage.Usurper?.Cast(ActionId.HallowedRayCast, animationLock: 0.4f));
         world.Events.Add(Judging.Hit, HallowedRayAt, HallowedRay);
         foreach (var at in AutoAttacksAt) world.Events.Add(Judging.None, at, AutoAttack);
     }

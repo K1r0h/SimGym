@@ -33,11 +33,11 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
 
     public void Schedule()
     {
-        world.Events.Add(31.09f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionStage));
+        world.Events.Add(Judging.Shown, 31.09f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionStage));
         world.Events.Add(31.09f, () => stage.Usurper?.AddStatus(StatusId.UsurperFrozen, statusParam: 0xAB));
         world.Events.Add(36.94f, SpawnCrystals);
         world.Events.Add(40.76f, SealTheVeil);
-        world.Events.Add(41.77f, () => veil?.Cast(Actions.EndlessIceAge));
+        world.Events.Add(Judging.Shown, 41.77f, () => veil?.Cast(Actions.EndlessIceAge));
         for (var round = 0; round < BlizzardRounds; round++) world.Events.Add(BlizzardAt(round), SinboundBlizzard);
         for (var round = 0; round < StormRounds; round++)
         {
@@ -57,9 +57,9 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
             world.Events.Add(state.LightFallsAt[c], () => Shatter(c));
         }
         world.Events.Add(79.96f, BreakTheVeil);
-        world.Events.Add(80f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionStage));
-        world.Events.Add(80f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionEnd));
-        world.Events.Add(86f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionEnd));
+        world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionStage));
+        world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionEnd));
+        world.Events.Add(Judging.Shown, 86f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionEnd));
     }
 
     public void Tick(float elapsed) => puddles.BleedWhoeverStandsIn(world, elapsed - startedAt, "stepped in a Hiemal Ray puddle");
