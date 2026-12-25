@@ -2,11 +2,12 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
 
   <PropertyGroup>
-    <Authors>Anomek</Authors>
-    <Version>0.5.3.0</Version>
+    <Authors>K1r0h, Anomek</Authors>
+    <Version>0.1.0.0</Version>
     <Description>Simulate ultimate raid mechanics solo client-side</Description>
+    <AssemblyName>SimGym</AssemblyName>
     <RootNamespace>AnoMech</RootNamespace>
-    <PackageProjectUrl>https://github.com/anomek/AnoMech</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/K1r0h/SimGym</PackageProjectUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -17,6 +18,7 @@
     <InternalsVisibleTo Include="AnoMech.Tests" />
     <AdditionalFiles Include="BannedSymbols.txt" />
     <EmbeddedResource Include="Windows/Native/coach.png" LogicalName="coach.png" />
+    <None Include="../images/icon.png" Link="images/icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

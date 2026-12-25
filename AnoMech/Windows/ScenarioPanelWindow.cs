@@ -14,7 +14,7 @@ internal sealed unsafe class ScenarioPanelWindow : Window
     internal float NaturalHeight { get; private set; }
 
     internal ScenarioPanelWindow(MainWindow mainWindow)
-        : base("###AnoMechScenarioPanel")
+        : base("###SimGymScenarioPanel")
     {
         this.mainWindow = mainWindow;
         Flags = ImGuiWindowFlags.NoTitleBar

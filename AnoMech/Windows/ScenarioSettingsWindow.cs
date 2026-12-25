@@ -13,7 +13,7 @@ internal sealed class ScenarioSettingsWindow : Window
     private readonly MenuModel model;
 
     public ScenarioSettingsWindow(MainWindow mainWindow, MenuModel model)
-        : base("Scenario settings###AnoMechScenarioSettings", ImGuiWindowFlags.AlwaysAutoResize)
+        : base("Scenario settings###SimGymScenarioSettings", ImGuiWindowFlags.AlwaysAutoResize)
     {
         this.mainWindow = mainWindow;
         this.model = model;
@@ -21,7 +21,7 @@ internal sealed class ScenarioSettingsWindow : Window
     }
 
     public override void PreDraw()
-        => WindowName = $"{(model.Scenario is { } scenario ? $"{scenario.DisplayName()} settings" : "Scenario settings")}###AnoMechScenarioSettings";
+        => WindowName = $"{(model.Scenario is { } scenario ? $"{scenario.DisplayName()} settings" : "Scenario settings")}###SimGymScenarioSettings";
 
     public override void Draw() => mainWindow.DrawScenarioSettings();
 }

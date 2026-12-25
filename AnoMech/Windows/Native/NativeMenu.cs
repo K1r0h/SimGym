@@ -28,7 +28,7 @@ internal sealed class NativeMenu : INativeMenu
         this.model = model;
         this.facts = facts;
         this.shrink = shrink;
-        addon = new NativeMenuAddon(model, actions, click => clicks.Add(click)) { InternalName = "AnoMechMenu", Title = "SimGym", Subtitle = "" };
+        addon = new NativeMenuAddon(model, actions, click => clicks.Add(click)) { InternalName = "SimGymMenu", Title = "SimGym", Subtitle = "" };
     }
 
     public bool Exists => addon.Exists;

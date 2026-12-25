@@ -6,7 +6,7 @@ using AnoMech.Multiplayer;
 
 namespace AnoMech;
 
-// The user's Start / Reset / Leave (main window, /ano), routed to the local Game or, for a
+// The user's Start / Reset / Leave (main window, /simgym), routed to the local Game or, for a
 // multiplayer peer, to the host.
 internal sealed class RunController
 {
@@ -35,6 +35,7 @@ internal sealed class RunController
         // StartMessage, a peer would start a second independent simulation.
         if (scenario.SupportsMultiplayer && multiplayer.IsConnected)
             return "In a multiplayer session -- only the host's Start button runs it.";
+        if (OriginalPlugin.IsLoaded) return "Turn off AnoMech in /xlplugins first: only one of the two can run.";
         if (startWait.WaitingOn is { } waiting) return $"Waiting for {waiting} to settle before starting...";
         // A settle only delays the start; Start waits it out.
         if (ZoneControl.StartBlockedReason(out var settling) is { } blocked && settling == null)

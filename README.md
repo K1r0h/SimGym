@@ -1,11 +1,19 @@
+# ![SimGym](images/icon.png) SimGym
 
-# ![AnoMech](images/icon.png) AnoMech
+*Practice raid mechanics with bots, in the game itself*
 
-*Another FFXIV mechanics simulator*
+SimGym is an unofficial fork of [AnoMech](https://github.com/anomek/AnoMech) by Anomek and its contributors, who built
+the simulator it runs on and are credited below. Please don't ask them for support with SimGym. It uses the same
+license, AGPL-3.0-or-later.
+
+What SimGym adds: Futures Rewritten (Ultimate) as one pull from P1 to P5, bots that move more like people, simulated
+ping, tank hits that need mitigation, and a menu in the game's own style. The menu lists only Futures Rewritten for now.
+
+Open it in any inn with `/simgym`. Turn AnoMech off first: only one of the two can run.
 
 ---
- 
-Simulate FFXIV raid mechanics client-side for solo practice. Go to any Inn, open the plugin with `/anomech` and start practicing!
+
+Simulate FFXIV raid mechanics client-side for solo practice. Go to any Inn, open the plugin with `/simgym` and start practicing!
 
 Thanks to improvemnts by [WorstAquaPlayer](https://github.com/WorstAquaPlayer) plugin is quite stable now! No more 
 crashes after training session.
@@ -23,7 +31,7 @@ While simulating:
 
 ## Installation
 
-See: https://github.com/anomek/MyDalamudPlugins
+Not released yet.
 
 ## Beta: Advanced Simulation Resolution
 

@@ -69,7 +69,7 @@ internal static class DiagnosticLog
         {
             if (logDir != null)
             {
-                notePath = Path.Combine(logDir, $"AnoMech-FATAL-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+                notePath = Path.Combine(logDir, $"SimGym-FATAL-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
                 var header = $"# AnoMech build={PluginBuildInfo.Checksum} fatal at {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
                 File.WriteAllLines(notePath, Snapshot().TakeLast(400).Prepend(message).Prepend(header));
             }
@@ -132,8 +132,8 @@ internal static class DiagnosticLog
 
     private const long SegmentMaxBytes = 10L * 1024 * 1024;
     private const long TotalArchiveCapBytes = 20L * 1024 * 1024;
-    private const string ActiveFileName = "AnoMech-active.log";
-    private const string ArchivePrefix = "AnoMech-Debug-";
+    private const string ActiveFileName = "SimGym-active.log";
+    private const string ArchivePrefix = "SimGym-Debug-";
     private const string ArchiveSuffix = ".log.gz";
 
     private readonly record struct LogCommand(string? Line, bool Rotate);
@@ -301,7 +301,7 @@ internal static class DiagnosticLog
             yield return Path.Combine(logDir!, $"{stem}-{stamp}-{i}.log");
     }
 
-    // Every "AnoMech-active*.log", each on its own so one still held open doesn't stop the rest.
+    // Every "SimGym-active*.log", each on its own so one still held open doesn't stop the rest.
     private static async Task RotateLeftoverActiveFilesAsync()
     {
         var stem = Path.GetFileNameWithoutExtension(ActiveFileName);
@@ -328,7 +328,7 @@ internal static class DiagnosticLog
             return;
         }
 
-        var quarantinePath = Path.Combine(logDir!, $"AnoMech-active-pending-{Guid.NewGuid():N}.log");
+        var quarantinePath = Path.Combine(logDir!, $"SimGym-active-pending-{Guid.NewGuid():N}.log");
         try
         {
             File.Move(activePath, quarantinePath);

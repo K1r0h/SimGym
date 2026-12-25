@@ -679,6 +679,6 @@ public sealed unsafe partial class ZoneControl
                    + (note != null ? $"Details: {note}" : "See dalamud.log.");
         try { MessageBoxW(0, text, "SimGym safety stop", MessageBoxErrorOnTop); }
         catch { /* the stop must not depend on the dialog */ }
-        Environment.FailFast($"AnoMech safety stop: {reason}");
+        Environment.FailFast($"SimGym safety stop: {reason}");
     }
 }

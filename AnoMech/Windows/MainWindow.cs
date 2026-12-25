@@ -62,7 +62,7 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
 #endif
 
     // The title bar still shows while the window is collapsed for the run.
-    private static string Title(bool failed) => $"SimGym{(failed ? " — Failed" : "")}###MainWindow";
+    private static string Title(bool failed) => $"SimGym{(failed ? " — Failed" : "")}###SimGymMain";
 
     public MainWindow(Plugin plugin, MenuModel model)
         : base(Title(failed: false))

@@ -48,8 +48,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
 
     private const string CommandName = "/simgym";
-    // The old names keep working.
-    private static readonly string[] CommandAliases = ["/anomech", "/ano"];
     private bool commandsRegistered;
 
     internal static Configuration Config { get; private set; } = null!;
@@ -58,7 +56,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal static MultiplayerManager Multiplayer { get; private set; } = null!;
     internal RunController Runs { get; private set; } = null!;
 
-    private readonly WindowSystem windowSystem = new("AnoMech");
+    private readonly WindowSystem windowSystem = new("SimGym");
 
     // Plugin-lifetime singletons, static like the PluginServices above so sim code reaches them
     // without a Plugin reference.
@@ -122,8 +120,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
             {
                 HelpMessage = "Open SimGym. Subcommands: config, mp, start, reset, leave"
             });
-            foreach (var alias in CommandAliases)
-                CommandManager.AddHandler(alias, new CommandInfo(OnCommand) { HelpMessage = "Alias for /simgym" });
             commandsRegistered = true;
 
             PluginInterface.UiBuilder.Draw += windowSystem.Draw;
@@ -364,7 +360,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (commandsRegistered)
         {
             CommandManager.RemoveHandler(CommandName);
-            foreach (var alias in CommandAliases) CommandManager.RemoveHandler(alias);
         }
     }
 

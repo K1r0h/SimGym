@@ -1,0 +1,15 @@
+{
+    "Author": "K1r0h, based on AnoMech by Anomek",
+    "Name": "SimGym",
+    "MinimumDalamudVersion": "15.0.3.5",
+    "Punchline": "Practice raid mechanics with bots. Go to an inn and start.",
+    "Description": "Unofficial fork of AnoMech by Anomek. Spawns fake party members and bosses client-side so you can practice raid mechanics without a full party.",
+    "RepoUrl": "https://github.com/K1r0h/SimGym",
+    "IconUrl": "https://raw.githubusercontent.com/K1r0h/SimGym/main/images/icon.png",
+    "Tags": [
+        "fru",
+        "ultimate",
+        "practice",
+        "simulator"
+    ]
+}
