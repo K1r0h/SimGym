@@ -61,19 +61,8 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
     private readonly DebugMenu debugMenu;
 #endif
 
-    // <Version> from AnoMech.csproj flows into the assembly version; surface it in the
-    // title bar. Use a ### id so the window identity stays "MainWindow" across versions.
-    private static readonly string TitleText = TitleWithVersion();
-
-    private static string TitleWithVersion()
-    {
-        var v = Assembly.GetExecutingAssembly().GetName().Version;
-        var version = v is null ? "" : $" v{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
-        return $"AnoMech{version}";
-    }
-
     // The title bar still shows while the window is collapsed for the run.
-    private static string Title(bool failed) => $"{TitleText}{(failed ? " — Failed" : "")}###MainWindow";
+    private static string Title(bool failed) => $"SimGym{(failed ? " — Failed" : "")}###MainWindow";
 
     public MainWindow(Plugin plugin, MenuModel model)
         : base(Title(failed: false))

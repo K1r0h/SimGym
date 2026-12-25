@@ -47,8 +47,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     [PluginService] internal static ICondition Condition { get; private set; } = null!;
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
 
-    private const string CommandName = "/anomech";
-    private const string CommandAlias = "/ano";
+    private const string CommandName = "/simgym";
+    // The old names keep working.
+    private static readonly string[] CommandAliases = ["/anomech", "/ano"];
     private bool commandsRegistered;
 
     internal static Configuration Config { get; private set; } = null!;
@@ -119,12 +120,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
-                HelpMessage = "Open AnoMech. Subcommands: config, mp, start, reset, leave"
+                HelpMessage = "Open SimGym. Subcommands: config, mp, start, reset, leave"
             });
-            CommandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
-            {
-                HelpMessage = "Alias for /anomech"
-            });
+            foreach (var alias in CommandAliases)
+                CommandManager.AddHandler(alias, new CommandInfo(OnCommand) { HelpMessage = "Alias for /simgym" });
             commandsRegistered = true;
 
             PluginInterface.UiBuilder.Draw += windowSystem.Draw;
@@ -176,10 +175,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
             nativeUiStarted = true;
             // The library turns this plugin's log up to Verbose, and logs every node it makes there.
             var logLevel = Log.MinimumLogLevel;
-            await KamiToolKitLibrary.InitializeAsync(PluginInterface, "AnoMech");
+            await KamiToolKitLibrary.InitializeAsync(PluginInterface, "SimGym");
             Log.MinimumLogLevel = logLevel;
-            var version = typeof(Plugin).Assembly.GetName().Version;
-            nativeMenu = new NativeMenu(MenuModel, NativeMenuActions(), ReadMenuFacts, () => compactMenu.Set(true), $"v{version}");
+            nativeMenu = new NativeMenu(MenuModel, NativeMenuActions(), ReadMenuFacts, () => compactMenu.Set(true));
             await Framework.Run(() => Menu.NativeLoaded(nativeMenu), cancellationToken);
         }
         catch (Exception e)
@@ -243,7 +241,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private static void OnNativeMenuFailed(string reason)
     {
         DiagnosticLog.Warn($"[NativeMenu] Using the old menu: {reason}.");
-        ChatGui.Print("The game-style menu had a problem, so the old one is used. Details are in the log.", "AnoMech");
+        ChatGui.Print("The game-style menu had a problem, so the old one is used. Details are in the log.", "SimGym");
     }
 
     // Dalamud keeps this plugin's services and hooks until this completes, so an unload during a
@@ -366,7 +364,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (commandsRegistered)
         {
             CommandManager.RemoveHandler(CommandName);
-            CommandManager.RemoveHandler(CommandAlias);
+            foreach (var alias in CommandAliases) CommandManager.RemoveHandler(alias);
         }
     }
 
