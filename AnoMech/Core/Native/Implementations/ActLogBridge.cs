@@ -18,6 +18,7 @@ internal static class ActLogBridge
     private const int StartsCasting = 20;
     private const int Ability = 21;
     private const int AoeAbility = 22;
+    private const int WasDefeated = 25;
     private const int GainsEffect = 26;
     private const int HeadMarker = 27;
     private const int LosesEffect = 30;
@@ -115,6 +116,8 @@ internal static class ActLogBridge
         if (targetId == 0) targetId = NoTarget;
         var src = ActorState(sourceId);
         var pos = Pos(cast.Position, cast.Rotation == 0 ? src.Heading : cast.Rotation);
+        // A full phase casts the opener itself.
+        openersSent.Add(cast.ActionId);
         if (PhaseOpeners.TryGetValue(cast.ActionId, out var opener) && openersSent.Add(opener))
             // No source name: phase trackers match the id alone, while the cast's own trigger (Quadruple Slap's
             // tank buster call) also wants the boss name, so it stays quiet.
@@ -204,11 +207,18 @@ internal static class ActLogBridge
     internal static string ControlExtraLine(uint entityId, uint category, uint arg1, uint arg2, uint arg3, uint arg4)
         => string.Format(Inv, "{0:X8}|{1:X4}|{2:X}|{3:X}|{4:X}|{5:X}", entityId, category, arg1, arg2, arg3, arg4);
 
+    // The killer stays unknown, as retail writes it for some deaths.
+    internal static string DefeatLine(uint entityId, string name)
+        => string.Format(Inv, "{0:X8}|{1}|{2:X8}|", entityId, name, NoTarget);
+
     // ActorControl categories that have a log line of their own.
     public static void ActorControl(uint entityId, uint category, uint arg1, uint arg2, uint arg3, uint arg4)
     {
         switch (category)
         {
+            case 0x0E when entityId >> 28 == 4: // death animation; a party member's would count as a real death
+                Write(WasDefeated, DefeatLine(entityId, ActorName(entityId)));
+                break;
             case 0x22: // head marker: arg1 = lockon id
                 Write(HeadMarker, string.Format(Inv, "{0:X8}|{1}|0000|0000|{2:X4}|0000|0000|0000",
                     entityId, ActorName(entityId), arg1));

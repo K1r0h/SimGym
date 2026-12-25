@@ -16,4 +16,8 @@ public class ActLogBridgeTests
     [TestCase(28u, "40009194|003F|1C|0|0|0")]
     public void ModelStateIsUnpaddedHex(uint state, string expected)
         => Assert.That(ActLogBridge.ControlExtraLine(0x40009194, 0x3F, state, 0, 0, 0), Is.EqualTo(expected));
+
+    [Test]
+    public void ADefeatNamesNoKiller()
+        => Assert.That(ActLogBridge.DefeatLine(0x40009194, "Ice Veil"), Is.EqualTo("40009194|Ice Veil|E0000000|"));
 }
