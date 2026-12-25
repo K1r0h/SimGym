@@ -2,23 +2,23 @@ using AnoMech.Core.Game;
 
 namespace AnoMech.Windows.Menu;
 
-// Whether the native window is shrunk out of the fight's way: only while a run is up, and undone
-// when the run stops for the player to look at.
+// Whether the native window is shrunk out of the fight's way: from entering the sim until leaving
+// it, unless the player grows it. The next run shrinks it again.
 public sealed class CompactState
 {
-    private bool wasActive;
+    private bool wasInSim;
     private SessionStatus lastStatus;
 
     public bool IsCompact { get; private set; }
 
-    public void Tick(bool runActive, SessionStatus status, bool autoCollapse)
+    public void Tick(bool inSim, SessionStatus status, bool autoShrink)
     {
-        if (runActive && !wasActive) IsCompact = autoCollapse;
-        // Not on a failure the run plays on from: growing mid-fight gets in the way.
-        if (!runActive || status >= SessionStatus.Frozen && status != lastStatus) IsCompact = false;
-        wasActive = runActive;
+        var runStarted = status == SessionStatus.Running && lastStatus != SessionStatus.Running;
+        if (!inSim) IsCompact = false;
+        else if (autoShrink && (!wasInSim || runStarted)) IsCompact = true;
+        wasInSim = inSim;
         lastStatus = status;
     }
 
-    public void Set(bool compact) => IsCompact = compact && wasActive;
+    public void Set(bool compact) => IsCompact = compact && wasInSim;
 }

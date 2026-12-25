@@ -403,7 +403,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // handling of them.
         try
         {
-            compactMenu.Tick(Game.Status >= SessionStatus.Running, Game.Status, Config.AutoCollapseWhileRunning);
+            compactMenu.Tick(Game.World.Map.IsInInstance, Game.Status, Config.SmallMenuInSim);
             Menu.Tick(Stopwatch.GetElapsedTime(0).TotalSeconds);
         }
         catch (Exception e)

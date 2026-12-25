@@ -110,7 +110,7 @@ public sealed record MenuView
             Streak = $"Streak: {facts.Streak}",
             Role = model.RoleOverride,
             CanMultiplayer = facts is { InInn: true, InInstance: false },
-            CanCompact = facts.RunActive,
+            CanCompact = facts.InInstance,
             Compact = facts.Compact,
         };
     }

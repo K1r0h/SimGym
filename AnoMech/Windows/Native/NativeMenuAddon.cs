@@ -29,7 +29,7 @@ internal sealed record MenuActions(
 internal sealed unsafe class NativeMenuAddon : NativeAddon
 {
     public static readonly Vector2 FullSize = new(482, 698);
-    private static readonly Vector2 CompactSize = new(336, 126);
+    private static readonly Vector2 CompactSize = new(336, 160);
 
     private const float Left = 14;
     private const float ContentWidth = 455;
@@ -472,12 +472,18 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         if (compact)
         {
             noteBox.Position = new Vector2(12, 40);
-            noteBox.Size = new Vector2(CompactSize.X - 24, 28);
+            noteBox.Size = new Vector2(CompactSize.X - 24, 64);
             status.Position = new Vector2(20, 44);
             status.Size = new Vector2(CompactSize.X - 40, 20);
-            compactButton.Position = new Vector2(14, 78);
-            stop.Position = new Vector2(48, 78);
-            start.Position = new Vector2(186, 78);
+            // What went wrong first.
+            notes.IsVisible = true;
+            notes.Position = new Vector2(20, 65);
+            notes.Size = new Vector2(CompactSize.X - 40, 2 * NoteLineHeight);
+            notes.String = MenuView.FitNotes(view.Notes.Take(1).ToList(), 2, NoteChars);
+            notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
+            compactButton.Position = new Vector2(14, 112);
+            stop.Position = new Vector2(48, 112);
+            start.Position = new Vector2(186, 112);
             stop.Width = start.Width = 136;
             return;
         }

@@ -26,6 +26,7 @@ public class Configuration : IPluginConfiguration
     public bool SuppressBgm { get; set; } = true;
     public bool EnableMechanicResultMarks { get; set; } = false;
     public bool AutoCollapseWhileRunning { get; set; } = false;
+    public bool SmallMenuInSim { get; set; } = true;
     // The main menu as a game window (Windows/Native) instead of the ImGui one.
     public bool GameStyleMenu { get; set; } = true;
     public bool AutoDisableAutoRestart { get; set; } = true;

@@ -53,8 +53,15 @@ public class ConfigWindow : Window, IDisposable
             ImGui.SetTooltip("On: the main menu looks like the game's own windows.\nOff: the old menu. It also takes over by itself if the game-style one has a problem;\nturn this off and on again to give that another try.");
 
         // The old menu has this in its title bar.
+        var smallMenu = configuration.SmallMenuInSim;
+        if (ImGui.Checkbox("Small game-style menu in the sim", ref smallMenu))
+        {
+            configuration.SmallMenuInSim = smallMenu;
+            configuration.Save();
+        }
+
         var autoCollapse = configuration.AutoCollapseWhileRunning;
-        if (ImGui.Checkbox("Shrink the menu while running", ref autoCollapse))
+        if (ImGui.Checkbox("Shrink the old menu while running", ref autoCollapse))
         {
             configuration.AutoCollapseWhileRunning = autoCollapse;
             configuration.Save();
