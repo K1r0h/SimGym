@@ -1039,7 +1039,8 @@ public static class FruActions
 
     public static readonly EnemyAction CruelPathOfDarknessEcho = CruelPathOfLightEcho with { ActionId = ActionId.CruelPathOfDarknessEcho };
 
-    // Three quarters less is what the weakest jobs need, which takes a tank's limit break or an invuln.
+    // Takes a tank's limit break, or an invuln for its holder. UNVERIFIED how much less exactly: worked
+    // out from what it did to parties under one, and the weakest jobs' share asked of tanks too.
     public static readonly EnemyAction PandorasBox = new(ActionId.PandorasBox)
     {
         Cast = new() { AnimationLock = 6.1f },
