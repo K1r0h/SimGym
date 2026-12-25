@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Windows.Menu;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
+using KamiToolKit.UI;
+using KamiToolKit.UI.Nodes;
+using KamiToolKit.UI.Nodes.Components;
+using KamiToolKit.UI.Nodes.Simplified;
+
+namespace AnoMech.Windows.Native;
+
+// UIColor rows, which follow the player's theme.
+internal static class MenuColors
+{
+    public static Vector4 White => ColorHelper.GetColor(50);
+    public static Vector4 Text => ColorHelper.GetColor(8);
+    public static Vector4 Heading => ColorHelper.GetColor(2);
+    public static Vector4 Muted => ColorHelper.GetColor(3);
+    public static Vector4 Edge => ColorHelper.GetColor(7);
+    public static Vector4 JobName => ColorHelper.GetColor(22);
+    public static Vector4 Note => ColorHelper.GetColor(25);
+
+    public static Vector4 Of(RunTone tone) => ColorHelper.GetColor(tone switch
+    {
+        RunTone.Good => 45,
+        RunTone.Mistake => 31,
+        RunTone.Failed => 15,
+        _ => 8u,
+    });
+}
+
+// The dark box the game puts text in.
+internal sealed class InsetNode : SimpleNineGridNode
+{
+    public InsetNode()
+    {
+        TexturePath = "ui/uld/BgParts.tex";
+        TextureCoordinates = new Vector2(61, 37);
+        TextureSize = new Vector2(16, 16);
+        TopOffset = BottomOffset = LeftOffset = RightOffset = 7;
+    }
+}
+
+internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
+{
+    private const float Indent = 20;
+    private const float ArrowWidth = 20;
+    private const float InfoWidth = 110;
+
+    private readonly SimpleImageNode arrow;
+    private readonly TextNode label;
+    private readonly TextNode info;
+
+    public static float ItemHeight => 24;
+
+    public MenuRowNode()
+    {
+        arrow = new SimpleImageNode
+        {
+            TexturePath = "ui/uld/ListItemB.tex",
+            TextureSize = new Vector2(24, 24),
+            Size = new Vector2(24, 24),
+            WrapMode = WrapMode.Stretch,
+            IsVisible = false,
+        };
+        arrow.AttachNode(this);
+        label = new TextNode { FontSize = 14, TextColor = MenuColors.Text, TextOutlineColor = MenuColors.Edge };
+        label.AddTextFlags(TextFlags.Ellipsis);
+        label.AttachNode(this);
+        info = new TextNode { FontSize = 12, AlignmentType = AlignmentType.Right, TextColor = MenuColors.Muted, TextOutlineColor = MenuColors.Edge };
+        info.AttachNode(this);
+    }
+
+    protected override void SetNodeData(MenuRow row)
+    {
+        arrow.IsVisible = row.Folder != null;
+        arrow.TextureCoordinates = new Vector2(row.Open ? 24 : 0, 0);
+        label.String = row.Label;
+        info.String = row.Info;
+        Place(row);
+    }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        Place(ItemData);
+    }
+
+    private void Place(MenuRow? row)
+    {
+        var left = ArrowWidth + 4 + (row?.Depth ?? 0) * Indent;
+        label.Position = new Vector2(left, 0);
+        label.Size = new Vector2(Math.Max(1, Width - left - (row?.Info is "" ? 4 : InfoWidth)), Height);
+        info.Position = new Vector2(Width - InfoWidth - 6, 0);
+        info.Size = new Vector2(InfoWidth, Height);
+    }
+}
+
+// One half of the Duty Finder's two-way switch.
+internal sealed unsafe class SwitchHalfNode : ButtonBase
+{
+    private static readonly Vector2 LabelAt = new(8, 3);
+    private readonly SimpleNineGridNode background;
+    private readonly TextNode label;
+
+    public SwitchHalfNode(string text, bool left)
+    {
+        background = new SimpleNineGridNode
+        {
+            TexturePath = "ui/uld/ToggleButton.tex",
+            TextureCoordinates = new Vector2(left ? 0 : 25, 0),
+            TextureSize = new Vector2(25, 32),
+            TopOffset = 4,
+            BottomOffset = 6,
+            LeftOffset = left ? 16 : 8,
+            RightOffset = left ? 8 : 16,
+        };
+        background.AttachNode(this);
+        label = new TextNode { AlignmentType = AlignmentType.Center, FontSize = 14, TextColor = MenuColors.White, Position = LabelAt };
+        label.AttachNode(this);
+        LoadThreePartTimelines(this, background, label, LabelAt);
+        Data->Nodes[0] = label.NodeId;
+        Data->Nodes[1] = background.NodeId;
+        InitializeComponentEvents();
+        label.String = text;
+    }
+
+    public bool Selected { set => background.V = value ? 32 : 0; }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        background.Size = Size;
+        label.Size = new Vector2(Width - 16, Height - 6);
+    }
+}
+
+internal sealed unsafe class RadioNode : ButtonBase
+{
+    public const float RadioHeight = 16;
+    private static readonly Vector2 LabelAt = new(20, 0);
+    private readonly SimpleImageNode mark;
+    private readonly TextNode label;
+
+    public RadioNode()
+    {
+        mark = new SimpleImageNode
+        {
+            TexturePath = "ui/uld/RadioButtonA.tex",
+            TextureSize = new Vector2(16, 16),
+            Size = new Vector2(16, 16),
+            WrapMode = WrapMode.Stretch,
+        };
+        mark.AttachNode(this);
+        label = new TextNode { FontSize = 14, Position = LabelAt, TextColor = MenuColors.Text, TextOutlineColor = MenuColors.Edge };
+        label.AddTextFlags(TextFlags.Ellipsis);
+        label.AttachNode(this);
+        LoadThreePartTimelines(this, mark, label, LabelAt);
+        Data->Nodes[0] = label.NodeId;
+        Data->Nodes[1] = mark.NodeId;
+        InitializeComponentEvents();
+    }
+
+    public string Text { set => label.String = value; }
+    public bool Selected { set => mark.U = value ? 16 : 0; }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        label.Size = new Vector2(Math.Max(1, Width - LabelAt.X), Height);
+    }
+}
+
+internal sealed class FightNode : ButtonBase
+{
+    public const float FightSize = 36;
+    private static readonly Vector2 IconAt = new(4, 4);
+    private readonly IconImageNode icon;
+    private readonly SimpleImageNode frame;
+
+    public FightNode(uint iconId)
+    {
+        icon = new IconImageNode { IconId = iconId, TextureSize = new Vector2(40, 40), Size = new Vector2(28, 28), Position = IconAt };
+        icon.AttachNode(this);
+        frame = new SimpleImageNode
+        {
+            TexturePath = "ui/uld/BgParts.tex",
+            TextureSize = new Vector2(36, 36),
+            Size = new Vector2(FightSize, FightSize),
+            WrapMode = WrapMode.Stretch,
+        };
+        frame.AttachNode(this);
+        LoadThreePartTimelines(this, frame, icon, IconAt);
+        InitializeComponentEvents();
+        Selected = false;
+    }
+
+    public bool Selected { set => frame.TextureCoordinates = new Vector2(value ? 69 : 141, 1); }
+}
+
+// A small grey heading over its choices: side by side when they fit, else a dropdown. The nodes are
+// made once and reused, whatever is selected.
+internal sealed class OptionNodes
+{
+    public const float Height = 38;
+    private const float HeadingHeight = 16;
+    private const float MaxColumn = 150;
+
+    private readonly TextNode heading;
+    private readonly List<RadioNode> radios = [];
+    private readonly StringDropDownNode dropdown;
+    private readonly float width;
+    private List<string> choices = [];
+
+    public OptionNodes(NativeMenuAddon addon, MenuOption option, int inline, float width, Action<MenuOption, int> picked)
+    {
+        this.width = width;
+        heading = new TextNode { FontSize = 12, TextColor = MenuColors.Heading, TextOutlineColor = MenuColors.Edge, Size = new Vector2(width, HeadingHeight) };
+        addon.AddNode(heading);
+        for (var i = 0; i < inline; i++)
+        {
+            var index = i;
+            var radio = new RadioNode { Size = new Vector2(48, RadioNode.RadioHeight), OnClick = () => picked(option, index) };
+            radios.Add(radio);
+            addon.AddNode(radio);
+        }
+        dropdown = new StringDropDownNode { Size = new Vector2(width - 16, 24), MaxListOptions = 8 };
+        dropdown.OnOptionSelected = choice => picked(option, choices.IndexOf(choice));
+        addon.AddNode(dropdown);
+        Hide();
+    }
+
+    public void Hide()
+    {
+        heading.IsVisible = false;
+        foreach (var radio in radios) radio.IsVisible = false;
+        HideDropdown();
+    }
+
+    public void Show(MenuOptionGroup group, Vector2 at)
+    {
+        heading.IsVisible = true;
+        heading.Position = at;
+        heading.String = group.Heading;
+        var asDropdown = group.AsDropdown || group.Choices.Count > radios.Count;
+        // Each choice gets room by the length of its text.
+        var charWidth = (width - 12) / group.Choices.Sum(choice => choice.Length + MenuView.OptionMarkChars);
+        var x = 12f;
+        for (var i = 0; i < radios.Count; i++)
+        {
+            var radio = radios[i];
+            var shown = !asDropdown && i < group.Choices.Count;
+            radio.IsVisible = shown;
+            if (!shown) continue;
+            var column = MathF.Min(MaxColumn, (group.Choices[i].Length + MenuView.OptionMarkChars) * charWidth);
+            radio.Position = at + new Vector2(x, HeadingHeight + 2);
+            x += column;
+            radio.Size = new Vector2(column - 4, RadioNode.RadioHeight);
+            radio.Text = group.Choices[i];
+            radio.Selected = i == group.Selected;
+        }
+
+        if (!asDropdown)
+        {
+            HideDropdown();
+            return;
+        }
+        dropdown.IsVisible = true;
+        dropdown.Position = at + new Vector2(12, HeadingHeight - 2);
+        if (!choices.SequenceEqual(group.Choices))
+        {
+            if (!dropdown.IsCollapsed) dropdown.Collapse(false);
+            choices = group.Choices.ToList();
+            dropdown.Options = choices;
+        }
+        if (group.Selected >= 0) dropdown.SelectedOption = choices[group.Selected];
+    }
+
+    private void HideDropdown()
+    {
+        if (!dropdown.IsCollapsed) dropdown.Collapse(false);
+        dropdown.IsVisible = false;
+    }
+}

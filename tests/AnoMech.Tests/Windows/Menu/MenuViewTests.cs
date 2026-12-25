@@ -1,0 +1,206 @@
+using AnoMech.Core.Game;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Fru;
+using AnoMech.Windows.Menu;
+
+namespace AnoMech.Tests.Windows;
+
+public class MenuViewTests
+{
+    private static readonly MenuFacts Inn = new() { InInn = true };
+
+    private ScenarioCatalog catalog = null!;
+    private MenuModel model = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        catalog = ScenarioCatalog.Create();
+        model = new MenuModel(catalog, new Configuration(), () => { });
+    }
+
+    private IScenario Find(string fullName) => catalog.Scenarios.Single(scenario => scenario.FullName() == fullName);
+    private IScenario DiamondDust => Find("Futures Rewritten — P2 Diamond Dust");
+    private ScenarioChain FullPull => catalog.Scenarios.OfType<ScenarioChain>().First();
+
+    private static string[] Lines(MenuView view) => view.Rows.Select(row => new string(' ', row.Depth * 2) + row.Label).ToArray();
+    private static MenuFacts After(IScenario scenario, SessionStatus status, bool ended, params RunIssue[] issues)
+        => new() { Status = ended ? SessionStatus.InZone : status, InInstance = true, ActiveScenario = ended ? null : scenario, LastRun = (status, ended, scenario, issues) };
+
+    [Test]
+    public void PhasesOpenIntoTheirMechanics()
+    {
+        model.Select(FullPull);
+        Assert.That(Lines(MenuView.Of(model, Inn)), Is.EqualTo(new[] { "Full pull (P1 to P5)", "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
+
+        var phase = MenuView.Of(model, Inn).Rows[2];
+        Assert.That(phase.Info, Is.EqualTo("4 mechanics"));
+        model.SetFolderOpen(phase.Folder!, true);
+        Assert.That(Lines(MenuView.Of(model, Inn)).Skip(2).Take(5),
+            Is.EqualTo(new[] { "Phase 2", "  Diamond Dust", "  Mirror, Mirror", "  Light Rampant", "  Intermission" }));
+    }
+
+    [Test]
+    public void AClosedPhaseStillShowsTheSelectedMechanic()
+    {
+        model.Select(DiamondDust);
+        var view = MenuView.Of(model, Inn);
+        Assert.That(view.Rows[view.SelectedRow].Label, Is.EqualTo("Diamond Dust"));
+    }
+
+    [Test]
+    public void EveryScenarioHasARowOnceItIsSelected()
+    {
+        foreach (var scenario in catalog.Scenarios)
+        {
+            model.Select(scenario);
+            var view = MenuView.Of(model, Inn);
+            Assert.That(view.SelectedRow, Is.GreaterThanOrEqualTo(0), scenario.FullName());
+            Assert.That(view.Rows[view.SelectedRow].Scenario, Is.SameAs(scenario));
+            Assert.That(view.FightName, Is.EqualTo(scenario.Phase.Zone.Name));
+        }
+    }
+
+    [Test]
+    public void EveryOptionShownIsValidAndLabelled()
+    {
+        foreach (var scenario in catalog.Scenarios)
+        {
+            model.Select(scenario);
+            var view = MenuView.Of(model, Inn);
+            foreach (var group in view.Waymarks is { } waymarks ? view.Options.Append(waymarks) : view.Options)
+            {
+                Assert.That(group.Selected, Is.InRange(0, group.Choices.Count - 1), $"{scenario.FullName()} {group.Heading}");
+                Assert.That(group.Choices, Is.Unique, $"{scenario.FullName()} {group.Heading}");
+            }
+            // As many as the window has room for under the list.
+            Assert.That(view.Options, Has.Count.LessThanOrEqualTo(4), scenario.FullName());
+        }
+    }
+
+    [Test]
+    public void OnlyAFullPullAsksWhereToStart()
+    {
+        model.Select(FullPull);
+        FullPull.Checkpoint = 2;
+        var view = MenuView.Of(model, Inn);
+        var from = view.Options.Single(group => group.Option == MenuOption.StartFrom);
+        Assert.Multiple(() =>
+        {
+            Assert.That(from.Selected, Is.EqualTo(2));
+            Assert.That(from.AsDropdown, Is.False);
+            Assert.That(view.Rows[0].Info, Is.EqualTo("from Phase 3"));
+        });
+        model.Select(DiamondDust);
+        Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Region, MenuOption.Strategy, MenuOption.Role }));
+    }
+
+    [Test]
+    public void RolesFitSideBySide()
+        => Assert.That(MenuView.Of(Selected(DiamondDust), Inn).Options.Single(group => group.Option == MenuOption.Role).AsDropdown, Is.False);
+
+    private MenuModel Selected(IScenario scenario)
+    {
+        model.Select(scenario);
+        return model;
+    }
+
+    [Test]
+    public void AStayLocksTheFight()
+    {
+        model.Select(DiamondDust);
+        model.OpenZone = catalog.Zones.First(zone => zone != FruZone.Instance);
+        var view = MenuView.Of(model, new MenuFacts { InInstance = true });
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.FightLocked, Is.True);
+            Assert.That(view.FightName, Is.EqualTo(FruZone.Instance.Name));
+        });
+    }
+
+    [Test]
+    public void AReasonAgainstStartingTurnsStartOffAndComesFirst()
+    {
+        model.Select(DiamondDust);
+        var view = MenuView.Of(model, new MenuFacts { StartRefusal = "Cannot start: not in an inn." });
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Start.Enabled, Is.False);
+            Assert.That(view.Notes[0], Is.EqualTo("Cannot start: not in an inn."));
+            Assert.That(view.Stop, Is.EqualTo(new MenuButton("Leave", false)));
+            Assert.That(view.CanMultiplayer, Is.False);
+        });
+    }
+
+    [TestCase(SessionStatus.Running, "Stop", "Restart")]
+    [TestCase(SessionStatus.Failed, "Stop", "Restart")]
+    [TestCase(SessionStatus.Frozen, "Leave", "Restart")]
+    [TestCase(SessionStatus.Succeeded, "Leave", "Restart")]
+    public void TheButtonsFollowTheRun(SessionStatus status, string stop, string start)
+    {
+        var view = MenuView.Of(Selected(DiamondDust), After(DiamondDust, status, ended: false));
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Stop, Is.EqualTo(new MenuButton(stop, true)));
+            Assert.That(view.StopsRun, Is.EqualTo(stop == "Stop"));
+            Assert.That(view.Start.Label, Is.EqualTo(start));
+        });
+    }
+
+    [Test]
+    public void WhatWentWrongIsListedForItsOwnScenarioOnly()
+    {
+        var facts = After(DiamondDust, SessionStatus.Failed, ended: true, new RunIssue(12.34f, "You died: Icicle Impact"));
+        var view = MenuView.Of(Selected(DiamondDust), facts);
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.StatusLine, Is.EqualTo("P2 Diamond Dust: Failed"));
+            Assert.That(view.Tone, Is.EqualTo(RunTone.Failed));
+            Assert.That(view.Notes, Is.EqualTo(new[] { "12.3s  You died: Icicle Impact" }));
+        });
+        view = MenuView.Of(Selected(FullPull), facts);
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.StatusLine, Does.EndWith(": Idle"));
+            Assert.That(view.Notes, Has.None.Contains("Icicle"));
+        });
+    }
+
+    [Test]
+    public void NothingSelectedStillDraws()
+    {
+        var view = MenuView.Of(model, Inn with { StartRefusal = "No scenario selected." });
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Rows, Is.Not.Empty);
+            Assert.That(view.SelectedRow, Is.EqualTo(-1));
+            Assert.That(view.Options, Is.Empty);
+            Assert.That(view.StatusLine, Is.EqualTo("Select a scenario"));
+        });
+    }
+
+    [Test]
+    public void TheSignatureTellsViewsApart()
+    {
+        model.Select(DiamondDust);
+        var before = MenuView.Of(model, Inn).Signature();
+        Assert.That(MenuView.Of(model, Inn).Signature(), Is.EqualTo(before));
+        model.RoleIndex = 4;
+        var role = MenuView.Of(model, Inn).Signature();
+        Assert.That(role, Is.Not.EqualTo(before));
+        Assert.That(MenuView.Of(model, Inn with { Streak = 1 }).Signature(), Is.Not.EqualTo(role));
+    }
+
+    [Test]
+    public void NotesThatDontFitAreCounted()
+    {
+        string[] notes = ["one", "two", "three", "four"];
+        Assert.Multiple(() =>
+        {
+            Assert.That(MenuView.FitNotes(notes, 4, 20), Is.EqualTo("one\ntwo\nthree\nfour"));
+            Assert.That(MenuView.FitNotes(notes, 3, 20), Is.EqualTo("one\ntwo\n... and 2 more"));
+            Assert.That(MenuView.FitNotes([new string('x', 50), "two"], 3, 20), Is.EqualTo(new string('x', 50) + "\n... and 1 more"));
+            Assert.That(MenuView.FitNotes([], 3, 20), Is.Empty);
+        });
+    }
+}

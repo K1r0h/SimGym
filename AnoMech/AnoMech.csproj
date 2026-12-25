@@ -16,6 +16,7 @@
     <ProjectReference Include="../AnoMech.Relay/AnoMech.Relay.csproj" />
     <InternalsVisibleTo Include="AnoMech.Tests" />
     <AdditionalFiles Include="BannedSymbols.txt" />
+    <EmbeddedResource Include="Windows/Native/coach.png" LogicalName="coach.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +24,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Pinned: a release tracks the game client's structs, so a bump needs a test in game. -->
+    <PackageReference Include="KamiToolKit" Version="[3.0.75]" />
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <PackageReference Include="NVorbis" Version="0.10.5" />

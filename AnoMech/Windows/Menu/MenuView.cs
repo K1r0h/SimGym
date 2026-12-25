@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios;
+
+namespace AnoMech.Windows.Menu;
+
+// What the game and the run look like this moment.
+public sealed record MenuFacts
+{
+    public SessionStatus Status { get; init; }
+    public bool InInstance { get; init; }
+    public bool InInn { get; init; }
+    public IScenario? ActiveScenario { get; init; }
+    public (SessionStatus Status, bool Ended, IScenario Scenario, IReadOnlyList<RunIssue> Issues)? LastRun { get; init; }
+    public string? StartRefusal { get; init; }
+    public bool Waiting { get; init; }
+    public bool GodMode { get; init; }
+    public bool AutoRestart { get; init; }
+    public bool AutoDisableAutoRestart { get; init; }
+    public int Streak { get; init; }
+    public bool Compact { get; init; }
+
+    public bool RunActive => Status >= SessionStatus.Running;
+    public bool RunLive => RunSummary.IsLive(Status);
+}
+
+public enum MenuRowKind { Scenario, Phase }
+
+// Kind Phase: the phase's own row, which plays its full phase (Scenario null while it has none) and
+// opens into its mechanics.
+public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int Depth, IScenario? Scenario, string? Folder, bool Open);
+
+public enum MenuOption { Region, Strategy, Role, StartFrom, Waymarks }
+
+// AsDropdown: the choices don't fit side by side.
+public sealed record MenuOptionGroup(MenuOption Option, string Heading, IReadOnlyList<string> Choices, int Selected, bool AsDropdown);
+
+public sealed record MenuButton(string Label, bool Enabled, string? Tooltip = null);
+
+public sealed record MenuCheck(bool Visible, bool Enabled, bool Checked, string Tooltip);
+
+// Everything the game-style window shows, worked out without it.
+public sealed record MenuView
+{
+    // As many characters as one row of choices has room for, the round marks counted in.
+    private const int OptionRowChars = 58;
+    public const int OptionMarkChars = 3;
+    private const int MaxInlineChoices = 9;
+
+    public required IReadOnlyList<IZone> Fights { get; init; }
+    public required int Fight { get; init; }
+    public required bool FightLocked { get; init; }
+    public required string FightName { get; init; }
+    public required IReadOnlyList<MenuRow> Rows { get; init; }
+    public required int SelectedRow { get; init; }
+    public required IReadOnlyList<MenuOptionGroup> Options { get; init; }
+    public required MenuOptionGroup? Waymarks { get; init; }
+    public required string StatusLine { get; init; }
+    public required RunTone Tone { get; init; }
+    public required IReadOnlyList<string> Notes { get; init; }
+    public required MenuButton Start { get; init; }
+    // Stop while a run plays, else Leave.
+    public required MenuButton Stop { get; init; }
+    public required bool StopsRun { get; init; }
+    public required MenuCheck Solo { get; init; }
+    public required MenuCheck GodMode { get; init; }
+    public required MenuCheck AutoRestart { get; init; }
+    public required string Streak { get; init; }
+    public required PartyRole? Role { get; init; }
+    public required bool CanMultiplayer { get; init; }
+    public required bool CanCompact { get; init; }
+    public required bool Compact { get; init; }
+
+    public static MenuView Of(MenuModel model, MenuFacts facts)
+    {
+        // Switching scenarios inside a loaded zone skips the zone reload, so another zone's
+        // scenario would run on the wrong territory.
+        var locked = facts.InInstance && model.Scenario != null;
+        var zone = (locked ? model.Scenario!.Phase.Zone : model.OpenZone) ?? model.Zones[0];
+        var rows = RowsOf(model, zone);
+        var (label, tone) = RunSummary.Of(facts.LastRun?.Status, facts.LastRun?.Ended ?? false, facts.LastRun?.Scenario == model.Scenario, facts.RunActive);
+        var restart = facts.ActiveScenario is { } active && active == model.Scenario;
+        return new()
+        {
+            Fights = model.Zones,
+            Fight = model.Zones.ToList().IndexOf(zone),
+            FightLocked = locked,
+            FightName = zone.Name,
+            Rows = rows,
+            SelectedRow = rows.ToList().FindIndex(row => row.Scenario != null && row.Scenario == model.Scenario),
+            Options = OptionsOf(model),
+            Waymarks = model.HasWaymarkChoice
+                ? Group(MenuOption.Waymarks, "Waymarks", model.Scenario!.Phase.Zone.WaymarkPresets.Select(preset => preset.Name).ToList(), model.Waymark)
+                : null,
+            StatusLine = model.Scenario is { } scenario ? $"{scenario.DisplayName()}: {label}" : "Select a scenario",
+            Tone = tone,
+            Notes = NotesOf(model, facts),
+            Start = new(facts.Waiting ? "Waiting to start..." : restart ? "Restart" : "Start", facts.StartRefusal == null, facts.StartRefusal),
+            Stop = new(facts.RunLive ? "Stop" : "Leave", facts.RunLive || facts.InInstance),
+            StopsRun = facts.RunLive,
+            Solo = new(model.Scenario is { SupportsSolo: true }, !facts.RunLive, model.SoloMode,
+                facts.RunLive ? "Stop the current scenario before changing the run mode." : "Run without simulated party members or party AI."),
+            GodMode = new(true, true, facts.GodMode, "Nobody goes down; what would have killed is still listed as a mistake."),
+            AutoRestart = new(true, true, facts.AutoRestart, facts.AutoDisableAutoRestart
+                ? "Restart the same scenario immediately after a successful run. A failed run turns this back off."
+                : "Restart the same scenario after every run, failed or not (Settings: Disable auto-restart on failure is off)."),
+            Streak = $"Streak: {facts.Streak}",
+            Role = model.RoleOverride,
+            CanMultiplayer = facts is { InInn: true, InInstance: false },
+            CanCompact = facts.RunActive,
+            Compact = facts.Compact,
+        };
+    }
+
+    private static List<MenuRow> RowsOf(MenuModel model, IZone zone)
+    {
+        var menu = model.MenuOf(zone);
+        var rows = menu.Flat.Select(entry => RowOf(entry, 0)).ToList();
+        foreach (var phase in menu.Phases)
+        {
+            var open = model.IsFolderOpen(phase.Key);
+            var folder = phase.Mechanics.Count > 0 ? phase.Key : null;
+            rows.Add(new(MenuRowKind.Phase, phase.Title, CountOf(phase.Mechanics.Count), 0, phase.Full?.Scenario, folder, open));
+            // A closed folder still shows the selected mechanic, so what Start would run is never hidden.
+            rows.AddRange(phase.Mechanics.Where(entry => open || entry.Scenario == model.Scenario).Select(entry => RowOf(entry, 1)));
+        }
+        return rows;
+    }
+
+    private static MenuRow RowOf(MenuEntry entry, int depth)
+        => new(MenuRowKind.Scenario, entry.Label, entry.Scenario is ScenarioChain { Checkpoint: > 0 } chain ? $"from {chain.Checkpoints[chain.Checkpoint]}" : "",
+            depth, entry.Scenario, null, false);
+
+    private static string CountOf(int mechanics) => mechanics switch
+    {
+        0 => "",
+        1 => "1 mechanic",
+        _ => $"{mechanics} mechanics",
+    };
+
+    private static List<MenuOptionGroup> OptionsOf(MenuModel model)
+    {
+        var options = new List<MenuOptionGroup>();
+        if (model.Scenario is not { } scenario) return options;
+        if (scenario is ScenarioChain chain) options.Add(Group(MenuOption.StartFrom, "Start From", chain.Checkpoints, chain.Checkpoint));
+        if (model.HasStratChoice)
+        {
+            var groups = model.StratGroups;
+            if (groups.Count > 0) options.Add(Group(MenuOption.Region, "Region", groups, groups.ToList().IndexOf(model.StratGroup!)));
+            var strats = model.StratsInGroup;
+            if (strats.Count > 0)
+                options.Add(Group(MenuOption.Strategy, "Strategy", strats.Select(i => scenario.AiStrats[i].Name).ToList(), strats.ToList().IndexOf(model.Strat)));
+        }
+        options.Add(Group(MenuOption.Role, "Role", MenuModel.RoleLabels, model.RoleIndex));
+        return options;
+    }
+
+    private static MenuOptionGroup Group(MenuOption option, string heading, IReadOnlyList<string> choices, int selected)
+        => new(option, heading, choices, selected, !FitsInline(choices));
+
+    private static bool FitsInline(IReadOnlyList<string> choices)
+        => choices.Count <= MaxInlineChoices && choices.Sum(choice => choice.Length + OptionMarkChars) <= OptionRowChars;
+
+    // The reason Start is off comes first: it is what the player has to act on.
+    private static List<string> NotesOf(MenuModel model, MenuFacts facts)
+    {
+        var notes = new List<string>();
+        if (facts.StartRefusal is { } refusal) notes.Add(refusal);
+        if (facts is { InInn: false, InInstance: false }) notes.Add("Scenarios can only be started from an inn: return to one to run a scenario.");
+        if (facts.LastRun is { } run && (!run.Ended || run.Scenario == model.Scenario))
+            notes.AddRange(run.Issues.Select(issue => FormattableString.Invariant($"{issue.Time:F1}s  {issue.Description}")));
+        else if (notes.Count == 0 && model.Scenario != null)
+            notes.Add("Ready. Start loads the arena and begins.");
+        return notes;
+    }
+
+    // The first notes that fit, wrapped lines counted, and how many are left over.
+    public static string FitNotes(IReadOnlyList<string> notes, int maxLines, int lineChars)
+    {
+        var shown = new List<string>();
+        var lines = 0;
+        for (var i = 0; i < notes.Count; i++)
+        {
+            var needed = Math.Max(1, (notes[i].Length + lineChars - 1) / lineChars);
+            var room = maxLines - lines - (i < notes.Count - 1 ? 1 : 0);
+            if (needed > room && (shown.Count > 0 || room < 1))
+            {
+                shown.Add($"... and {notes.Count - i} more");
+                break;
+            }
+            shown.Add(notes[i]);
+            lines += needed;
+        }
+        return string.Join('\n', shown);
+    }
+
+    // Changes whenever something shown does.
+    public string Signature() => string.Join('|',
+        Fight, FightLocked, string.Join(';', Rows.Select(row => $"{row.Label},{row.Info},{row.Depth},{row.Open}")), SelectedRow,
+        string.Join(';', Options.Append(Waymarks).Select(group => group is null ? "" : $"{group.Option},{string.Join(',', group.Choices)},{group.Selected}")),
+        StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
+}

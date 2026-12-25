@@ -10,12 +10,17 @@ using AnoMech.Core.Native.Implementations.Pointers;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Multiplayer;
 using AnoMech.Windows;
+using AnoMech.Windows.Menu;
+using AnoMech.Windows.Native;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Game.DutyState;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using Dalamud.Utility;
+using KamiToolKit;
 using Lumina.Excel.Sheets;
 using CSFramework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework;
 
@@ -59,6 +64,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal static LogManager LogManager { get; private set; } = null!;
     private ConfigWindow ConfigWindow { get; init; }
     private MainWindow MainWindow { get; init; }
+    private ScenarioSettingsWindow ScenarioSettingsWindow { get; init; }
+    private MenuModel MenuModel { get; init; }
+    internal MenuSwitch Menu { get; private set; } = null!;
+    private readonly CompactState compactMenu = new();
+    private NativeMenu? nativeMenu;
+    private bool nativeUiStarted;
     private FailureBanner? FailureBanner { get; init; }
 #if DEBUG
     private DamageDebugWindow DamageDebugWindow { get; init; }
@@ -85,10 +96,15 @@ public sealed class Plugin : IAsyncDalamudPlugin
             Runs = new RunController(Game, Multiplayer);
             if (Config.EnableUserActions) Natives.UserActions.Enable();
             ConfigWindow = new ConfigWindow(this);
-            MainWindow = new MainWindow(this);
+            MenuModel = new MenuModel(Game.Catalog, Config, Config.Save);
+            MenuModel.Restore();
+            MainWindow = new MainWindow(this, MenuModel);
+            ScenarioSettingsWindow = new ScenarioSettingsWindow(MainWindow, MenuModel);
+            Menu = new MenuSwitch(MainWindow, ReadMenuConditions, OnNativeMenuFailed);
 
             windowSystem.AddWindow(ConfigWindow);
             windowSystem.AddWindow(MainWindow);
+            windowSystem.AddWindow(ScenarioSettingsWindow);
             windowSystem.AddWindow(MainWindow.ScenarioPanel);
             windowSystem.AddWindow(MainWindow.PartyPanel);
             FailureBanner = new FailureBanner();
@@ -99,7 +115,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 #endif
 
             if (Config.OpenSimMenuOnInn && ZoneControl.IsInInn())
-                MainWindow.IsOpen = true;
+                Menu.Open();
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
@@ -152,12 +168,90 @@ public sealed class Plugin : IAsyncDalamudPlugin
         }
     }
 
-    public Task LoadAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    // The menu still works without the game-style window, so nothing here may fail the load.
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            nativeUiStarted = true;
+            // The library turns this plugin's log up to Verbose, and logs every node it makes there.
+            var logLevel = Log.MinimumLogLevel;
+            await KamiToolKitLibrary.InitializeAsync(PluginInterface, "AnoMech");
+            Log.MinimumLogLevel = logLevel;
+            var version = typeof(Plugin).Assembly.GetName().Version;
+            nativeMenu = new NativeMenu(MenuModel, NativeMenuActions(), ReadMenuFacts, () => compactMenu.Set(true), $"v{version}");
+            await Framework.Run(() => Menu.NativeLoaded(nativeMenu), cancellationToken);
+        }
+        catch (Exception e)
+        {
+            DiagnosticLog.Warn($"[NativeMenu] Loading threw: {e}");
+            if (!cancellationToken.IsCancellationRequested)
+                await Framework.Run(() => Menu.Break($"loading it threw {e.GetType().Name}: {e.Message}"));
+        }
+    }
+
+    private MenuConditions ReadMenuConditions()
+    {
+        var inInstance = Game.World.Map.IsInInstance;
+        var canOpen = ClientState.IsLoggedIn && ObjectTable.LocalPlayer != null
+            && !Condition[ConditionFlag.BetweenAreas] && !Condition[ConditionFlag.BetweenAreas51]
+            && (!inInstance || Natives.Zone.IsReady(mapEffects: false));
+        return new(Config.GameStyleMenu, canOpen, ClientState.IsLoggedIn, inInstance, Multiplayer.InSession);
+    }
+
+    private MenuFacts ReadMenuFacts() => new()
+    {
+        Status = Game.Status,
+        InInstance = Game.World.Map.IsInInstance,
+        InInn = ZoneControl.IsInInn(),
+        ActiveScenario = Game.ActiveScenario,
+        LastRun = Game.LastRun is { } run ? (run.Status, run.Ended, run.Scenario, run.Issues) : null,
+        StartRefusal = Runs.StartRefusal(MenuModel.Selection, MenuModel.SoloSelected),
+        Waiting = Runs.StartWaitingOn != null,
+        GodMode = Game.GodMode,
+        AutoRestart = Practice.AutoRestart,
+        AutoDisableAutoRestart = Practice.AutoDisableAutoRestart,
+        Streak = Practice.Streak,
+        Compact = compactMenu.IsCompact,
+    };
+
+    private MenuActions NativeMenuActions() => new(
+        Start: () => Runs.Start(MenuModel.Selection, MenuModel.SoloSelected),
+        Stop: () =>
+        {
+            if (RunSummary.IsLive(Game.Status)) Runs.Reset();
+            else Runs.Leave();
+        },
+        GodMode: on => Game.GodMode = on,
+        AutoRestart: on => Practice.AutoRestart = on,
+        Waymark: SelectWaymark,
+        Settings: ToggleConfigUi,
+        ScenarioSettings: ScenarioSettingsWindow.Toggle,
+        Multiplayer: MainWindow.OpenMultiplayer,
+        ClassicMenu: Menu.ShowClassic,
+        Compact: compactMenu.Set);
+
+    // Re-places the markers at once while a scenario is loaded.
+    private void SelectWaymark(int preset)
+    {
+        if (MenuModel.Scenario is not { Phase.Zone.WaymarkPresets: var presets } || preset >= presets.Count) return;
+        MenuModel.SelectWaymark(preset);
+        if (Game.World.Map.IsInInstance) Game.World.PlaceWaymarks(presets[preset].Markers);
+    }
+
+    private static void OnNativeMenuFailed(string reason)
+    {
+        DiagnosticLog.Warn($"[NativeMenu] Using the old menu: {reason}.");
+        ChatGui.Print("The game-style menu had a problem, so the old one is used. Details are in the log.", "AnoMech");
+    }
 
     // Dalamud keeps this plugin's services and hooks until this completes, so an unload during a
     // stay leaves it as the Leave button does and frames tick on until the guarded lift is done.
     public async ValueTask DisposeAsync()
     {
+        // First, while the frames that free the window still run as usual, and before any await can
+        // move this onto the main thread, where waiting for them would hang the game.
+        await CloseNativeMenu();
         var since = Stopwatch.GetTimestamp();
         try
         {
@@ -168,6 +262,36 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             // The game began closing mid-wait.
             await Framework.RunOnFrameworkThread(Dispose);
+        }
+    }
+
+    // The game holds pointers into this plugin until the window and its nodes are gone, so the
+    // unload waits for that however long it takes.
+    private async Task CloseNativeMenu()
+    {
+        if (!nativeUiStarted) return;
+        nativeUiStarted = false;
+        Menu.Stop();
+        try
+        {
+            if (ThreadSafety.IsMainThread)
+            {
+                KamiToolKitLibrary.Dispose();
+                return;
+            }
+            try
+            {
+                if (nativeMenu != null) await nativeMenu.DisposeAsync();
+            }
+            finally
+            {
+                // Its hook has to go whatever became of the window.
+                await KamiToolKitLibrary.DisposeAsync();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warning($"[NativeMenu] Closing it for the unload threw: {e}");
         }
     }
 
@@ -270,12 +394,24 @@ public sealed class Plugin : IAsyncDalamudPlugin
             // selected whether or not its window is open.
             if (Multiplayer.SessionCode != null)
             {
-                Multiplayer.PublishSelectedScenario(MainWindow.SelectedScenario);
-                Multiplayer.PublishScenarioSettings(MainWindow.SelectedScenario);
+                Multiplayer.PublishSelectedScenario(MenuModel.Scenario);
+                Multiplayer.PublishScenarioSettings(MenuModel.Scenario);
             }
             Multiplayer.Tick(fw->FrameDeltaTime);
         }
         catch (Exception e) { DiagnosticLog.Warn($"[Plugin] Multiplayer.Tick threw: {e}"); }
+        // Last: the window shows this frame's outcome, and its clicks run outside the game's own
+        // handling of them.
+        try
+        {
+            compactMenu.Tick(Game.Status >= SessionStatus.Running, Game.Status, Config.AutoCollapseWhileRunning);
+            Menu.Tick(Stopwatch.GetElapsedTime(0).TotalSeconds);
+        }
+        catch (Exception e)
+        {
+            DiagnosticLog.Warn($"[NativeMenu] The menu's tick threw: {e}");
+            Menu.Break($"its tick threw {e.GetType().Name}");
+        }
     }
 
     private void OnTerritoryChanged(uint territory)
@@ -291,11 +427,11 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         if (!isInn)
         {
-            MainWindow.IsOpen = false;
+            Menu.Close();
             return;
         }
         if (Config.OpenSimMenuOnInn)
-            MainWindow.IsOpen = true;
+            Menu.Open();
     }
 
     private void OnLogout(int type, int code) => ZoneControl.NoteLogout(type, code);
@@ -321,10 +457,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 MainWindow.OpenMultiplayer();
                 break;
             case "start":
-                Runs.Start(MainWindow.Selection, solo: false);
+                Runs.Start(MenuModel.Selection, solo: false);
                 break;
             case "start solo":
-                Runs.Start(MainWindow.Selection, solo: true);
+                Runs.Start(MenuModel.Selection, solo: true);
                 break;
             case "reset":
                 Runs.Reset();
@@ -333,13 +469,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 Runs.Leave();
                 break;
             default:
-                MainWindow.Toggle();
+                Menu.Toggle();
                 break;
         }
     }
 
     public void ToggleConfigUi() => ConfigWindow.Toggle();
-    public void ToggleMainUi() => MainWindow.Toggle();
+    public void ToggleMainUi() => Menu.Toggle();
 
     public void OpenSettings()
     {

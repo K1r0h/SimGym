@@ -26,6 +26,8 @@ public class Configuration : IPluginConfiguration
     public bool SuppressBgm { get; set; } = true;
     public bool EnableMechanicResultMarks { get; set; } = false;
     public bool AutoCollapseWhileRunning { get; set; } = false;
+    // The main menu as a game window (Windows/Native) instead of the ImGui one.
+    public bool GameStyleMenu { get; set; } = true;
     public bool AutoDisableAutoRestart { get; set; } = true;
     public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
     public PingSetting Ping { get; set; } = PingSetting.Off;

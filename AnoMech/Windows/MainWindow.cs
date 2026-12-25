@@ -17,12 +17,13 @@ using SessionStatus = AnoMech.Core.Game.SessionStatus;
 using PracticeLoop = AnoMech.Core.Game.PracticeLoop;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Windows.Menu;
 using static AnoMech.Core.Game.Game;
 using AnoMech.Core.Native.Implementations;
 
 namespace AnoMech.Windows;
 
-public unsafe class MainWindow : Window, IDisposable
+public unsafe class MainWindow : Window, IDisposable, IClassicMenu
 {
     private const float ScenarioButtonExtraPadding = 6f;
     private const float SetupDropdownWidth = 180f;
@@ -42,7 +43,7 @@ public unsafe class MainWindow : Window, IDisposable
 
     private readonly Plugin plugin;
     private readonly TitleBarButton autoCollapseButton;
-    private IZone? _openZone;
+    private readonly MenuModel model;
     internal ScenarioPanelWindow ScenarioPanel { get; }
     internal PartyPanelWindow PartyPanel { get; }
     private readonly MultiplayerUi multiplayerUi;
@@ -51,47 +52,10 @@ public unsafe class MainWindow : Window, IDisposable
     internal float ScenarioPanelHeight { get; private set; }
     internal bool IsActuallyCollapsed { get; private set; }
     private float _windowChromeHeight;
-    internal IScenario? SelectedScenario => _selectedScenario;
-    private IScenario? _selectedScenario;
 
-    internal ScenarioSelection? Selection => _selectedScenario is { } scenario
-        ? new ScenarioSelection(scenario, HasStartableStrat() ? _selectedStrat : null, _selectedWaymark, SelectedSeed, _roleOverride)
-        : null;
-
-    private PartyRole? _roleOverride;
-    private bool _soloMode;
-
-    // Index into the selected scenario's AiStrats; reset to the first strat whenever the
-    // selected scenario changes. -1 when a grouped scenario's selected region has no strats
-    // (Start is then gated off).
-    private int _selectedStrat;
-
-    // Index into the selected zone's WaymarkPresets. Remembered per zone so switching between
-    // scenarios in the same encounter keeps the chosen layout.
-    private int _selectedWaymark;
-    private readonly Dictionary<IZone, int> _waymarkMemory = new();
-
-    // Seed for the next Start: empty rolls a fresh one each time, a number replays it every time.
 #if DEBUG
-    private int? SelectedSeed => int.TryParse(_seedText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seed) ? seed : null;
     private string _seedText = "";
-#else
-    private int? SelectedSeed => null;
 #endif
-
-    // The region/group label currently selected in the strat picker, for scenarios that
-    // declare StratGroups. Null until a grouped scenario is drawn (then it snaps to the
-    // first group); stays null for ungrouped scenarios. Filters AiStrats under the buttons.
-    private string? _selectedStratGroup;
-
-    // The last region picked per grouped scenario, restored on a switch back to it.
-    private readonly Dictionary<IScenario, string> _stratGroupMemory = new();
-
-    // Index 0 = Auto (null override); indices 1..8 map to (PartyRole)(idx - 1).
-    // Labels are the canonical raid role abbreviations: MT/OT tanks, H1/H2 healers
-    // (H1 = regen), M1/M2 melee DPS, R1/R2 ranged DPS (R1 = phys).
-    private static readonly string[] RoleLabels =
-        ["Auto", "MT", "OT", "H1", "H2", "M1", "M2", "R1", "R2"];
 
 #if DEBUG
     private readonly DebugMenu debugMenu;
@@ -111,7 +75,7 @@ public unsafe class MainWindow : Window, IDisposable
     // The title bar still shows while the window is collapsed for the run.
     private static string Title(bool failed) => $"{TitleText}{(failed ? " — Failed" : "")}###MainWindow";
 
-    public MainWindow(Plugin plugin)
+    public MainWindow(Plugin plugin, MenuModel model)
         : base(Title(failed: false))
     {
         var uiScale = ImGuiHelpers.GlobalScale;
@@ -123,11 +87,11 @@ public unsafe class MainWindow : Window, IDisposable
         Flags |= ImGuiWindowFlags.AlwaysAutoResize;
 
         this.plugin = plugin;
+        this.model = model;
         ScenarioPanel = new ScenarioPanelWindow(this);
         PartyPanel = new PartyPanelWindow(this, Plugin.Multiplayer);
         multiplayerUi = new MultiplayerUi(plugin);
         IsOpen = false;
-        RestoreSelectedScenario();
 
         autoCollapseButton = new TitleBarButton
         {
@@ -178,8 +142,22 @@ public unsafe class MainWindow : Window, IDisposable
 
     // The whole window becomes the multiplayer setup screen until a session starts.
     private bool _showMultiplayerSetup;
-    internal bool ShowingMultiplayerSetup => _showMultiplayerSetup && !InSession;
+    public bool ShowingMultiplayerSetup => _showMultiplayerSetup && !InSession;
     private bool _wasInSession;
+
+    public void CloseMultiplayerSetup() => _showMultiplayerSetup = false;
+
+    // For the window that shows them on their own.
+    internal void DrawScenarioSettings()
+    {
+        if (model.Scenario is not { } scenario) ImGui.TextDisabled("Select a scenario");
+        else if (InSession) multiplayerUi.DrawScenarioSettings(scenario);
+        else
+        {
+            scenario.DrawSettings();
+            scenario.DrawMultiplayerSettings();
+        }
+    }
 
     internal void OpenMultiplayer()
     {
@@ -201,7 +179,7 @@ public unsafe class MainWindow : Window, IDisposable
     private void FollowHostScenario()
     {
         if (!IsGuest || Plugin.Multiplayer.TryResolveScenario() is not { } hostScenario) return;
-        if (_selectedScenario != hostScenario) SelectScenario(hostScenario, persist: false);
+        if (model.Scenario != hostScenario) model.Select(hostScenario, persist: false);
     }
 
     // The window is collapsible while a scenario runs, and expands again when the run ends.
@@ -219,7 +197,7 @@ public unsafe class MainWindow : Window, IDisposable
 
         var scenarioActive = RunActive;
         var status = Plugin.Game.Status;
-        WindowName = Title(Plugin.Game.LastRun is { } lastRun && IsFailed(lastRun.Status));
+        WindowName = Title(Plugin.Game.LastRun is { } lastRun && RunSummary.IsFailed(lastRun.Status));
         if (scenarioActive && !_wasScenarioActive)
         {
             if (Plugin.Config.AutoCollapseWhileRunning)
@@ -238,7 +216,7 @@ public unsafe class MainWindow : Window, IDisposable
         var inInstance = Plugin.Game.World.Map.IsInInstance;
         if (inInstance)
         {
-            IsOpen = true;
+            if (!plugin.Menu.UsesNative) IsOpen = true;
             ShowCloseButton = false;
             RespectCloseHotkey = false;
             if (scenarioActive)
@@ -338,7 +316,7 @@ public unsafe class MainWindow : Window, IDisposable
     {
         // Switching scenarios inside a loaded zone skips the zone reload, so another zone's
         // scenario would run on the wrong territory.
-        var lockedZone = Plugin.Game.World.Map.IsInInstance ? _selectedScenario?.Phase.Zone : null;
+        var lockedZone = Plugin.Game.World.Map.IsInInstance ? model.Scenario?.Phase.Zone : null;
         ImGui.TextUnformatted(lockedZone?.Name ?? "Scenarios");
         ImGui.Separator();
 
@@ -350,9 +328,9 @@ public unsafe class MainWindow : Window, IDisposable
         }
         foreach (var zone in Plugin.Game.Catalog.Zones)
         {
-            var shouldOpen = _openZone == zone;
+            var shouldOpen = model.OpenZone == zone;
             ImGui.SetNextItemOpen(shouldOpen, ImGuiCond.Always);
-            var containsSelection = ZoneContains(zone, _selectedScenario);
+            var containsSelection = ZoneContains(zone, model.Scenario);
             var headerColor = BlendColor(
                 StyleColor(ImGuiCol.WindowBg),
                 StyleColor(ImGuiCol.Header),
@@ -365,7 +343,7 @@ public unsafe class MainWindow : Window, IDisposable
             ImGui.PopStyleColor(3);
             if (containsSelection) DrawSelectionAccent();
             var sectionRight = ImGui.GetItemRectMax().X;
-            if (open != shouldOpen) _openZone = open ? zone : null;
+            if (open != shouldOpen) model.OpenZone = open ? zone : null;
             if (!open) continue;
             ImGui.Indent();
             DrawZoneScenarios(zone, sectionRight);
@@ -399,14 +377,14 @@ public unsafe class MainWindow : Window, IDisposable
     {
         if (phase.Mechanics.Count == 0) return;
         ImGui.Indent();
-        var wasOpen = Plugin.Config.OpenMechanicFolders.Contains(phase.Key);
+        var wasOpen = model.IsFolderOpen(phase.Key);
         ImGui.SetNextItemOpen(wasOpen, ImGuiCond.Always);
         var open = ImGui.TreeNodeEx($"Mechanics ({phase.Mechanics.Count})###mechanics-{phase.Key}",
             ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.NoTreePushOnOpen);
-        if (open != wasOpen && Plugin.Config.SetMechanicFolderOpen(phase.Key, open)) Plugin.Config.Save();
+        if (open != wasOpen) model.SetFolderOpen(phase.Key, open);
         ImGui.Indent();
         foreach (var entry in phase.Mechanics)
-            if (open || entry.Scenario == _selectedScenario) DrawScenarioEntry(entry, sectionRight);
+            if (open || entry.Scenario == model.Scenario) DrawScenarioEntry(entry, sectionRight);
         ImGui.Unindent();
         ImGui.Unindent();
     }
@@ -418,7 +396,7 @@ public unsafe class MainWindow : Window, IDisposable
         var scenario = entry.Scenario;
         var chain = scenario as ScenarioChain;
         var guest = IsGuest;
-        var selected = _selectedScenario == scenario;
+        var selected = model.Scenario == scenario;
         var mpUnsupported = InSession && !scenario.SupportsMultiplayer;
         if (selected) PushSelectedScenarioStyle();
         else PushScenarioHoverStyle();
@@ -450,7 +428,7 @@ public unsafe class MainWindow : Window, IDisposable
             ImGui.EndDisabled();
         }
         ImGui.PopID();
-        if (clicked) SelectScenario(scenario);
+        if (clicked) model.Select(scenario);
     }
 
     // True when one was picked, which selects the chain too: Start would otherwise run something else.
@@ -465,60 +443,12 @@ public unsafe class MainWindow : Window, IDisposable
         return picked;
     }
 
-    private void RestoreSelectedScenario()
-    {
-        if (string.IsNullOrEmpty(Plugin.Config.LastSelectedScenario)) return;
-        foreach (var scenario in Plugin.Game.Catalog.Scenarios)
-        {
-            if (!string.Equals(
-                    scenario.FullName(),
-                    Plugin.Config.LastSelectedScenario,
-                    StringComparison.Ordinal))
-                continue;
-            SelectScenario(scenario, persist: false);
-            return;
-        }
-    }
-
-    // Select a scenario and reset its per-scenario UI state (strat, waymark, remembered region).
-    private void SelectScenario(IScenario scenario, bool persist = true)
-    {
-        if (_selectedScenario is { } previousScenario)
-            _waymarkMemory[previousScenario.Phase.Zone] = _selectedWaymark;
-
-        _selectedScenario = scenario;
-        _openZone = scenario.Phase.Zone;
-        _soloMode = false;
-        _selectedStrat = 0;
-        _selectedWaymark = _waymarkMemory.GetValueOrDefault(scenario.Phase.Zone);
-        if (_selectedWaymark < 0 || _selectedWaymark >= scenario.Phase.Zone.WaymarkPresets.Count)
-            _selectedWaymark = 0;
-        // Restore the last region picked for this scenario; ReconcileStrat snaps null to its first region.
-        _selectedStratGroup = _stratGroupMemory.GetValueOrDefault(scenario);
-        ReconcileStrat();
-
-        if (persist)
-        {
-            Plugin.Config.LastSelectedScenario = scenario.FullName();
-            Plugin.Config.Save();
-        }
-    }
-
     private const string MpDisabledReason = "Disabled in a multiplayer session.";
-
-    // Distinct, ordered region labels from the strats' IScenarioAi.Group; empty = ungrouped.
-    private static IReadOnlyList<string> StratGroups(IScenario scenario)
-    {
-        var groups = new List<string>();
-        foreach (var ai in scenario.AiStrats)
-            if (ai.Group is { } g && !groups.Contains(g)) groups.Add(g);
-        return groups;
-    }
 
     private void DrawMainContent()
     {
         var inSession = InSession;
-        if (_selectedScenario == null)
+        if (model.Scenario == null)
         {
             DrawScenarioPanelToggle();
             ImGui.SameLine();
@@ -530,7 +460,7 @@ public unsafe class MainWindow : Window, IDisposable
 
         var game = Plugin.Game;
         var mpGuest = IsGuest;
-        ReconcileSetup(inSession, mpGuest);
+        model.Reconcile(inSession, mpGuest);
 #if DEBUG
         if (inSession) game.EventTimeScale = 1f;
 #endif
@@ -543,21 +473,7 @@ public unsafe class MainWindow : Window, IDisposable
         DrawRunOptions(game, Plugin.Practice, inSession);
 
         ImGui.Spacing();
-        DrawSections(_selectedScenario, inSession, mpGuest);
-    }
-
-    // Every frame, Setup expanded or not: both Start buttons read these.
-    // In a session the role comes from the Party panel seat, and only the host's region/strat
-    // is broadcast and run; each is reset, not just disabled, so a stale pick can't apply.
-    private void ReconcileSetup(bool mpConnected, bool mpGuest)
-    {
-        if (mpConnected) _roleOverride = null;
-        if (mpGuest)
-        {
-            _selectedStrat = 0;
-            _selectedStratGroup = null;
-        }
-        ReconcileStrat();
+        DrawSections(model.Scenario, inSession, mpGuest);
     }
 
 #if DEBUG
@@ -570,6 +486,9 @@ public unsafe class MainWindow : Window, IDisposable
             ImGui.SameLine();
             if (ImGui.SmallButton("Clear##run-seed")) _seedText = "";
         }
+
+        model.Seed = null;
+        if (int.TryParse(_seedText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seed)) model.Seed = seed;
 
         // The world keeps its last run's Rng until the next start reseeds it.
         var lastText = Plugin.Game.World.Rng.Seed.ToString(CultureInfo.InvariantCulture);
@@ -608,44 +527,10 @@ public unsafe class MainWindow : Window, IDisposable
     }
 #endif
 
-    // _selectedStrat stays an absolute index into AiStrats (what RunScenario consumes): for a
-    // grouped scenario, a strat of the selected region (its first when the pick isn't in it, -1
-    // when it has none); otherwise in range.
-    private void ReconcileStrat()
-    {
-        if (_selectedScenario is not { } scenario) return;
-        var strats = scenario.AiStrats;
-        var groups = StratGroups(scenario);
-        if (groups.Count == 0)
-        {
-            if (strats.Count > 1) _selectedStrat = Math.Clamp(_selectedStrat, 0, strats.Count - 1);
-            return;
-        }
-        if (!GroupsContain(groups, _selectedStratGroup)) _selectedStratGroup = groups[0];
-        var inRegion = RegionStrats(strats);
-        if (inRegion.Count == 0) _selectedStrat = -1;
-        else if (!inRegion.Contains(_selectedStrat)) _selectedStrat = inRegion[0];
-    }
-
-    private List<int> RegionStrats(IReadOnlyList<IScenarioAi> strats)
-    {
-        var inRegion = new List<int>();
-        for (var i = 0; i < strats.Count; i++)
-            if (strats[i].Group == _selectedStratGroup) inRegion.Add(i);
-        return inRegion;
-    }
-
-    // Mirrors the visibility rules of DrawStratSelector and DrawWaymarkSelector.
-    private static bool HasStratChoice(IScenario scenario) =>
-        StratGroups(scenario).Count > 0 || scenario.AiStrats.Count > 1;
-
-    private static bool HasWaymarkChoice(IScenario scenario) =>
-        scenario.Phase.Zone.WaymarkPresets.Count > 1;
-
     private void DrawSections(IScenario scenario, bool inSession, bool mpGuest)
     {
         // In a session the seat comes from the Party panel, so Setup can be left with nothing.
-        var hasSetup = !inSession || HasStratChoice(scenario) || HasWaymarkChoice(scenario);
+        var hasSetup = !inSession || model.HasStratChoice || model.HasWaymarkChoice;
         if (hasSetup)
         {
             if (ImGui.TreeNodeEx("Setup###scenario-setup-v3",
@@ -666,13 +551,7 @@ public unsafe class MainWindow : Window, IDisposable
         if (ImGui.TreeNodeEx("Scenario settings###scenario-config-v3",
                 ImGuiTreeNodeFlags.FramePadding))
         {
-            if (inSession)
-                multiplayerUi.DrawScenarioSettings(scenario);
-            else
-            {
-                scenario.DrawSettings();
-                scenario.DrawMultiplayerSettings();
-            }
+            DrawScenarioSettings();
             ImGui.TreePop();
         }
 
@@ -700,7 +579,7 @@ public unsafe class MainWindow : Window, IDisposable
     {
         var uiScale = ImGuiHelpers.GlobalScale;
         var contentStart = ImGui.GetCursorScreenPos();
-        var scenario = _selectedScenario!;
+        var scenario = model.Scenario!;
 
         DrawScenarioPanelToggle();
         ImGui.SameLine();
@@ -735,30 +614,17 @@ public unsafe class MainWindow : Window, IDisposable
         ImGui.EndTooltip();
     }
 
-    // The live run's state, else how the selected scenario's last run ended.
     private (string Label, Vector4 Color) RunStatus(AnoMech.Core.Game.Game game)
     {
-        var idle = ("Idle", StyleColor(ImGuiCol.TextDisabled));
-        if (game.LastRun is not { } run) return RunActive ? ("Running", RunningColor) : idle;
-        if (run.Ended && run.Scenario != _selectedScenario) return idle;
-        var status = run.Status;
-        if (IsFailed(status)) return ("Failed", FailedColor);
-        return status switch
+        var (label, tone) = RunSummary.Of(game.LastRun?.Status, game.LastRun?.Ended ?? false, game.LastRun?.Scenario == model.Scenario, RunActive);
+        return (label, tone switch
         {
-            SessionStatus.Succeeded => ("Cleared", RunningColor),
-            SessionStatus.CompletedWithMistake => ("Cleared with mistakes", MistakeColor),
-            _ when run.Ended => ("Stopped", StyleColor(ImGuiCol.TextDisabled)),
-            SessionStatus.RunningWithMistake => ("Running with mistakes", MistakeColor),
-            _ => ("Running", RunningColor),
-        };
+            RunTone.Good => RunningColor,
+            RunTone.Mistake => MistakeColor,
+            RunTone.Failed => FailedColor,
+            _ => StyleColor(ImGuiCol.TextDisabled),
+        });
     }
-
-    private static bool IsFailed(SessionStatus status)
-        => status is SessionStatus.Failed or SessionStatus.Frozen or SessionStatus.CompletedFailed;
-
-    // A run still playing, as opposed to one frozen or finished and only left standing.
-    private static bool RunLive(AnoMech.Core.Game.Game game)
-        => game.Status is SessionStatus.Running or SessionStatus.RunningWithMistake or SessionStatus.Failed;
 
     private void DrawScenarioPanelToggle()
     {
@@ -817,9 +683,9 @@ public unsafe class MainWindow : Window, IDisposable
                 plugin.Runs.Reset();
         }
         else
-            multiplayerUi.DrawStartButton(actionSize, Selection);
+            multiplayerUi.DrawStartButton(actionSize, model.Selection);
 
-        if (!inSession && RunLive(game))
+        if (!inSession && RunSummary.IsLive(game.Status))
         {
             ImGui.SameLine();
             if (DrawSemanticButton("Stop###stop", actionSize, StopRunColor))
@@ -842,7 +708,7 @@ public unsafe class MainWindow : Window, IDisposable
     private void DrawSession()
     {
         multiplayerUi.DrawSessionStrip(PartyPanel);
-        multiplayerUi.DrawSessionMessages(Selection);
+        multiplayerUi.DrawSessionMessages(model.Selection);
     }
 
     // Sessions start from the inn, like any scenario.
@@ -855,15 +721,13 @@ public unsafe class MainWindow : Window, IDisposable
 #endif
     }
 
-    private bool SoloSelected => _selectedScenario is { SupportsSolo: true } && _soloMode;
-
     // A start replaces whatever run is standing, so it needs no Stop first.
     private void DrawStartButton(AnoMech.Core.Game.Game game, Vector2 size)
     {
-        var solo = SoloSelected;
-        var selection = Selection;
+        var solo = model.SoloSelected;
+        var selection = model.Selection;
         var refusal = plugin.Runs.StartRefusal(selection, solo);
-        var restart = game.ActiveScenario is { } active && active == _selectedScenario;
+        var restart = game.ActiveScenario is { } active && active == model.Scenario;
         var label = plugin.Runs.StartWaitingOn != null ? "Waiting to start..." : restart ? "Restart" : "Start";
         ImGui.BeginDisabled(refusal != null);
         if (DrawSemanticButton($"{label}###start", size, StartColor))
@@ -930,10 +794,11 @@ public unsafe class MainWindow : Window, IDisposable
 
     private void DrawSoloOption(AnoMech.Core.Game.Game game)
     {
-        if (!_selectedScenario!.SupportsSolo) return;
-        var running = RunLive(game);
+        if (!model.Scenario!.SupportsSolo) return;
+        var running = RunSummary.IsLive(game.Status);
         ImGui.BeginDisabled(running);
-        ImGui.Checkbox("Solo", ref _soloMode);
+        var solo = model.SoloMode;
+        if (ImGui.Checkbox("Solo", ref solo)) model.SoloMode = solo;
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip(running
@@ -970,36 +835,33 @@ public unsafe class MainWindow : Window, IDisposable
         ImGui.TextDisabled($"Streak: {practice.Streak}");
     }
 
-    // Drawn below the strat picker for scenarios that declare WaymarkPresets. _selectedWaymark
-    // is the index passed to RunScenario on Start; changing it while a scenario is loaded
-    // re-places the markers immediately (same live-feedback loop as the position readout).
+    // Changing it while a scenario is loaded re-places the markers immediately (same live-feedback
+    // loop as the position readout).
     private void DrawWaymarkSelector()
     {
-        if (_selectedScenario is null) return;
-        var presets = _selectedScenario.Phase.Zone.WaymarkPresets;
-        if (presets.Count <= 1) return;
-        if (_selectedWaymark < 0 || _selectedWaymark >= presets.Count) _selectedWaymark = 0;
-
+        if (!model.HasWaymarkChoice) return;
+        var presets = model.Scenario!.Phase.Zone.WaymarkPresets;
         var labels = new string[presets.Count];
         for (var i = 0; i < presets.Count; i++) labels[i] = presets[i].Name;
 
         SettingsGrid.Row("Waymarks:");
         ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
-        if (ImGui.Combo("##waymarks", ref _selectedWaymark, labels, labels.Length))
+        var waymark = model.Waymark;
+        if (ImGui.Combo("##waymarks", ref waymark, labels, labels.Length))
         {
-            _waymarkMemory[_selectedScenario.Phase.Zone] = _selectedWaymark;
+            model.SelectWaymark(waymark);
             if (Plugin.Game.World.Map.IsInInstance)
-                Plugin.Game.World.PlaceWaymarks(presets[_selectedWaymark].Markers);
+                Plugin.Game.World.PlaceWaymarks(presets[waymark].Markers);
         }
     }
 
     private void DrawRoleSelector()
     {
-        var idx = _roleOverride is { } role ? (int)role + 1 : 0;
+        var idx = model.RoleIndex;
         SettingsGrid.Row("Role:");
         ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
-        if (ImGui.Combo("##role", ref idx, RoleLabels, RoleLabels.Length))
-            _roleOverride = idx == 0 ? null : (PartyRole)(idx - 1);
+        if (ImGui.Combo("##role", ref idx, MenuModel.RoleLabels, MenuModel.RoleLabels.Length))
+            model.RoleIndex = idx;
     }
 
     // Only meaningful when a scenario offers more than one strat; hidden otherwise.
@@ -1007,79 +869,47 @@ public unsafe class MainWindow : Window, IDisposable
     // dropdown and the dropdown is filtered to the selected region.
     private void DrawStratSelector(bool mpGuest)
     {
-        if (_selectedScenario is null) return;
-        var strats = _selectedScenario.AiStrats;
-        var groups = StratGroups(_selectedScenario);
-        if (groups.Count == 0 && strats.Count <= 1) return;
+        if (!model.HasStratChoice) return;
         ImGui.BeginDisabled(mpGuest);
-        if (groups.Count > 0)
-            DrawGroupedStratSelector(strats, groups);
-        else
-        {
-            var labels = new string[strats.Count];
-            for (var i = 0; i < strats.Count; i++) labels[i] = strats[i].Name;
-            SettingsGrid.Row("Strategy:");
-            ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
-            ImGui.Combo("##strat", ref _selectedStrat, labels, labels.Length);
-        }
+        if (model.StratGroups.Count > 0) DrawRegionButtons();
+        DrawStratDropdown();
         ImGui.EndDisabled();
         if (mpGuest && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip("Only the host's selection is used in multiplayer.");
     }
 
-    // Region buttons + a region-filtered strat dropdown, over the pick ReconcileStrat keeps valid.
-    private void DrawGroupedStratSelector(IReadOnlyList<IScenarioAi> strats, IReadOnlyList<string> groups)
+    private void DrawRegionButtons()
     {
+        var groups = model.StratGroups;
         SettingsGrid.Row("Region:");
         for (var i = 0; i < groups.Count; i++)
         {
             if (i > 0) ImGui.SameLine();
             var group = groups[i];
-            var selected = _selectedStratGroup == group;
+            var selected = model.StratGroup == group;
             if (selected) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
             ImGui.PushID($"region{i}");
-            if (ImGui.Button(group))
-            {
-                _selectedStratGroup = group;
-                _stratGroupMemory[_selectedScenario!] = group; // remember across scenario switches
-                ReconcileStrat();
-            }
+            if (ImGui.Button(group)) model.SelectStratGroup(group);
             ImGui.PopID();
             if (selected) ImGui.PopStyleColor();
         }
+    }
 
-        var filtered = RegionStrats(strats);
+    private void DrawStratDropdown()
+    {
         SettingsGrid.Row("Strategy:");
-        if (filtered.Count == 0)
+        var strats = model.StratsInGroup;
+        if (strats.Count == 0)
         {
             ImGui.TextDisabled("(no strats for this region yet)");
             return;
         }
 
-        var localIdx = filtered.IndexOf(_selectedStrat);
-        var labels = new string[filtered.Count];
-        for (var i = 0; i < filtered.Count; i++) labels[i] = strats[filtered[i]].Name;
+        var labels = new string[strats.Count];
+        for (var i = 0; i < strats.Count; i++) labels[i] = model.Scenario!.AiStrats[strats[i]].Name;
+        var picked = Math.Max(0, strats.ToList().IndexOf(model.Strat));
         ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
-        if (ImGui.Combo("##strat", ref localIdx, labels, labels.Length))
-            _selectedStrat = filtered[localIdx];
-    }
-
-    // Grouped scenarios need a real strat in the active region.
-    private bool HasStartableStrat()
-    {
-        if (_selectedScenario is not { } scenario) return false;
-        if (StratGroups(scenario).Count == 0) return true;
-        var strats = scenario.AiStrats;
-        return _selectedStrat >= 0 && _selectedStrat < strats.Count
-            && strats[_selectedStrat].Group == _selectedStratGroup;
-    }
-
-    private static bool GroupsContain(IReadOnlyList<string> groups, string? group)
-    {
-        if (group is null) return false;
-        for (var i = 0; i < groups.Count; i++)
-            if (groups[i] == group) return true;
-        return false;
+        if (ImGui.Combo("##strat", ref picked, labels, labels.Length)) model.SelectStrat(strats[picked]);
     }
 
     private void DrawLocationHint()

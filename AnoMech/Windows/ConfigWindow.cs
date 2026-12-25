@@ -43,6 +43,23 @@ public class ConfigWindow : Window, IDisposable
             configuration.Save();
         }
 
+        var gameStyle = configuration.GameStyleMenu;
+        if (ImGui.Checkbox("Game-style menu", ref gameStyle))
+        {
+            configuration.GameStyleMenu = gameStyle;
+            configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("On: the main menu looks like the game's own windows.\nOff: the old menu. It also takes over by itself if the game-style one has a problem;\nturn this off and on again to give that another try.");
+
+        // The old menu has this in its title bar.
+        var autoCollapse = configuration.AutoCollapseWhileRunning;
+        if (ImGui.Checkbox("Shrink the menu while running", ref autoCollapse))
+        {
+            configuration.AutoCollapseWhileRunning = autoCollapse;
+            configuration.Save();
+        }
+
         var suppressBgm = configuration.SuppressBgm;
         if (ImGui.Checkbox("Suppress scenario BGM", ref suppressBgm))
         {
