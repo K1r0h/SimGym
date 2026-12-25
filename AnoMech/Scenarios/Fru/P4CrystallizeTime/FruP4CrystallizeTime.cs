@@ -36,7 +36,7 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
     private static readonly uint[] FragmentSurvives =
     [
         ActionId.CrystallizeTimeOracle, ActionId.Maelstrom, ActionId.TidalLightFirst, ActionId.TidalLightRest, ActionId.Quietus,
-        ActionId.HallowedWingsKnockback, ActionId.EdgeOfOblivion,
+        ActionId.HallowedWingsKnockback, ActionId.EdgeOfOblivion, ActionId.Knockdown,
     ];
 
     private readonly SimWorld world = stage.World;

@@ -388,6 +388,17 @@ public static class FruConstants
         public const uint DarkestDanceKnockback = 40183;
 
         // -- P4 --
+        public const uint Materialization = 40246;
+        public const uint UsurperAutoAttackP4 = 40177;
+        public const uint GreatWyrmAutoAttack = 40178;
+        public const uint MornAfahUsurper = 40249;
+        public const uint MornAfah = 40250;
+        public const uint MornAfahOracle = 40304;
+        public const uint AbsoluteZeroP4 = 40245;
+        public const uint MemorysEndP4 = 40305;
+        // Unnamed: the beaten Usurper, then the wave that floors the party for P5's cutscene.
+        public const uint KnockdownPose = 40231;
+        public const uint Knockdown = 40232;
         public const uint AkhRhaiCast = 40237;
         public const uint AkhRhai = 40238;
         public const uint DarklitDragonsong = 40239;
@@ -491,6 +502,7 @@ public static class FruConstants
         public const ushort UsurperReturnWaiting = 4171;
         public const ushort UsurperReturn = 4172;
         public const ushort Stun = 4163;
+        public const ushort DownForTheCount = 2408;
         // Hidden, with Status VFX row 251; UNVERIFIED that it is the clock over each player.
         public const ushort RelativityClock = 2459;
         public const ushort FireResistanceDownII = 4383;
@@ -606,6 +618,10 @@ public static class FruConstants
         // The Usurper as the Ice Veil gives in; what it shows is UNVERIFIED.
         public const ushort UsurperReleased = 3239;
         // Played by the Visions as Darklit Dragonsong goes off; what they show is UNVERIFIED.
+        // The Usurper as she runs out of HP in P4; what it shows is UNVERIFIED.
+        public const ushort UsurperBeaten = 4581;
+        // Shows the Visions as P4 begins.
+        public const ushort VisionShow = 7750;
         public const ushort GaiaDarklit = 3207;
         public const ushort RyneDarklit = 11415;
     }

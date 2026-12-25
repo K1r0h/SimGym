@@ -782,6 +782,35 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.63f },
     };
 
+    public static readonly EnemyAction UsurperAutoAttackP4 = new(ActionId.UsurperAutoAttackP4)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.81f },
+    };
+
+    public static readonly EnemyAction GreatWyrmAutoAttack = new(ActionId.GreatWyrmAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    // Five have lived through it, and six have lost three; UNVERIFIED how few can.
+    public static readonly EnemyAction MornAfah = new(ActionId.MornAfah)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(split: Stack(5))],
+        Timing = new() { ImpactDelay = 0.63f },
+    };
+
+    public static readonly EnemyAction Knockdown = new(ActionId.Knockdown)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [ApplyStatus(StatusId.DownForTheCount, 67.4f)],
+        Timing = new() { ImpactDelay = 0.53f },
+    };
+
     public static readonly EnemyAction CrystallizeTimeUsurper = new(ActionId.CrystallizeTimeUsurper)
     {
         Cast = new() { AnimationLock = 3.1f },

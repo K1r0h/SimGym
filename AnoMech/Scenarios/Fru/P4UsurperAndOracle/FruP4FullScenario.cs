@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Fru.P4CrystallizeTime;
+using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
+
+namespace AnoMech.Scenarios.Fru.P4UsurperAndOracle;
+
+// All of P4 on its real timeline, until both bosses are gone. The clock's zero is 10s before Materialization.
+public sealed class FruP4FullScenario : IScenario
+{
+    public string Name => "Full phase";
+    public IPhase Phase => FruZone.P4;
+    public ScenarioScope Scope => ScenarioScope.FullPhase;
+
+    public IReadOnlyList<IScenarioAi> AiStrats => strats;
+    private readonly IReadOnlyList<IScenarioAi> strats = [FruP4Ai.Na(), FruP4Ai.NaPlayerTakesSomberDance(), FruP4Ai.Jp()];
+
+    public void DrawSettings() => settingsWindow.Draw();
+    public object SettingsOverrides => settingsWindow.Overrides;
+    private readonly FruP4SettingsWindow settingsWindow = new();
+
+    private FruP4Interludes? interludes;
+    private FruP4DarklitDragonsong? darklit;
+    private FruP4CrystallizeTime? crystallize;
+
+    public void Run(SimWorld world, int? selectedAi)
+    {
+        var state = new FruP4State(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
+        var ai = selectedAi is { } idx && idx < AiStrats.Count ? (FruP4Ai)AiStrats[idx] : null;
+        ai?.Run(state, world);
+
+        darklit = null;
+        crystallize = null;
+        var stage = new FruP4Stage(world);
+        interludes = new FruP4Interludes(stage, state);
+        interludes.Schedule();
+        world.Events.Add(Judging.None, FruP4DarklitDragonsong.PhaseStart, () =>
+        {
+            darklit = new FruP4DarklitDragonsong(stage, state.Darklit);
+            darklit.Schedule();
+        });
+        world.Events.Add(Judging.None, FruP4CrystallizeTime.PhaseStart, () =>
+        {
+            darklit = null;
+            crystallize = new FruP4CrystallizeTime(stage, state.Crystallize, ai?.Crystallize);
+            crystallize.Schedule();
+        });
+    }
+
+    public void OnActionResolved(ActionResolved resolved)
+    {
+        darklit?.OnActionResolved(resolved);
+        crystallize?.OnActionResolved(resolved);
+    }
+
+    public void OnTetherEnded(TetherEnded ended) => darklit?.OnTetherEnded(ended);
+    public void OnStatusAdded(StatusAdded added) => darklit?.OnStatusAdded(added);
+    public void OnStatusLost(StatusLost lost) => crystallize?.OnStatusLost(lost);
+
+    public void Tick(float delta, float elapsed)
+    {
+        interludes?.Tick(elapsed);
+        darklit?.Tick();
+        crystallize?.Tick(delta, elapsed - FruP4CrystallizeTime.PhaseStart);
+    }
+}

@@ -18,6 +18,9 @@ public sealed class FruP4CrystallizeTimeSettingsWindow
 
     public FruP4CrystallizeTimeStateOverrides Overrides { get; } = new();
 
+    // The full phase has one choice for both of P4's Akh Morns.
+    public bool ShowsAkhMorn { get; init; } = true;
+
     public void Draw()
     {
         if (ImGui.Button("Auto")) Reset();
@@ -45,7 +48,7 @@ public sealed class FruP4CrystallizeTimeSettingsWindow
                 ImGui.SameLine();
                 if (ImGui.RadioButton($"{choice}##ctcorner", corner == choice)) Overrides.Corner = choice;
             }
-            Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
+            if (ShowsAkhMorn) Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
             SettingsGrid.End();
         }
     }

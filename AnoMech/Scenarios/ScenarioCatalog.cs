@@ -16,6 +16,7 @@ using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P3UltimateRelativity;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
+using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
 using AnoMech.Scenarios.Fru.P5ParadiseRegained;
 using AnoMech.Scenarios.Top.P2PartySynergy;
@@ -113,6 +114,7 @@ public sealed class ScenarioCatalog
         new FruP3FullScenario(),
         new FruP4DarklitDragonsongScenario(),
         new FruP4CrystallizeTimeScenario(),
+        new FruP4FullScenario(),
         new FruP5FulgentBladeScenario(),
         new FruP5ParadiseRegainedScenario(),
         new TopP2PartySynergyScenario(),

@@ -6,6 +6,9 @@ public sealed class FruP4DarklitDragonsongSettingsWindow
 {
     public FruP4DarklitDragonsongStateOverrides Overrides { get; } = new();
 
+    // The full phase has one choice for both of P4's Akh Morns.
+    public bool ShowsAkhMorn { get; init; } = true;
+
     public void Draw()
     {
         if (ImGui.Button("Auto")) Overrides.EastWing = Overrides.SixTwoAkhMorn = null;
@@ -19,7 +22,7 @@ public sealed class FruP4DarklitDragonsongSettingsWindow
             if (ImGui.RadioButton("East##dlwing", v == true)) Overrides.EastWing = true;
             ImGui.SameLine();
             if (ImGui.RadioButton("West##dlwing", v == false)) Overrides.EastWing = false;
-            Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
+            if (ShowsAkhMorn) Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
             SettingsGrid.End();
         }
     }
