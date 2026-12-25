@@ -61,19 +61,8 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
     private readonly DebugMenu debugMenu;
 #endif
 
-    // <Version> from AnoMech.csproj flows into the assembly version; surface it in the
-    // title bar. Use a ### id so the window identity stays "MainWindow" across versions.
-    private static readonly string TitleText = TitleWithVersion();
-
-    private static string TitleWithVersion()
-    {
-        var v = Assembly.GetExecutingAssembly().GetName().Version;
-        var version = v is null ? "" : $" v{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
-        return $"AnoMech{version}";
-    }
-
     // The title bar still shows while the window is collapsed for the run.
-    private static string Title(bool failed) => $"{TitleText}{(failed ? " — Failed" : "")}###MainWindow";
+    private static string Title(bool failed) => $"SimGym{(failed ? " — Failed" : "")}###MainWindow";
 
     public MainWindow(Plugin plugin, MenuModel model)
         : base(Title(failed: false))
@@ -293,7 +282,7 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
     {
         var style = ImGui.GetStyle();
         var widest = 0f;
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        foreach (var zone in Plugin.Game.Catalog.ListedZones)
         {
             widest = Math.Max(widest, ImGui.CalcTextSize(zone.Name).X + style.IndentSpacing);
             var menu = Plugin.Game.Catalog.MenuOf(zone);
@@ -326,7 +315,7 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
             DrawZoneScenarios(lockedZone, right);
             return;
         }
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        foreach (var zone in Plugin.Game.Catalog.ListedZones)
         {
             var shouldOpen = model.OpenZone == zone;
             ImGui.SetNextItemOpen(shouldOpen, ImGuiCond.Always);

@@ -23,12 +23,12 @@ internal sealed class NativeMenu : INativeMenu
     private long openedAt;
     private long refreshedAt;
 
-    public NativeMenu(MenuModel model, MenuActions actions, Func<MenuFacts> facts, Action shrink, string version)
+    public NativeMenu(MenuModel model, MenuActions actions, Func<MenuFacts> facts, Action shrink)
     {
         this.model = model;
         this.facts = facts;
         this.shrink = shrink;
-        addon = new NativeMenuAddon(model, actions, click => clicks.Add(click)) { InternalName = "AnoMechMenu", Title = "AnoMech", Subtitle = version };
+        addon = new NativeMenuAddon(model, actions, click => clicks.Add(click)) { InternalName = "AnoMechMenu", Title = "SimGym", Subtitle = "" };
     }
 
     public bool Exists => addon.Exists;

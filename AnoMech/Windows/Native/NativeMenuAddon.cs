@@ -165,20 +165,20 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
     private void BuildHeader()
     {
         Add(full, new InsetNode { Position = new Vector2(12, 38), Size = new Vector2(458, 52) });
-        jobIcon = Add(full, new IconImageNode { Position = new Vector2(20, 52), Size = new Vector2(32, 32), IconId = UltimateIcon });
-        level = Add(full, Text(24, 40, 200, 16, 12, MenuColors.Text));
+        jobIcon = Add(full, new IconImageNode { Position = new Vector2(22, 56), Size = new Vector2(28, 28), IconId = UltimateIcon });
+        level = Add(full, Text(24, 39, 200, 16, 12, MenuColors.Text));
         level.FontType = FontType.MiedingerMed;
-        jobName = Add(full, Text(56, 53, 230, 34, 23, MenuColors.JobName));
+        jobName = Add(full, Text(56, 55, 230, 34, 23, MenuColors.JobName));
         jobName.FontType = FontType.Jupiter;
-        var role = Add(full, Text(324, 56, 34, 26, 23, MenuColors.Heading));
+        var role = Add(full, Text(324, 58, 34, 26, 23, MenuColors.Heading));
         role.FontType = FontType.TrumpGothic;
         role.String = "Role:";
         roleIcon = Add(full, new SimpleImageNode
         {
-            Position = new Vector2(362, 55), Size = new Vector2(28, 28), TexturePath = "ui/uld/ContentsFinder.tex", TextureSize = new Vector2(28, 28),
+            Position = new Vector2(362, 57), Size = new Vector2(28, 28), TexturePath = "ui/uld/ContentsFinder.tex", TextureSize = new Vector2(28, 28),
             WrapMode = WrapMode.Stretch,
         });
-        roleName = Add(full, Text(396, 56, 70, 26, 23, MenuColors.Heading));
+        roleName = Add(full, Text(396, 58, 70, 26, 23, MenuColors.Heading));
         roleName.FontType = FontType.TrumpGothic;
 
         fightSwitch = Add(full, new SwitchHalfNode("Fight", left: true) { Position = new Vector2(18, 97), Size = new Vector2(224, 24) });
@@ -204,7 +204,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
             fight.OnClick = () => queue(() => model.SelectFight(zone));
             fights.Add(fight);
         }
-        fightName = Add(fightTab, Text(270, 127, 196, 36, 14, MenuColors.White, AlignmentType.Right));
+        fightName = Add(fightTab, Text(24 + model.Zones.Count * 35, 127, 196, 36, 14, MenuColors.White));
         Add(fightTab, new HorizontalLineNode { Position = new Vector2(Left, 164), Size = new Vector2(ContentWidth, 4) });
         list = Add(fightTab, new ListNode<MenuRow, MenuRowNode>
         {
@@ -388,6 +388,8 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
             fights[i].IsEnabled = !view.FightLocked || i == view.Fight;
         }
         fightName.String = view.FightName;
+        // Setting a text can show its node again.
+        fightName.IsVisible = !compact && !showOptions;
     }
 
     private void ShowRows(MenuView view)
@@ -439,6 +441,12 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         ShowCheck(godMode, view.GodMode);
         ShowCheck(autoRestart, view.AutoRestart);
         streak.String = view.Streak;
+        streak.IsVisible = !compact && showOptions;
+        // No gap where Solo would be.
+        var top = view.Solo.Visible ? 176 : 152;
+        godMode.Position = new Vector2(26, top);
+        autoRestart.Position = new Vector2(26, top + 24);
+        streak.Position = new Vector2(260, top + 24);
         multiplayer.IsEnabled = view.CanMultiplayer;
     }
 

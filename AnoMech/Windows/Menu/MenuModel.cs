@@ -32,7 +32,7 @@ public sealed class MenuModel
         this.save = save;
     }
 
-    public IReadOnlyList<IZone> Zones => catalog.Zones;
+    public IReadOnlyList<IZone> Zones => catalog.ListedZones;
     public ScenarioMenu MenuOf(IZone zone) => catalog.MenuOf(zone);
 
     public IScenario? Scenario { get; private set; }
@@ -69,7 +69,9 @@ public sealed class MenuModel
     {
         if (string.IsNullOrEmpty(config.LastSelectedScenario)) return;
         if (catalog.Scenarios.FirstOrDefault(s => string.Equals(s.FullName(), config.LastSelectedScenario, StringComparison.Ordinal)) is { } scenario)
-            Select(scenario, persist: false);
+        {
+            if (Zones.Contains(scenario.Phase.Zone)) Select(scenario, persist: false);
+        }
     }
 
     // Resets the per-scenario choices (strat, waymark, remembered region) too.
