@@ -151,7 +151,8 @@ public sealed record MenuView
             var groups = model.StratGroups;
             if (groups.Count > 0) options.Add(Group(MenuOption.Region, "Region", groups, groups.ToList().IndexOf(model.StratGroup!)));
             var strats = model.StratsInGroup;
-            if (strats.Count > 0)
+            // A single one is no choice; the region already says it.
+            if (strats.Count > 1)
                 options.Add(Group(MenuOption.Strategy, "Strategy", strats.Select(i => scenario.AiStrats[i].Name).ToList(), strats.ToList().IndexOf(model.Strat)));
         }
         options.Add(Group(MenuOption.Role, "Role", MenuModel.RoleLabels, model.RoleIndex));

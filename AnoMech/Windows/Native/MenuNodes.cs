@@ -157,7 +157,6 @@ internal sealed unsafe class RadioNode : ButtonBase
         };
         mark.AttachNode(this);
         label = new TextNode { FontSize = 14, Position = LabelAt, TextColor = MenuColors.Text, TextOutlineColor = MenuColors.Edge };
-        label.AddTextFlags(TextFlags.Ellipsis);
         label.AttachNode(this);
         LoadThreePartTimelines(this, mark, label, LabelAt);
         Data->Nodes[0] = label.NodeId;

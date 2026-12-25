@@ -92,7 +92,7 @@ public class MenuViewTests
             Assert.That(view.Rows[0].Info, Is.EqualTo("from Phase 3"));
         });
         model.Select(DiamondDust);
-        Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Region, MenuOption.Strategy, MenuOption.Role }));
+        Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Region, MenuOption.Role }));
     }
 
     [Test]
