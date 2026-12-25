@@ -40,6 +40,8 @@ internal sealed class FakeGame
         bgm = new FakeBgm(Timeline);
     }
 
+    public FakeCountdown Countdown { get; } = new();
+
     public static FakeGame Install()
     {
         var game = Create();
@@ -69,6 +71,7 @@ internal sealed class FakeGame
         Natives.LimitBreak = limitBreak;
         Natives.Waymarks = waymarks;
         Natives.Bgm = bgm;
+        Natives.Countdown = Countdown;
         DalamudServices.Install(nameof(Plugin.Framework), Framework);
     }
 

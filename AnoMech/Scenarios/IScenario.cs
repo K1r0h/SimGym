@@ -34,6 +34,10 @@ public interface IScenario : IWorldEventListener
     // How far into the phase's track the real fight is when this scenario starts.
     float BgmSecondsAtStart => 0f;
 
+    // How long after the pull the scenario's own clock starts, for one that opens with a countdown;
+    // null for one that starts at once.
+    float? StartsAfterPull => null;
+
     void Run(SimWorld world, int? selectedAi);
     void Tick(float delta, float elapsed) { }
 

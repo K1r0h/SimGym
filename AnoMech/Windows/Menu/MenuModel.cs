@@ -65,6 +65,18 @@ public sealed class MenuModel
         set => RoleOverride = value == 0 ? null : (PartyRole)(value - 1);
     }
 
+    private static readonly int[] Countdowns = [0, 10, 16, 20];
+    public static readonly IReadOnlyList<string> CountdownLabels = Countdowns.Select(s => s == 0 ? "Off" : $"{s}s").ToList();
+
+    // -1 for a length typed into the config by hand.
+    public int CountdownIndex => Array.IndexOf(Countdowns, config.PullCountdownSeconds);
+
+    public void SelectCountdown(int index)
+    {
+        config.PullCountdownSeconds = Countdowns[index];
+        save();
+    }
+
     public void Restore()
     {
         if (string.IsNullOrEmpty(config.LastSelectedScenario)) return;

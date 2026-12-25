@@ -35,6 +35,9 @@ public class Configuration : IPluginConfiguration
     public int CustomPingMs { get; set; } = 150;
     public string LastSelectedScenario { get; set; } = "";
 
+    // Before a full pull; 0 for none.
+    public int PullCountdownSeconds { get; set; } = 16;
+
     public const int MyPingMs = 80;
     public const int MaxPingMs = 400;
 

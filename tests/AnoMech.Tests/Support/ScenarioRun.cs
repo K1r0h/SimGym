@@ -101,7 +101,8 @@ internal sealed record ScenarioRun(
         }
 
         DalamudServices.Install(nameof(Plugin.Log), log);
-        var config = new Configuration();
+        // Run times count from the scenario's own zero.
+        var config = new Configuration { PullCountdownSeconds = 0 };
         options.Configure?.Invoke(config);
         DalamudServices.Install(nameof(Plugin.Config), config);
         DebugBotControl.Enabled = true;

@@ -215,6 +215,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         AddOptions(MenuOption.StartFrom, 6);
         AddOptions(MenuOption.Region, 5);
         AddOptions(MenuOption.Strategy, 5);
+        AddOptions(MenuOption.Countdown, 4);
         AddOptions(MenuOption.Role, MenuModel.RoleLabels.Length);
     }
 
@@ -316,6 +317,9 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
                 break;
             case MenuOption.Strategy when index < model.StratsInGroup.Count:
                 model.SelectStrat(model.StratsInGroup[index]);
+                break;
+            case MenuOption.Countdown:
+                model.SelectCountdown(index);
                 break;
             case MenuOption.Role:
                 model.RoleIndex = index;

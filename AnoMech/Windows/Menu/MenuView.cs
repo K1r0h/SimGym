@@ -22,6 +22,7 @@ public sealed record MenuFacts
     public bool AutoDisableAutoRestart { get; init; }
     public int Streak { get; init; }
     public bool Compact { get; init; }
+    public float? PullsIn { get; init; }
 
     public bool RunActive => Status >= SessionStatus.Running;
     public bool RunLive => RunSummary.IsLive(Status);
@@ -33,7 +34,7 @@ public enum MenuRowKind { Scenario, Phase }
 // opens into its mechanics.
 public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int Depth, IScenario? Scenario, string? Folder, bool Open);
 
-public enum MenuOption { Region, Strategy, Role, StartFrom, Waymarks }
+public enum MenuOption { Region, Strategy, Role, StartFrom, Waymarks, Countdown }
 
 // AsDropdown: the choices don't fit side by side.
 public sealed record MenuOptionGroup(MenuOption Option, string Heading, IReadOnlyList<string> Choices, int Selected, bool AsDropdown);
@@ -82,6 +83,7 @@ public sealed record MenuView
         var zone = (locked ? model.Scenario!.Phase.Zone : model.OpenZone) ?? model.Zones[0];
         var rows = RowsOf(model, zone);
         var (label, tone) = RunSummary.Of(facts.LastRun?.Status, facts.LastRun?.Ended ?? false, facts.LastRun?.Scenario == model.Scenario, facts.RunActive);
+        if (facts.PullsIn is { } left) label = $"Pull in {MathF.Ceiling(left):F0}";
         var restart = facts.ActiveScenario is { } active && active == model.Scenario;
         return new()
         {
@@ -155,6 +157,7 @@ public sealed record MenuView
             if (strats.Count > 1)
                 options.Add(Group(MenuOption.Strategy, "Strategy", strats.Select(i => scenario.AiStrats[i].Name).ToList(), strats.ToList().IndexOf(model.Strat)));
         }
+        if (scenario.StartsAfterPull != null) options.Add(Group(MenuOption.Countdown, "Countdown", MenuModel.CountdownLabels, model.CountdownIndex));
         options.Add(Group(MenuOption.Role, "Role", MenuModel.RoleLabels, model.RoleIndex));
         return options;
     }

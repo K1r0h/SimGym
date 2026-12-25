@@ -208,6 +208,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         AutoDisableAutoRestart = Practice.AutoDisableAutoRestart,
         Streak = Practice.Streak,
         Compact = compactMenu.IsCompact,
+        PullsIn = Game.PullsIn,
     };
 
     private MenuActions NativeMenuActions() => new(

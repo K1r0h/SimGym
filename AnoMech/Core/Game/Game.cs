@@ -22,6 +22,7 @@ public sealed class Game : IDisposable
     public SessionMode? Mode => instance?.Mode;
     public IScenario? ActiveScenario => run?.Scenario;
     public bool Paused => run?.Paused ?? false;
+    public float? PullsIn => run?.PullsIn;
     public SessionStatus Status => run?.Status ?? (instance is null ? SessionStatus.Offline : SessionStatus.InZone);
     // The current run, else the one that ended last, so its result outlives a Stop.
     public ScenarioSession? LastRun => run ?? endedRun;

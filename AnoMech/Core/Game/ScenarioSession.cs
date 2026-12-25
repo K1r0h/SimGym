@@ -39,6 +39,10 @@ public sealed class ScenarioSession
     // The dungeon's invisible helper, which casts both marks at each player.
     public const uint MarkHelperBNpcBase = 0x18D6;
     private const float FreezeDelaySeconds = 5f;
+    // The first hits go out this long before the countdown's zero, and take the party into combat.
+    private const float CombatBeforePull = 0.6f;
+    // The game takes its countdown away by itself; this only cleans up after one that stayed.
+    private const float CountdownEndsAfterPull = 1.5f;
     private static readonly EnemySpawnConfig MarkHelper = new(BNpcBaseId: MarkHelperBNpcBase, Level: 1,
         EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper);
 
@@ -47,7 +51,10 @@ public sealed class ScenarioSession
     private readonly RunScenarioParams run;
     private readonly IReadOnlyList<PartySlot?> roster;
 
+    // Negative while a countdown runs: the timeline waits for zero.
     private float elapsed;
+    private float startsAfterPull;
+    private bool countingDown;
     private float? finishedElapsed;
     private bool resultReported;
     private bool firstDeathShown;
@@ -70,6 +77,8 @@ public sealed class ScenarioSession
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
     public bool Ended { get; private set; }
+    // Seconds to the pull while the countdown runs.
+    public float? PullsIn => countingDown && -startsAfterPull - elapsed is > 0f and var left ? left : null;
 
     private bool HasFailed => deathOccurred || mechanicFailed;
 
@@ -180,15 +189,39 @@ public sealed class ScenarioSession
         Scenario.RunInstanceEvents(world);
         instance.PlacePlayer();
         Natives.UserActions.OnScenarioStart();
-        StartMusic();
+        HoldForCountdown();
         Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] Starting: {Scenario.FullName()}{(Mode != SessionMode.Peer && roster.Any(slot => slot is null) ? " (Solo)" : "")}" });
+    }
+
+    // The bosses stand there and the party may act, out of combat, while the whole timeline waits.
+    private void HoldForCountdown()
+    {
+        var seconds = Plugin.Config.PullCountdownSeconds;
+        if (Mode != SessionMode.Local || seconds <= 0 || Scenario.StartsAfterPull is not { } after)
+        {
+            StartMusic();
+            return;
+        }
+        countingDown = true;
+        startsAfterPull = after;
+        elapsed = -(seconds + after);
+        world.Events.HoldStart(seconds + after);
+        world.Party.SetInCombat(false);
+        world.Events.Add(Judging.None, seconds - CombatBeforePull, () =>
+        {
+            world.Party.SetInCombat(true);
+            StartMusic();
+        });
+        world.Events.Add(Judging.None, seconds + CountdownEndsAfterPull, Natives.Countdown.Stop);
+        Natives.Countdown.Start(seconds);
+        Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] Pull in {seconds} seconds." });
     }
 
     public void Tick(float deltaSeconds)
     {
         if (Mode == SessionMode.Peer) return;
         elapsed += deltaSeconds;
-        Scenario.Tick(deltaSeconds, elapsed);
+        if (elapsed >= 0f) Scenario.Tick(deltaSeconds, elapsed);
         UpdateMechanicResult(deltaSeconds);
     }
 
@@ -282,6 +315,7 @@ public sealed class ScenarioSession
     public void End()
     {
         Ended = true;
+        if (countingDown) Natives.Countdown.Stop();
         world.Failed -= OnMechanicFailed;
         world.Events.Clear();
         world.Despawn();

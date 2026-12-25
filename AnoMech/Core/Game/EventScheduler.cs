@@ -41,6 +41,9 @@ public sealed class EventScheduler
     // Moves the clock without firing; whatever falls due fires on the next Tick.
     public void Advance(float seconds) => elapsed += MathF.Max(0f, seconds);
 
+    // Right after a run is scheduled: puts its zero this far ahead, so all of it waits.
+    public void HoldStart(float seconds) => elapsed -= MathF.Max(0f, seconds);
+
     // Add offsets inside `schedule` count from t=0, not now: an Ai started late still means its
     // times as run times. Entries already past fire on the next Tick.
     public T FromRunStart<T>(Func<T> schedule)
