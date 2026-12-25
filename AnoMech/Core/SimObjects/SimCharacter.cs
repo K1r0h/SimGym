@@ -125,6 +125,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
     public bool IsIntercepting => Motion.IsIntercepting;
     public Vector3? MoveDestination => Motion.Destination;
+    internal bool AtEase => Motion.AtEase && !MovementLocked;
 
     // An AI order; a mechanic that takes control uses ForceFollow. A null or dead target releases it.
     public void Follow(SimCharacter? target = null, float speed = 6f)

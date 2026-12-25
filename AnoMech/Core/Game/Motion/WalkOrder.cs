@@ -11,6 +11,9 @@ internal sealed record WalkOrder(Vector3 To, float Speed, float? FinalRotation =
     // Given with no time to spare: a perfect bot sets off at once and isn't waited for.
     public bool Rush { get; init; }
 
+    // Leaves no room: whoever is late, or off the spot, gets somebody hit.
+    public bool Strict { get; init; }
+
     // Even a perfect bot has to sprint to make it.
     public bool Sprint { get; init; }
 

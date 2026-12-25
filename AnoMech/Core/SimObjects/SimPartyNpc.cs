@@ -33,6 +33,12 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     private protected override WalkOrder AsFollowed(WalkOrder order) => habits.Follow(this, order);
     private protected override Vector3 AsAimed(Vector3 target) => habits.Aim(this, target);
 
+    public override void Tick(float deltaSeconds)
+    {
+        habits.Fidget(this);
+        base.Tick(deltaSeconds);
+    }
+
     // A bot's button press: the animation, then the same JobActions effects a player's press applies.
     public void UseAction(uint actionId, SimCharacter? target = null)
     {

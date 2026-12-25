@@ -48,8 +48,8 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
         var safeSecondSet = GetSafeForSecondSet(state, safeCardinal);
 
         ai.Move(15f, () => AiMove.All(safeCardinal.Position2), jitter: 0.25f);
-        ai.Move(19f, () => AiMove.All(safeFirstSet.Position2), jitter: 0.125f);
-        ai.Move(21f, () => AiMove.All(safeSecondSet.Position2), jitter: 0);
+        ai.Move(19f, () => AiMove.All(safeFirstSet.Position2), jitter: 0.125f, strict: true);
+        ai.Move(21f, () => AiMove.All(safeSecondSet.Position2), jitter: 0, strict: true);
         ai.Move(26f, PostDodges, jitter: 0.25f);
         ai.Move(37.5f, EruptionBaits1, jitter: 0.25f);
         ai.Move(39.25f, EruptionBaits2, jitter: 0.25f);

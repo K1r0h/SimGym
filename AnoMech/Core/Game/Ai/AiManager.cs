@@ -31,22 +31,28 @@ public sealed class AiManager
 
     private readonly SimWorld world;
     private readonly float startsAt;
+    private readonly bool knownAhead;
 
     // startsAt: where on the clock its times are given in the run begins, for a strat written on its
     // phase's clock.
-    public AiManager(SimWorld world, float startsAt = 0f)
+    // knownAhead: its position functions only read what was rolled before the run, so asking one a
+    // moment early gives the same answer and changes nothing. Bots may then leave ahead of an order.
+    public AiManager(SimWorld world, float startsAt = 0f, bool knownAhead = false)
     {
         this.world = world;
         this.startsAt = startsAt;
+        this.knownAhead = knownAhead;
     }
 
     /// <summary>Schedule bots movement</summary> 
     /// <param name="arrivalTime">If not empty, this is expected arrival time for bots. They will sprint if there is not enough time to walk, and they will leave as late as possible otherwise</param>
     /// <param name="sprint">Ignored if arrivalTime is set. Sprint towards target instead of walking</param>
+    /// <param name="strict">The strat leaves no room: bots go on time and stand on the spot, or somebody gets hit</param>
     /// <param name="facing">Rotation the bots turn to on arrival</param>
     public void Move(float time, Func<IAiMove> positions, float jitter = DefaultJitter, float? arrivalTime = null, bool sprint = false,
-        float? facing = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        float? facing = null, bool strict = false, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
+        if (knownAhead && arrivalTime is null && !sprint) world.BotHabits.Foresee(time - startsAt, positions, file, line);
         world.Events.Add(Judging.Order, time - startsAt, () =>
         {
             var move = positions();
@@ -67,8 +73,8 @@ public sealed class AiManager
                 if (sprinting) partyMember?.UseAction(JobActions.Sprint);
                 // `for`: the spot before the jitter, which each client rolls on its own stream.
                 AnoMech.Core.DiagnosticLog.Info($"[AiManager] Move@{time:F1}: {role} ({member.Position.X:F1},{member.Position.Z:F1}) -> ({target.X:F1},{target.Z:F1}) for ({local.X:F2},{local.Y:F2}) {dist:F1}y{(sprinting ? " sprinting" : "")}{(delay > 0f ? $", leaving in {delay:F2}s" : "")}.");
-                var order = new WalkOrder(target, speed, facing) { Scatter = (new Vector3(local.X, 0f, local.Y), jitter), Rush = delay < RushedBelow, Sprint = sprinting };
-                if (delay > 0f) world.BotHabits.SetOff(member, target, delay, leaveBy => member.MoveTo(order with { LeaveBy = leaveBy }), file: file, line: line);
+                var order = new WalkOrder(target, speed, facing) { Scatter = (new Vector3(local.X, 0f, local.Y), jitter), Rush = delay < RushedBelow, Strict = strict, Sprint = sprinting };
+                if (delay > 0f) world.BotHabits.SetOff(member, target, delay, leaveBy => member.MoveTo(order with { LeaveBy = leaveBy }), onTime: strict, file: file, line: line);
                 else member.MoveTo(order);
             }
         }, file, line);

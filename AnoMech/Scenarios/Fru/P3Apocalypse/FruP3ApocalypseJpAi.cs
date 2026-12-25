@@ -50,7 +50,7 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
         ai.Move(28f, () => ByRole(ApocalypseSpread), arrivalTime: WaveAt(0));
         ai.Move(36.05f, () => ByRole(role => IsOnTheEdge(role) ? OntoTheReferenceSpoke(role) : CenterStack(role)));
         ai.Move(36.85f, () => ByRole(role => IsOnTheEdge(role) ? CenterStack(role) : null));
-        ai.Move(41.7f, () => ByRole(role => role == PartyRole.OffTank ? DarkestDanceBait() : null));
+        ai.Move(41.7f, () => ByRole(role => role == PartyRole.OffTank ? DarkestDanceBait() : null), strict: true);
         ai.Move(42f, () => ByRole(role => role == PartyRole.OffTank ? null : Vector3.Zero), arrivalTime: 44f);
         ai.Move(45.15f, () => ByRole(KnockbackStack), jitter: 0f);
         ai.Move(48.4f, () => ByRole(ReturnStack), jitter: 0f);

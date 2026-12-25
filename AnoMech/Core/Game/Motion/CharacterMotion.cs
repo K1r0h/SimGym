@@ -50,6 +50,9 @@ internal abstract class CharacterMotion
     // A knockback, push or carry still moving the character.
     public virtual bool IsForcedMoving => false;
     public virtual Vector3? Destination => null;
+
+    // Standing with nothing to do but, at most, a sidestep back onto its spot (WalkOrder.Sidesteps).
+    public virtual bool AtEase => false;
     public virtual bool IsIntercepting => false;
 
     // Yalms (XZ) between the sim's position and the model at the start of the last tick; zero

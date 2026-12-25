@@ -62,7 +62,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)
     {
         state = stateParam;
-        var ai = new AiManager(world, startsAt);
+        var ai = new AiManager(world, startsAt, knownAhead: true);
         if (parts.HasFlag(FruP1Parts.Opener)) Opener(ai);
         if (parts.HasFlag(FruP1Parts.UtopianSky)) UtopianSky(ai);
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) ImageCyclonicBreak(ai);
@@ -103,7 +103,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         ai.Move(62.6f, () => ByRole(role => TowardSafeSide(3f, NorthForLines(role) ? -13.5f : 13.5f)));
         ai.Move(64.3f, () => ByRole(role => TowardSafeSide(7f, StackLane(role))), jitter: TightJitter);
         ai.Move(68.45f, () => ByRole(role => TowardSafeSide(3f, StackLane(role))), jitter: LaneJitter);
-        ai.Move(72.4f, () => ByRole(role => TowardSafeSide(11f, StackLane(role))), jitter: LaneJitter);
+        ai.Move(72.4f, () => ByRole(role => TowardSafeSide(11f, StackLane(role))), jitter: LaneJitter, strict: true);
         ai.Move(77.3f, () => ByRole(role => PartySpots[(int)role]));
     }
 

@@ -37,7 +37,7 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
         ai.Move(44f, InitialPositions, jitter: 3f);
         ai.Move(50f, RearLasersPrePosition, arrivalTime: 56.5f);
         ai.Move(58f, AdjustForLegs, arrivalTime: 60.5f);
-        ai.Move(62f, HelloWorldPositions, arrivalTime: 67f);
+        ai.Move(62f, HelloWorldPositions, arrivalTime: 67f, strict: true);
         ai.Move(73f, InitialPositions);
     }
 

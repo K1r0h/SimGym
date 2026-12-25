@@ -62,6 +62,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     public override bool IsMoving => navigator.IsMoving || forcedMove != null;
     public override bool IsForcedMoving => forcedMove != null;
     public override Vector3? Destination => navigator.Destination ?? forcedMove?.End;
+    public override bool AtEase => forcedMove == null && navigator.AtEase;
     public override bool IsIntercepting => navigator.IsIntercepting;
 
     public override float ModelDivergence => modelDivergence;

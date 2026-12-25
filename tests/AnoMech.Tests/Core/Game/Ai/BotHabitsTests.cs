@@ -62,6 +62,66 @@ public class BotHabitsTests
         }
     }
 
+    [TestCase(BotMovement.Perfect, false)]
+    [TestCase(BotMovement.Human, true)]
+    [TestCase(BotMovement.Messy, true)]
+    public void BotsFidgetWhileNothingIsDue(BotMovement level, bool fidgets)
+    {
+        var stood = Waiting(level).Select(path => path.Zip(path.Skip(1), Vector3.Distance).Sum()).ToList();
+        Assert.That(stood.Count(walked => walked > 0.5f), fidgets ? Is.GreaterThan(1) : Is.Zero);
+    }
+
+    [Test]
+    public void EachBotFidgetsOnItsOwnRhythm()
+    {
+        var steps = Waiting(BotMovement.Human).Select(path => string.Concat(path.Zip(path.Skip(1), (a, b) => a == b ? '.' : 'x'))).Where(p => p.Contains('x')).ToList();
+        Assert.That(steps, Is.Unique);
+    }
+
+    // The party stands about after the Fatebreaker's opener and is sent to the wall at 33.2 s.
+    private const float SentToTheWallAt = 33.2f;
+
+    [Test]
+    public void HumanBotsDoNotLeaveAsOne()
+    {
+        var spreads = Enumerable.Range(0, 5).Select(seed =>
+        {
+            var from = new Dictionary<PartyRole, Vector3>();
+            var left = new Dictionary<PartyRole, float>();
+            Play(BotMovement.Human, seed, SentToTheWallAt + 3f, (time, bot) =>
+            {
+                if (time < SentToTheWallAt - 1.5f) from[bot.Role] = bot.Position;
+                else if (Vector3.Distance(bot.Position, from[bot.Role]) > 3f) left.TryAdd(bot.Role, time);
+            });
+            return left.Values.Max() - left.Values.Min();
+        });
+        Assert.That(spreads.Average(), Is.GreaterThan(0.4f));
+    }
+
+    private static List<List<Vector3>> Waiting(BotMovement level)
+    {
+        var paths = new Dictionary<PartyRole, List<Vector3>>();
+        Play(level, Seed, 31f, (time, bot) =>
+        {
+            if (time < 22f) return;
+            if (!paths.TryGetValue(bot.Role, out var path)) paths[bot.Role] = path = [];
+            path.Add(bot.Position);
+        });
+        return paths.Values.ToList();
+    }
+
+    private static void Play(BotMovement level, int seed, float until, Action<float, SimPartyNpc> everyFrame)
+        => ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, seed, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            StopAt = until,
+            Configure = c => c.BotMovement = level,
+            Probe = p =>
+            {
+                foreach (var bot in Enum.GetValues<PartyRole>().Select(p.Member).OfType<SimPartyNpc>()) everyFrame(p.Time, bot);
+            },
+        });
+
     private static List<Vector3> BotPath(BotMovement level)
     {
         var path = new List<Vector3>();

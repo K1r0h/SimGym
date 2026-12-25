@@ -40,6 +40,9 @@ internal sealed class Navigator(INavigated walker)
     // A walker keeping to a line (WalkOrder.LineFrom) heads for the point this far ahead on it.
     private const float LineLead = 1f;
 
+    // A sidestep this close to its end is sent as one move straight there instead of step by step.
+    private const float SidestepSeconds = 0.3f;
+
     private Vector3? destination;
     private float speed;
     private float? finalRotation;
@@ -73,6 +76,7 @@ internal sealed class Navigator(INavigated walker)
 
     public bool IsMoving => destination != null || pending != null;
     public Vector3? Destination => pending?.To ?? destination;
+    public bool AtEase => destination == null && pending is null or { Sidesteps: true } && followTarget == null && interceptTether == null;
     public bool IsIntercepting => interceptTether != null;
     public bool HasOrders => IsMoving || followTarget != null || interceptTether != null || faceTarget != null;
 
@@ -270,7 +274,7 @@ internal sealed class Navigator(INavigated walker)
             // A no-op (returns `desired`) when the field is empty or nothing blocks.
             var heading = walker.Obstacles.Steer(new Vector2(cur.X, cur.Z), desired, dist, ref steerSide);
             var next = new Vector3(cur.X + heading.X * step, cur.Y, cur.Z + heading.Y * step);
-            var lead = walkSpeed * ModelSync.LeadSeconds;
+            var lead = walkSpeed * (sidesteps && dist <= walkSpeed * SidestepSeconds ? SidestepSeconds : ModelSync.LeadSeconds);
             var glide = lead >= dist
                 ? new Vector3(dest2.X, dest.Y, dest2.Y)
                 : new Vector3(cur.X + heading.X * lead, cur.Y, cur.Z + heading.Y * lead);

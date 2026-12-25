@@ -42,8 +42,8 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         puddles.Clear();
         var ai = new AiManager(world);
         ai.Move(StartingSpreadAt, () => ByRole(PhaseOneSpread));
-        ai.Move(15.3f, () => ByRole(KickSpot), arrivalTime: 20.6f);
-        ai.Move(20.7f, () => ByRole(StoneSpot), arrivalTime: 23.3f);
+        ai.Move(15.3f, () => ByRole(KickSpot), arrivalTime: 20.6f, strict: true);
+        ai.Move(20.7f, () => ByRole(StoneSpot), arrivalTime: 23.3f, strict: true);
         ai.Move(23.35f, () => ByRole(KnockbackSpot), jitter: 0f, arrivalTime: 27.4f);
         ai.Move(29.05f, () => ByRole(NeedleSafeEdgeSpot), jitter: 0f, arrivalTime: 30.05f);
         ai.Move(30.1f, () => ByRole(role => HolyDropSpot(role, 0)), arrivalTime: 31.4f);
@@ -51,7 +51,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         {
             var w = wave;
             world.Events.Add(HolyAt(w) - FruHolyPuddles.SnapshotBeforeHit, () => RememberHolyPuddles(w));
-            ai.Move(HolyAt(w), () => ByRole(role => HolyDropSpot(role, w + 1)), arrivalTime: HolyAt(w + 1));
+            ai.Move(HolyAt(w), () => ByRole(role => HolyDropSpot(role, w + 1)), arrivalTime: HolyAt(w + 1), strict: true);
         }
         ai.Move(HolyAt(HolyWaves), () => ByRole(PreIceSpot), arrivalTime: 39.9f);
         world.Events.Add(39.9f, FaceAwayFromGaze);
