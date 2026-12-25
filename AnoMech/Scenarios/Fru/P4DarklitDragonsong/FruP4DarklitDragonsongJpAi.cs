@@ -43,7 +43,7 @@ public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragons
         ai.Move(40.6f, () => ByRole(role => role == PartyRole.MainTank ? FromSim(0, baitEast ? 43 : -43) : null), arrivalTime: 43.8f);
         ai.Move(42.4f, () => ByRole(role => role == PartyRole.MainTank ? null : AwayFromTheSecondHit(role)), arrivalTime: 43.8f);
         ai.Move(45f, () => ByRole(role => role == PartyRole.MainTank ? JustPastOracleFromCenter() : null), jitter: 0f, arrivalTime: 47f);
-        ai.Move(50.15f, () => ByRole(SevenToOneAkhMorn), arrivalTime: 57.7f);
+        ai.Move(50.15f, () => ByRole(role => state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : SevenToOneAkhMorn(role)), arrivalTime: 57.7f);
     }
 
     private PartyRole[] SeatFreePlayersBetweenTheTowers()

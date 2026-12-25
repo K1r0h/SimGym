@@ -16,7 +16,7 @@ internal enum CrystallizeTimeAssignment { AeroWest, IceWest, Eruption, Ice, Dark
 
 public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeState>
 {
-    public string Name => "NA priority / 7-1 Akh Morn (MT solo)";
+    public string Name => "NA priority";
     public string Group => "NA";
 
     private const float RunSpeed = 6f;
@@ -83,7 +83,7 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
         }, arriveBy: 40.5f));
         world.Events.Add(StopCleansingAt, () => MoveEveryBot(RewindSpot, arriveBy: 42.5f));
         world.Events.Add(45.9f, spreadSpots.Clear);
-        world.Events.Add(61.7f, () => MoveEveryBot(AkhMornSpot, arriveBy: 68.9f));
+        world.Events.Add(61.7f, () => MoveEveryBot(role => state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : AkhMornSpot(role), arriveBy: 68.9f));
     }
 
     public void Tick(FruP4CrystallizeTimeState stateParam, SimWorld worldParam, float delta)

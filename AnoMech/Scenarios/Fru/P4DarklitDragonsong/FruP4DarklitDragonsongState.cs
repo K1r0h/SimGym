@@ -31,6 +31,8 @@ public sealed class FruP4DarklitDragonsongState
     public int FreeWaterIndex { get; }
     public PartyRole SpiritTakerTarget { get; }
     public bool EastWing { get; }
+    public bool SixTwoAkhMorn { get; }
+    public PartyRole OracleAkhMornTarget { get; }
 
     public FruP4DarklitDragonsongState(Rng rng, FruP4DarklitDragonsongStateOverrides overrides)
     {
@@ -55,6 +57,8 @@ public sealed class FruP4DarklitDragonsongState
         if (shape == 1) (lineup[1], lineup[2]) = (lineup[2], lineup[1]);
         if (shape == 2) (lineup[1], lineup[3]) = (lineup[3], lineup[1]);
         LineupOrder = lineup;
+        SixTwoAkhMorn = overrides.SixTwoAkhMorn == true;
+        OracleAkhMornTarget = FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 
     public PartyRole TetherWater => LineupOrder[TetherWaterIndex];

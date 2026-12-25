@@ -78,7 +78,7 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
         }, arriveBy: 40.5f));
         world.Events.Add(StopCleansingAt, () => MoveEveryBot(RewindSpot, arriveBy: 42.5f));
         world.Events.Add(SpiritTakerSpreadAt, () => MoveEveryBot(SpiritTakerMarkerSpread, arriveBy: SpiritTakerLandsAt));
-        world.Events.Add(61.7f, () => MoveEveryBot(SevenToOneAkhMornWithTheOffTankSolo, arriveBy: 68.9f));
+        world.Events.Add(61.7f, () => MoveEveryBot(role => state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : SevenToOneAkhMornWithTheOffTankSolo(role), arriveBy: 68.9f));
     }
 
     public void Tick(FruP4CrystallizeTimeState stateParam, SimWorld worldParam, float delta)

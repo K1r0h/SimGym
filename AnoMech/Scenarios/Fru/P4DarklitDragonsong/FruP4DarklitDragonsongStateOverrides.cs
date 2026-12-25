@@ -17,4 +17,6 @@ public sealed class FruP4DarklitDragonsongStateOverrides
     public int? TetherWaterIndex { get; set; }
     public int? FreeWaterIndex { get; set; }
     public PartyRole? SpiritTakerTarget { get; set; }
+    // null or false: 7-1.
+    public bool? SixTwoAkhMorn { get; set; }
 }

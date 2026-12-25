@@ -16,4 +16,6 @@ public sealed class FruP4CrystallizeTimeStateOverrides
     public IReadOnlyDictionary<PartyRole, CrystallizeDebuff>? Debuffs { get; set; }
     public IReadOnlyList<PartyRole>? Quietus { get; set; }
     public PartyRole? SpiritTakerTarget { get; set; }
+    // null or false: 7-1.
+    public bool? SixTwoAkhMorn { get; set; }
 }

@@ -403,8 +403,8 @@ public sealed class FruP4CrystallizeTimeScenario : IScenario
     {
         if (world.Party.Get(PartyRole.MainTank) is { } mainTank && mainTank.IsAlive())
             usurper?.CastFromHelper(Actions.AkhMornUsurperHit, mainTank, at: mainTank.Placement());
-        if (world.Party.Get(PartyRole.OffTank) is { } offTank && offTank.IsAlive())
-            oracle?.CastFromHelper(Actions.AkhMornOracleHit, offTank, at: offTank.Placement());
+        if (FruP4AkhMorn.OracleTarget(world, state.SixTwoAkhMorn, state.OracleAkhMornTarget) is { } target)
+            oracle?.CastFromHelper(Actions.AkhMornOracleHit, target, at: target.Placement());
     }
 
     private void SpawnDragons()

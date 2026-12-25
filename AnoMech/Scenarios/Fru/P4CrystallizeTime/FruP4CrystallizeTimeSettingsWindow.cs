@@ -45,6 +45,7 @@ public sealed class FruP4CrystallizeTimeSettingsWindow
                 ImGui.SameLine();
                 if (ImGui.RadioButton($"{choice}##ctcorner", corner == choice)) Overrides.Corner = choice;
             }
+            Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
             SettingsGrid.End();
         }
     }
@@ -60,5 +61,6 @@ public sealed class FruP4CrystallizeTimeSettingsWindow
         Select(0);
         Overrides.SlowNorthwest = null;
         Overrides.Corner = null;
+        Overrides.SixTwoAkhMorn = null;
     }
 }

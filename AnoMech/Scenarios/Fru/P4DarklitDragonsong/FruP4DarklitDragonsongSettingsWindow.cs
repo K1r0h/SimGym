@@ -8,7 +8,7 @@ public sealed class FruP4DarklitDragonsongSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Overrides.EastWing = null;
+        if (ImGui.Button("Auto")) Overrides.EastWing = Overrides.SixTwoAkhMorn = null;
         if (SettingsGrid.Begin("##frup4darklit"))
         {
             SettingsGrid.FightOnlyNote();
@@ -19,6 +19,7 @@ public sealed class FruP4DarklitDragonsongSettingsWindow
             if (ImGui.RadioButton("East##dlwing", v == true)) Overrides.EastWing = true;
             ImGui.SameLine();
             if (ImGui.RadioButton("West##dlwing", v == false)) Overrides.EastWing = false;
+            Overrides.SixTwoAkhMorn = FruP4AkhMorn.DrawChoice(Overrides.SixTwoAkhMorn);
             SettingsGrid.End();
         }
     }

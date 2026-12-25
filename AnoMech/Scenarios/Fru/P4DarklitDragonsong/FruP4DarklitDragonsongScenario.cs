@@ -330,14 +330,14 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
 
     private void AkhMorn()
     {
-        CastAkhMorn(usurper, Actions.AkhMornUsurperHit, PartyRole.MainTank);
-        CastAkhMorn(oracle, Actions.AkhMornOracleHit, PartyRole.OffTank);
+        CastAkhMorn(usurper, Actions.AkhMornUsurperHit, world.Party.Get(PartyRole.MainTank));
+        CastAkhMorn(oracle, Actions.AkhMornOracleHit, FruP4AkhMorn.OracleTarget(world, state.SixTwoAkhMorn, state.OracleAkhMornTarget));
     }
 
-    private void CastAkhMorn(SimEnemy? caster, EnemyAction action, PartyRole role)
+    private void CastAkhMorn(SimEnemy? caster, EnemyAction action, SimCharacter? target)
     {
-        if (world.Party.Get(role) is not { } tank || !tank.IsAlive()) return;
-        caster?.CastFromHelper(action, tank, at: new Placement(tank.Position, 0f));
+        if (target is null || !target.IsAlive()) return;
+        caster?.CastFromHelper(action, target, at: new Placement(target.Position, 0f));
     }
 
     public void OnActionResolved(ActionResolved resolved)

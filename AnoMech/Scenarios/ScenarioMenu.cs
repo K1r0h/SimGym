@@ -43,7 +43,7 @@ public sealed class ScenarioMenu
         return new(
             $"{zone.Name} — {phase.Name}",
             title,
-            full is null ? null : new MenuEntry(full, $"{title} (Full)"),
+            full is null ? null : new MenuEntry(full, title),
             own.Where(s => s != full).Select(s => new MenuEntry(s, s.Name)).ToList());
     }
 

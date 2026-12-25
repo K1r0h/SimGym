@@ -40,7 +40,7 @@ public sealed class FruP4DarklitDragonsongAi(bool playerBaitsSomberDance) : ISce
         ai.Move(40.6f, () => ByRole(role => role == somberTank ? FromSim(0, baitEast ? 43 : -43) : null), arrivalTime: 43.8f);
         ai.Move(42.4f, () => ByRole(role => role == somberTank ? null : DanceParty(role)), arrivalTime: 43.8f);
         ai.Move(45f, () => ByRole(role => role == somberTank ? JustPastOracleFromCenter() : null), jitter: 0f, arrivalTime: 47f);
-        ai.Move(50.15f, () => ByRole(AkhMorn), arrivalTime: 57.7f);
+        ai.Move(50.15f, () => ByRole(role => state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : AkhMorn(role)), arrivalTime: 57.7f);
     }
 
     private PartyRole[] SwapFreeWaterToItsGroup()

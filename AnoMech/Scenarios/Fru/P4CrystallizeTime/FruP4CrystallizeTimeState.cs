@@ -38,6 +38,9 @@ public sealed class FruP4CrystallizeTimeState
     public IReadOnlyList<PartyRole> Quietus { get; }
     public PartyRole SpiritTakerTarget { get; }
 
+    public bool SixTwoAkhMorn { get; }
+    public PartyRole OracleAkhMornTarget { get; }
+
     public FruP4CrystallizeTimeState(Rng rng, PartyRole playerRole, FruP4CrystallizeTimeStateOverrides overrides)
     {
         var deck = rng.Shuffle(CrystallizeDebuff.RedAero, CrystallizeDebuff.RedAero, CrystallizeDebuff.RedIce, CrystallizeDebuff.RedIce,
@@ -55,6 +58,8 @@ public sealed class FruP4CrystallizeTimeState
         if (overrides.Corner is { } corner) Corner = corner;
         Quietus = overrides.Quietus ?? rng.Shuffle(Enum.GetValues<PartyRole>()).Take(3).ToList();
         SpiritTakerTarget = overrides.SpiritTakerTarget ?? rng.NextRole();
+        SixTwoAkhMorn = overrides.SixTwoAkhMorn == true;
+        OracleAkhMornTarget = FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 
     public CrystallizeDebuff Debuff(PartyRole role) => debuffs[role];
