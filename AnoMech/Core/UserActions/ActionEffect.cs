@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -15,8 +16,8 @@ internal interface IActionEffect
 }
 
 // Per-dispatch state an effect may need. The caster is the local player for a real press, or
-// a bot for SimPartyNpc.UseAction.
-internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter caster, Random rng)
+// a bot for SimPartyNpc.UseAction. link: the player's, for a press that has to reach the server.
+internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter caster, Random rng, PlayerLink? link = null)
 {
     public ulong TargetId { get; } = targetId;
     public uint ActionId { get; } = actionId;
@@ -24,6 +25,25 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
     // The job gauge and combo state are the local player's alone.
     public bool CasterIsPlayer => Caster is SimPlayer;
     public Random Rng { get; } = rng;
+
+    // What the server does with the action, once the press has reached it.
+    public void OnServer(Action apply)
+    {
+        if (link is not { Ping: > 0f }) apply();
+        else link.AfterOneWay(() => { if (Caster.IsAlive()) apply(); });
+    }
+
+    // From inside OnServer: counts there now, and shows when the player hears back.
+    public void Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam)
+    {
+        if (link is not { Ping: > 0f })
+        {
+            who.AddStatus(statusId, duration, statusParam);
+            return;
+        }
+        var status = who.AddUnseenStatus(statusId, duration, statusParam);
+        link.AfterOneWay(() => status.Reveal(announceGain: true));
+    }
 }
 
 // Leaf: add an amount to a job gauge (ResourceGauge.Add clamps to [0, Max]).
@@ -51,7 +71,7 @@ internal sealed unsafe class SetGaugeEffect(ResourceGauge gauge, int value) : IA
 // Leaf: grant a status to the player for `duration` seconds; statusParam: see SimCharacter.AddStatus.
 internal sealed class StatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
-    public void Apply(ActionContext ctx) => ctx.Caster.AddStatus(statusId, duration, statusParam);
+    public void Apply(ActionContext ctx) => ctx.OnServer(() => ctx.Grant(ctx.Caster, statusId, duration, statusParam));
 }
 
 // Leaf: remove the first dispellable status (Status sheet CanDispel) from each friendly recipient.
@@ -60,11 +80,11 @@ internal sealed class DispelEffect : IActionEffect
 {
     private const float Delay = 1.11f;
 
-    public void Apply(ActionContext ctx)
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var member in ActionTargets.Friendly(ctx))
             Dispel(member);
-    }
+    });
 
     public static void Dispel(SimCharacter member)
     {
@@ -78,30 +98,30 @@ internal sealed class DispelEffect : IActionEffect
 // Leaf: grant a status to the action's friendly recipients (see ActionTargets).
 internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
-    public void Apply(ActionContext ctx)
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var member in ActionTargets.Friendly(ctx))
-            member.AddStatus(statusId, duration, statusParam);
-    }
+            ctx.Grant(member, statusId, duration, statusParam);
+    });
 }
 
 // Leaf: debuff the enemies the action hits (Reprisal).
 internal sealed class EnemyStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
-    public void Apply(ActionContext ctx)
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var enemy in ActionTargets.Hostile(ctx))
-            enemy.AddStatus(statusId, duration, statusParam);
-    }
+            ctx.Grant(enemy, statusId, duration, statusParam);
+    });
 }
 
 // Leaf: the enemy the action hits turns on the caster (Provoke).
 internal sealed class ProvokeEffect : IActionEffect
 {
-    public void Apply(ActionContext ctx)
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var enemy in ActionTargets.Hostile(ctx)) enemy.Provoke(ctx.Caster);
-    }
+    });
 }
 
 // Wrapper: apply the inner effects only when the action lands as a valid combo continuation.

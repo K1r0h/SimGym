@@ -7,6 +7,13 @@ using AnoMech.Network;
 
 namespace AnoMech;
 
+public enum PingSetting
+{
+    Off,
+    LikeMine,
+    Custom,
+}
+
 [Serializable]
 public class Configuration : IPluginConfiguration
 {
@@ -21,7 +28,20 @@ public class Configuration : IPluginConfiguration
     public bool AutoCollapseWhileRunning { get; set; } = false;
     public bool AutoDisableAutoRestart { get; set; } = true;
     public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
+    public PingSetting Ping { get; set; } = PingSetting.Off;
+    public int CustomPingMs { get; set; } = 150;
     public string LastSelectedScenario { get; set; } = "";
+
+    public const int MyPingMs = 80;
+    public const int MaxPingMs = 400;
+
+    // The round trip the sim pretends the local player has (PlayerLink).
+    internal float PingSeconds => Ping switch
+    {
+        PingSetting.LikeMine => MyPingMs,
+        PingSetting.Custom => Math.Clamp(CustomPingMs, 0, MaxPingMs),
+        _ => 0,
+    } / 1000f;
 
     // PhaseMenu keys of the mechanic folders left open in the scenario menu; the rest are closed.
     public HashSet<string> OpenMechanicFolders { get; set; } = [];

@@ -18,6 +18,11 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     public PartyRole Role { get; set; }
 
+    internal PlayerLink Link => motion.Link;
+
+    // ping: the simulated round trip, 0 for none.
+    internal void TickLink(float deltaSeconds, float ping) => motion.TickLink(deltaSeconds, ping);
+
     // For stillness/movement mechanics: IsMoving = movement input, a jump, any action, or an
     // in-flight debug-bot MoveTo; IsActing also counts auto-attacks. Forced false while KO'd.
     public bool IsMoving { get; private set; }

@@ -88,6 +88,9 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public Vector3 Position => Motion.Position;
     public float Rotation => Motion.Rotation;
 
+    // Where this client shows the character: for what isn't the server's to judge.
+    internal Vector3 BodyPosition => Motion.BodyPosition;
+
     // Yalms (XZ) between Position and the model at the start of the last tick.
     public float ModelDivergence => Motion.ModelDivergence;
     public float MaxModelDivergence => Motion.MaxModelDivergence;
@@ -95,7 +98,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Teleport: an ActorSetPos.
     public void SetPosition(Vector3 position) => Motion.SetPosition(position);
     public void SetPosition(Placement placement) => Motion.SetPlacement(placement);
-    public void SetRotation(float rotation) => Motion.SetPlacement(new Placement(Position, rotation));
+    public void SetRotation(float rotation) => Motion.SetPlacement(new Placement(BodyPosition, rotation));
 
     public void TurnTo(float rotation) => Motion.TurnTo(rotation);
     public void Face(Vector3? target)
@@ -213,6 +216,10 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // the same id twice with separate expiries).
     public SimStatus AddStatus(ushort statusId, float duration = 0f, ushort? statusParam = null, GameObjectId sourceObject = default)
         => AddStatus(statusId, duration, statusParam, sourceObject, announceGain: true, hidden: false, listed: true, appliedBy: null);
+
+    // In effect now, shown once revealed (SimStatus.Reveal). Refreshing one already shown shows at once.
+    internal SimStatus AddUnseenStatus(ushort statusId, float duration, ushort? statusParam)
+        => AddStatus(statusId, duration, statusParam, default, announceGain: true, hidden: true, listed: true, appliedBy: null);
 
     // An action's effect: its ActionEffect carries the gain unless announceGain, and `hidden` keeps a
     // new status out of the status list until SimStatus.Reveal; refreshing one the client already

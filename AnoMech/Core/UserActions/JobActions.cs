@@ -747,7 +747,7 @@ internal static unsafe class JobActions
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
         if (!Actions.TryGetValue(actionId, out var effects)) return;
-        var ctx = new ActionContext(actionId, targetId, caster, rng);
+        var ctx = new ActionContext(actionId, targetId, caster, rng, (caster as SimPlayer)?.Link);
         foreach (var effect in effects) effect.Apply(ctx);
     }
 

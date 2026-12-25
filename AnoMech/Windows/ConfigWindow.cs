@@ -84,6 +84,8 @@ public class ConfigWindow : Window, IDisposable
                              "Messy: sloppier, and now and then someone makes a real mistake.\n" +
                              "Applies from the next start. In multiplayer the host's choice counts.");
 
+        DrawPing();
+
         var userActions = configuration.EnableUserActions;
         if (ImGui.Checkbox("Resolve your own actions", ref userActions))
         {
@@ -152,6 +154,39 @@ public class ConfigWindow : Window, IDisposable
                 "while in the instance.");
 #endif
     }
+
+    private void DrawPing()
+    {
+        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("Ping", PingLabel(configuration.Ping)))
+        {
+            foreach (var setting in Enum.GetValues<PingSetting>())
+                if (ImGui.Selectable(PingLabel(setting), setting == configuration.Ping))
+                {
+                    configuration.Ping = setting;
+                    configuration.Save();
+                }
+            ImGui.EndCombo();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Off: hits check exactly where you stand, and your actions count at once.\n" +
+                             "Otherwise hits check where the server would still have you, and your\n" +
+                             "mitigation, Sprint and knockback immunity count late, as in the real fight.\n" +
+                             "Applies at once. Not used in multiplayer, which has a real delay.");
+        if (configuration.Ping != PingSetting.Custom) return;
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110 * ImGuiHelpers.GlobalScale);
+        var ms = configuration.CustomPingMs;
+        if (ImGui.SliderInt("##customPing", ref ms, 0, Configuration.MaxPingMs, "%d ms")) configuration.CustomPingMs = Math.Clamp(ms, 0, Configuration.MaxPingMs);
+        if (ImGui.IsItemDeactivatedAfterEdit()) configuration.Save();
+    }
+
+    private static string PingLabel(PingSetting setting) => setting switch
+    {
+        PingSetting.LikeMine => $"Like mine ({Configuration.MyPingMs} ms)",
+        PingSetting.Custom => "Custom",
+        _ => "Off",
+    };
 
     private void DrawMultiplayerServer()
     {

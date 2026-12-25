@@ -21,6 +21,11 @@ internal abstract class CharacterMotion
     public abstract Vector3 Position { get; }
     public abstract float Rotation { get; }
 
+    // Where the character stands on this client's screen. Only the local player's differs from
+    // Position, under a simulated ping (PlayerLink).
+    public virtual Vector3 BodyPosition => Position;
+    public virtual float BodyRotation => Rotation;
+
     // A teleport the scenario or the engine makes, not a mechanic's (see ForcedMove.Teleport).
     public abstract void SetPosition(Vector3 position);
     public abstract void SetPlacement(Placement placement);

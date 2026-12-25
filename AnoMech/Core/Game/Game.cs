@@ -222,10 +222,15 @@ public sealed class Game : IDisposable
         if (instance?.CatchFall() == true && run is not null)
             World.Party.Player?.Die(SimCharacterDeathExtensions.Environment, "Fell off the arena");
         if (Paused) return;
+        World.Party.Player?.TickLink(deltaSeconds * EventTimeScale, SimulatedPing);
         Events.Tick(deltaSeconds * EventTimeScale);
         World.Tick(deltaSeconds * EventTimeScale);
         run?.Tick(deltaSeconds * EventTimeScale);
     }
+
+    // None in multiplayer, where the real connection already delays what the host judges, nor for a
+    // player the strat drives.
+    private float SimulatedPing => Mode == SessionMode.Local && !DebugBotControl.Enabled ? Plugin.Config.PingSeconds : 0f;
 
     // Reports the death even in godmode, so the user learns what would have killed them; only the
     // actual kill is skipped. Returns false if nothing died (already dead or godmode), so callers

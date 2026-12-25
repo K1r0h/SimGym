@@ -27,10 +27,10 @@ internal sealed class SimArenaBoundary : ISimObject
 
     public void Tick(float deltaSeconds)
     {
-        // Member positions are scenario-local; the shape is centered on local zero.
+        // The wall is where the player sees it, whatever the ping. Member positions are scenario-local; the shape is centered on local zero.
         foreach (var member in party.ActiveMembers())
         {
-            if (!shape.IsOutside(member.Position)) continue;
+            if (!shape.IsOutside(member.BodyPosition)) continue;
             member.Die(SimCharacterDeathExtensions.Environment, cause);
         }
     }

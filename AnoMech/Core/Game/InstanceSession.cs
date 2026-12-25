@@ -125,6 +125,7 @@ public sealed class InstanceSession
         if (!lp.Exists || world.Coordinates.ToLocal(lp.Position).Y >= FallFloor) return false;
         playerControl.FellOutOfArena();
         lp.SetPos(world.Coordinates.ToGlobal(Vector3.Zero), lp.Rotation);
+        world.Party.Player?.Link.Settle();
         fallCloseIn = FallCloseDelay;
         return true;
     }

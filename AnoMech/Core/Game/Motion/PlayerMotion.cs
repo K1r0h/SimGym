@@ -6,7 +6,8 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Game.Motion;
 
-// The local player, whom the client moves, as in the real game: the model is the position.
+// The local player, whom the client moves, as in the real game: the model is the position, or was a
+// round trip ago under a simulated ping (PlayerLink).
 // Orders reach the character only under DebugBotControl, as movement input; a strat walking its
 // bots must never take the wheel from someone practising. Forced moves, Confusion's follow
 // included, go out as the packets retail sends the player.
@@ -50,10 +51,18 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
 
     private static IBattleCharaProxy Proxy => Natives.BattleCharas.LocalPlayer;
 
-    public override Vector3 Position
+    public PlayerLink Link { get; } = new();
+
+    public void TickLink(float deltaSeconds, float ping)
+        => Link.Tick(deltaSeconds, ping, () => new Placement(BodyPosition, BodyRotation), settled: IsHeld);
+
+    public override Vector3 Position => Link.Known?.Position ?? BodyPosition;
+    public override float Rotation => Link.Known?.Rotation ?? BodyRotation;
+
+    public override Vector3 BodyPosition
         => Proxy is { Exists: true } native ? lastPosition = coordinates.ToLocal(native.Position) : lastPosition;
 
-    public override float Rotation
+    public override float BodyRotation
         => Proxy is { Exists: true } native ? lastRotation = native.Rotation : lastRotation;
 
     // Only a bot steers around geometry; a human walks a forced follow (Confusion) straight.
@@ -68,10 +77,13 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
     public override bool IsForcedMoving => IsHeld;
 
     public override void SetPosition(Vector3 position)
-        => Proxy.SetPos(coordinates.ToGlobal(position), Rotation);
+        => SetPlacement(new Placement(position, BodyRotation));
 
     public override void SetPlacement(Placement placement)
-        => Proxy.SetPos(coordinates.ToGlobal(placement.Position), placement.Rotation);
+    {
+        Proxy.SetPos(coordinates.ToGlobal(placement.Position), placement.Rotation);
+        Link.Settle();
+    }
 
     // The client drops an ActorMove for its own player, so the turn goes as a SetPos on the spot.
     public override void TurnTo(float rotation)
@@ -119,7 +131,7 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
         }
 
         var target = forcedFollowTarget.Position;
-        var position = Position;
+        var position = BodyPosition;
         var gap = new Vector2(target.X - position.X, target.Z - position.Z).Length();
         var reach = HitboxRadius + forcedFollowTarget.HitboxRadius + ForcedFollowArrivalSlack;
         if (gap <= reach)
@@ -153,6 +165,7 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
         navigator.Clear();
         ForceFollow(null);
         holdRemaining = 0f;
+        Link.Clear();
     }
 
     public override void Force(ForcedMove move)
@@ -176,12 +189,12 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
                 Hold(push.DurationSeconds);
                 break;
             case ForcedMove.Carry carry:
-                actorControl.CarryTo(coordinates.ToGlobal(carry.To), Rotation, carry.Timeline);
+                actorControl.CarryTo(coordinates.ToGlobal(carry.To), BodyRotation, carry.Timeline);
                 Hold(CarryHoldSeconds);
                 break;
             case ForcedMove.IceSlide slide:
             {
-                var direction = slide.To - Position;
+                var direction = slide.To - BodyPosition;
                 actorControl.Slide(coordinates.ToGlobal(slide.To), MathF.Atan2(direction.X, direction.Z));
                 Hold(slide.DurationSeconds);
                 break;
@@ -195,7 +208,8 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
         }
     }
 
-    // A player standing on `from` has no direction to be pushed in.
+    // The packet carries the heading, which the server takes from where it has the player. Standing on
+    // `from` there is no direction to be pushed in.
     private void PushAway(Vector3 from, float distance, float duration)
     {
         var position = Position;
@@ -206,7 +220,12 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
         Hold(duration);
     }
 
-    private void Hold(float seconds) => holdRemaining = MathF.Max(holdRemaining, seconds);
+    // UNVERIFIED: that the server follows a slide it ordered without waiting for the client's reports.
+    private void Hold(float seconds)
+    {
+        holdRemaining = MathF.Max(holdRemaining, seconds);
+        Link.Settle();
+    }
 
     public override void Tick(float deltaSeconds, MotionGates gates)
     {
