@@ -8,7 +8,7 @@ using static AnoMech.Scenarios.Fru.P5ParadiseRegained.FruP5ParadiseRegainedState
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
-public sealed class FruP5ParadiseRegainedAi : IScenarioAi<FruP5ParadiseRegainedState>
+public sealed class FruP5ParadiseRegainedAi : IFruP5ParadiseRegainedAi
 {
     public string Name => "H first / M1-R1 NW / M2-R2 NE; lines T-M-R-H";
     public string Group => "NA";
@@ -17,22 +17,18 @@ public sealed class FruP5ParadiseRegainedAi : IScenarioAi<FruP5ParadiseRegainedS
 
     public void Run(FruP5ParadiseRegainedState stateParam, SimWorld world)
     {
-        state = stateParam;
         var ai = new AiManager(world);
+        Towers(stateParam, ai);
+        FruP5PolarizingStrikesAi.Run(ai, castAt: 30.35f, prepositionAt: 25.5f);
+    }
+
+    public void Towers(FruP5ParadiseRegainedState stateParam, AiManager ai)
+    {
+        state = stateParam;
         ai.Move(2f, () => ByRole(StackUnderFirstTower), jitter: 0f, arrivalTime: 8.3f);
         ai.Move(10f, () => ByRole(role => state.Rotate(FirstWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(0));
         ai.Move(16.5f, () => ByRole(role => state.Rotate(SecondWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(1));
-        ai.Move(25.5f, () => ByRole(PolarizingPreposition), jitter: 0f, arrivalTime: 30f);
-        ai.Move(30f, () => ByRole(role => LineSpot(role, 0, dodged: false)), jitter: 0f, arrivalTime: LinesAimedAt(0));
-        for (var round = 0; round < 4; round++)
-        {
-            var r = round;
-            if (r > 0) ai.Move(LinesAt(r) - 1.4f, () => ByRole(role => LineSpot(role, r, dodged: false)), jitter: 0f, arrivalTime: LinesAimedAt(r));
-            ai.Move(LinesAt(r) + 1.2f, () => ByRole(role => LineSpot(role, r, dodged: true)), jitter: 0f, arrivalTime: EchoAt(r));
-        }
     }
-
-    private static float LinesAimedAt(int round) => LinesAt(round) - 0.1f;
 
     private Vector3? StackUnderFirstTower(PartyRole role) => state.Rotate(new Vector3(((int)role - 3.5f) * 0.35f, 0f, 7f));
 
@@ -59,34 +55,6 @@ public sealed class FruP5ParadiseRegainedAi : IScenarioAi<FruP5ParadiseRegainedS
         PartyRole.MeleeDpsB => new(5f, 0f, -4.5f),
         _ => new(5.2f, 0f, -4.7f),
     };
-
-    private static int BaitOrder(PartyRole role) => role switch
-    {
-        PartyRole.MainTank or PartyRole.OffTank => 0,
-        PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => 1,
-        PartyRole.PhysRangedDps or PartyRole.CasterDps => 2,
-        _ => 3,
-    };
-
-    private static bool StartsWest(PartyRole role)
-        => role is PartyRole.MainTank or PartyRole.RegenHealer or PartyRole.MeleeDpsA or PartyRole.PhysRangedDps;
-
-    private static Vector3? PolarizingPreposition(PartyRole role)
-        => BaitOrder(role) == 0 ? new Vector3(0f, 0f, -3.5f) : LineSpot(role, 0, dodged: false);
-
-    private static Vector3? LineSpot(PartyRole role, int round, bool dodged)
-    {
-        var order = BaitOrder(role);
-        var crossed = dodged ? order <= round : order < round;
-        var sign = StartsWest(role) != crossed ? -1f : 1f;
-        if (!dodged)
-        {
-            var depth = order == round ? 4f : 6f;
-            return new Vector3(sign * depth, 0f, depth);
-        }
-        var next = order == Math.Min(round + 1, 3);
-        return new Vector3(sign * (next ? 0.6f : 1.8f), 0f, next ? 6.2f : 8.5f);
-    }
 
     private static IAiMove ByRole(Func<PartyRole, Vector3?> at)
         => AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? new Vector2(p.X, p.Z) : (Vector2?)null).ToArray()).NaturalOrder();

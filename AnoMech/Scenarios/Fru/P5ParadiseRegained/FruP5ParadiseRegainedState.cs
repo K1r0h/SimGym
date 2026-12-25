@@ -5,18 +5,12 @@ using AnoMech.Core.Game;
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
 // Three two-person towers 3.5s apart, the first two resolving with a wing: a cleave on the boss's
-// target and a buster on the nearest (dark) or farthest (light) player. Polarizing Strikes
-// follows on the same clock: four rounds of a light and a dark line stack, one on each of the
-// two players nearest Pandora, split by which of them stands further to each side.
+// target and a buster on the nearest (dark) or farthest (light) player.
 public sealed class FruP5ParadiseRegainedState
 {
     public const float TowerRadius = 3f;
     public static float TowerShowAt(int tower) => 6f + 3.5f * tower;
     public static float TowerHitAt(int tower) => 15.7f + 3.5f * tower;
-
-    public static float LinesAt(int round) => 36.9f + 4.6f * round;
-    public static float PathsCastAt(int round) => LinesAt(round) + 2.05f;
-    public static float EchoAt(int round) => LinesAt(round) + 2.6f;
 
     // Which third the towers turn to, whether the east tower is second, and the wing order.
     public int Rotation { get; }
