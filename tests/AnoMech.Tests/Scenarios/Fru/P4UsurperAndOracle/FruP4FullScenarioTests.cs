@@ -199,10 +199,11 @@ public class FruP4FullScenarioTests
                 Assert.That(Vector3.Distance(wyrm.Position, usurper.Position), Is.LessThan(0.5f), $"at {p.Time:F1}");
         });
 
-    // Its own clock in both mechanics: the wing at Darklit's 40.3, the first Akh Morn of Crystallize Time at 69.
+    // Akh Rhai is placed at 6.6 on Darklit's own clock and goes off from 9.15 on.
     [Test]
     public void DarklitKeepsItsClockInTheFullPhase()
-        => FullPhase(CasterDps, o => o.Darklit.EastWing = true)
-            .TeleportAt(57.6f, to: new(8, 8))
-            .ShouldKill(ActionId.HallowedWingsRight, CasterDps);
+        => FullPhase(CasterDps)
+            .TeleportAt(24f, to: new(0, 0))
+            .ShouldKill(ActionId.AkhRhai, CasterDps)
+            .ShouldKillNoOneElse();
 }

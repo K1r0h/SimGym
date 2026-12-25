@@ -122,6 +122,56 @@ public class ScenarioChainTests
         });
     }
 
+    // Phase 3's own clock, on which Phase 4's begins at 166.86.
+    private const float PhaseFourZero = 166.86f;
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void PhaseFourOverlapsWithTheOracleLeavingAndClearsTheArena(int strat)
+    {
+        float? materialization = null, oracleGone = null;
+        var active = new HashSet<uint>();
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), strat, 1, new ScenarioRunOptions
+        {
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 2,
+            Probe = p =>
+            {
+                active = p.World.Children.OfType<SimEnemy>().Where(e => e.IsActive).Select(e => e.BNpcBaseId).ToHashSet();
+                if (active.Contains(BNpcBaseId.OracleP3)) oracleGone = p.Time;
+                if (p.World.Children.OfType<SimEnemy>().Any(e => e.IsCasting && e.CastActionId == ActionId.Materialization)) materialization ??= p.Time;
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, Is.True, run.ToString);
+            Assert.That(materialization, Is.EqualTo(PhaseFourZero + 10f).Within(0.1f));
+            Assert.That(oracleGone, Is.EqualTo(178.82f).Within(0.1f));
+            Assert.That(active.Intersect([BNpcBaseId.OracleP3, BNpcBaseId.UsurperP4, BNpcBaseId.OracleP4, BNpcBaseId.GreatWyrm, BNpcBaseId.FragmentOfFate,
+                BNpcBaseId.VisionOfGaia, BNpcBaseId.VisionOfRyne, BNpcBaseId.SorrowsHourglassP4, BNpcBaseId.DrachenWanderer]), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ThePhaseFourCheckpointOpensWithTheUsurper()
+    {
+        float? materialization = null;
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
+        {
+            StopAt = 14f,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
+            Probe = p =>
+            {
+                if (p.World.Children.OfType<SimEnemy>().Any(e => e.IsCasting && e.CastActionId == ActionId.Materialization)) materialization ??= p.Time;
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, Is.True, run.ToString);
+            Assert.That(materialization, Is.EqualTo(10f).Within(0.1f));
+            Assert.That(new FruFullPullScenario { Checkpoint = 3 }.StartPhase, Is.SameAs(FruZone.P4));
+        });
+    }
+
     [Test]
     public void StartingAtACheckpointSkipsTheLegsBefore()
     {
