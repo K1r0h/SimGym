@@ -388,6 +388,8 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
             fights[i].IsEnabled = !view.FightLocked || i == view.Fight;
         }
         fightName.String = view.FightName;
+        // Setting a text can show its node again.
+        fightName.IsVisible = !compact && !showOptions;
     }
 
     private void ShowRows(MenuView view)
@@ -439,6 +441,12 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         ShowCheck(godMode, view.GodMode);
         ShowCheck(autoRestart, view.AutoRestart);
         streak.String = view.Streak;
+        streak.IsVisible = !compact && showOptions;
+        // No gap where Solo would be.
+        var top = view.Solo.Visible ? 176 : 152;
+        godMode.Position = new Vector2(26, top);
+        autoRestart.Position = new Vector2(26, top + 24);
+        streak.Position = new Vector2(260, top + 24);
         multiplayer.IsEnabled = view.CanMultiplayer;
     }
 
