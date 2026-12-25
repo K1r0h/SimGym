@@ -968,13 +968,16 @@ public static class FruActions
     private static VulnSpec OrInvulnerable(VulnSpec vulns)
         => vulns.ProtectedBy(StatusId.HallowedGround).ProtectedBy(StatusId.Holmgang).ProtectedBy(StatusId.LivingDead).ProtectedBy(StatusId.Superbolide);
 
+    // About 450k before mitigation in real pulls, on 234k HP: a tank has to halve it or be invulnerable.
+    private static readonly Severity WingsHit = TankBuster.MinMit(0.5f);
+
     // 120° either side of a line 60° off the boss's facing; the boss keeps facing the tank, as
     // the cleave resource carries the turn itself.
     public static readonly EnemyAction WingsCleaveLight = new(ActionId.WingsCleaveLight)
     {
         Cast = new() { AnimationLock = 3.6f, Rotation = MathF.PI / 3f },
         Area = new() { Size = 2f * MathF.PI / 3f },
-        Effects = [Damage(OrInvulnerable(VulnerableTo(StatusId.PhysicalVulnerabilityUp)), TankBuster), ApplyPhysicalVuln(3.96f, atImpact: true)],
+        Effects = [Damage(OrInvulnerable(VulnerableTo(StatusId.PhysicalVulnerabilityUp)), WingsHit), ApplyPhysicalVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.82f },
     };
 
@@ -988,7 +991,7 @@ public static class FruActions
     public static readonly EnemyAction WingsBusterLight = new(ActionId.WingsBusterLight)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(OrInvulnerable(VulnToMagic), TankBuster), ApplyMagicVuln(3.96f, atImpact: true)],
+        Effects = [Damage(OrInvulnerable(VulnToMagic), WingsHit), ApplyMagicVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 

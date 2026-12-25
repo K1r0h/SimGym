@@ -111,11 +111,14 @@ public class FruP5FullScenarioTests
         Overrides = o => { foreach (var paradise in ((FruP5StateOverrides)o).ParadiseRegained) (paradise.Rotation, paradise.DarkFirst) = (0, darkFirst); },
     };
 
-    // Stood in both cleaves the off tank dies to the second one, unless an invulnerability holds.
-    private static ScenarioRun TakeBothCleaves(float round, uint? press, float pressAt, int pingMs, bool darkFirst = true)
+    // Stood in both cleaves the off tank dies, unless an invulnerability holds.
+    private static ScenarioRun TakeBothCleaves(float round, uint? press, float pressAt, int pingMs, bool darkFirst = true, bool mitigated = false)
         => Play(0, 3, p =>
         {
             if (press is { } action) Press(action, round + pressAt)(p);
+            if (!mitigated) return;
+            Press(Rampart, round - 3f)(p);
+            Press(Guardian, round - 2f)(p);
         }, o => AsThePlayer(o, darkFirst, pingMs) with
         {
             StopAt = round + 6f,
@@ -141,9 +144,9 @@ public class FruP5FullScenarioTests
         => Assert.That(TakeBothCleaves(FirstWings, action, -2f, 0).Deaths.Select(d => d.Role), Does.Not.Contain(OffTank));
 
     [Test]
-    public void WithoutItTheSecondCleaveKills([Values(FirstWings, SecondWings)] float round, [Values(0, 80)] int pingMs, [Values] bool darkFirst)
+    public void WithoutItTheFirstCleaveKills([Values(FirstWings, SecondWings)] float round, [Values(0, 80)] int pingMs, [Values] bool darkFirst)
         => Assert.That(TakeBothCleaves(round, null, 0f, pingMs, darkFirst).Deaths.Select(d => (d.Role, d.ActionId)),
-            Does.Contain((OffTank, (uint?)(darkFirst ? ActionId.WingsCleaveLight : ActionId.WingsCleaveDark))));
+            Does.Contain((OffTank, (uint?)(darkFirst ? ActionId.WingsCleaveDark : ActionId.WingsCleaveLight))));
 
     // Pressed 0.1s before the second cleave: the server hears of it in time only on a short trip.
     [TestCase(0, true)]
@@ -151,7 +154,7 @@ public class FruP5FullScenarioTests
     [TestCase(300, false)]
     public void PressedAtTheLastMomentItDependsOnThePing(int pingMs, bool lives)
     {
-        var run = TakeBothCleaves(FirstWings, HallowedGround, 3.6f, pingMs);
+        var run = TakeBothCleaves(FirstWings, HallowedGround, 3.6f, pingMs, mitigated: true);
         Assert.That(run.Deaths.Any(d => d.Role == OffTank), Is.EqualTo(!lives), run.ToString);
     }
 
@@ -169,6 +172,28 @@ public class FruP5FullScenarioTests
             Assert.That(run.Passed, Is.True, run.ToString);
             Assert.That(held, Is.EqualTo(pressed));
         });
+    }
+
+    private const uint Rampart = 7531, Guardian = 36920, HolySheltron = 25746, Bulwark = 22;
+
+    // The wings hit for about twice a tank's HP: the off tank needs half of it gone, both times.
+    [TestCase(false)]
+    [TestCase(false, Rampart)]
+    [TestCase(false, Rampart, HolySheltron)]
+    [TestCase(true, Rampart, Guardian)]
+    [TestCase(true, Rampart, Guardian, HolySheltron, Bulwark)]
+    public void TheWingsWantRealMitigation(bool lives, params uint[] pressed)
+    {
+        foreach (var hitAt in new[] { 62.3f, 65.2f })
+        foreach (var darkFirst in new[] { true, false })
+        foreach (var pingMs in new[] { 0, 80 })
+        {
+            var run = Play(0, 5, p =>
+            {
+                for (var i = 0; i < pressed.Length; i++) Press(pressed[i], 58.5f + 0.7f * i)(p);
+            }, o => AsThePlayer(o, darkFirst, pingMs) with { StopAt = hitAt + 1.4f, Takeovers = [new(hitAt - 0.3f, null)] });
+            Assert.That(run.Deaths.Any(d => d.Role == OffTank), Is.EqualTo(!lives), () => $"{hitAt} dark first {darkFirst} ping {pingMs}: {run}");
+        }
     }
 
     // -- Pandora's Box --
