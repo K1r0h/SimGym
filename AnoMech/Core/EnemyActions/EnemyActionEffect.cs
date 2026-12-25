@@ -24,8 +24,8 @@ public static class EnemyActionEffects
     public static IEnemyActionEffect Damage(VulnSpec vulns, Severity? severity = null, Distribution? split = null)
         => new DamageEffect(vulns, severity ?? Severity.Normal, split ?? Distribution.Each);
 
-    public static VulnSpec VulnerableTo(ushort statusId, float? requiredMitigation = null, int minStacks = 1)
-        => VulnSpec.None.VulnerableTo(statusId, requiredMitigation, minStacks);
+    public static VulnSpec VulnerableTo(ushort statusId, float? requiredMitigation = null, int minStacks = 1, float? tankMitigation = null)
+        => VulnSpec.None.VulnerableTo(statusId, requiredMitigation, minStacks, tankMitigation);
 
     public static VulnSpec ProtectedBy(ushort statusId) => VulnSpec.None.ProtectedBy(statusId);
 

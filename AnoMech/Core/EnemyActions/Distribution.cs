@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.EnemyActions;
@@ -18,6 +19,9 @@ public abstract record Distribution
     // it and everyone takes `understacked` instead (Lethal by default).
     public static Distribution WildCharge(int front, int? min = null, Hit? frontHit = null, Hit? understacked = null)
         => new WildChargeDistribution(front, min, frontHit, understacked);
+
+    // By how many are in it: each `steps` hit goes for that many or more, up to the next step.
+    public static Distribution ByHeadcount(params (int From, Hit Hit)[] steps) => new HeadcountDistribution(steps);
 
     public static Distribution Falloff(float lethalWithin) => new FalloffDistribution(lethalWithin);
 
@@ -43,6 +47,12 @@ internal sealed record WildChargeDistribution(int Front, int? Min, Hit? FrontHit
             return (Understacked ?? Severity.Lethal, $"{hits.Count}/{Min} players in stack");
         return (index < Front ? FrontHit : null, null);
     }
+}
+
+internal sealed record HeadcountDistribution((int From, Hit Hit)[] Steps) : Distribution
+{
+    internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
+        => (Steps.Last(step => hits.Count >= step.From).Hit, hits.Count == 1 ? "taken alone" : $"shared by {hits.Count}");
 }
 
 internal sealed record FalloffDistribution(float LethalWithin) : Distribution

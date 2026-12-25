@@ -15,9 +15,10 @@ internal static class DamageCheck
         if (spec.Protections.Any(id => target.FindStatus(id) != null)) return null;
         if (severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath) return MissingProtection(spec) ?? "";
         var vuln = CarriedVulnerability(target, spec);
-        if (vuln is { RequiredMitigation: null }) return "had vuln up debuff";
+        var required = vuln?.RequiredMitigation ?? (IsTank(target) && ChecksMitigation(target, party) ? vuln?.TankMitigation : null);
+        if (vuln != null && required == null) return "had vuln up debuff";
         if (severity.Kind == SeverityKind.TankBuster && !IsTank(target)) return "tank buster";
-        if (Survives(target, party, MathF.Max(severity.MinMitigation, vuln?.RequiredMitigation ?? 0f), type)) return null;
+        if (Survives(target, party, MathF.Max(severity.MinMitigation, required ?? 0f), type)) return null;
         return vuln != null ? "not enough mitigation for a hit with vuln up" : "not enough mitigation";
     }
 
@@ -31,7 +32,7 @@ internal static class DamageCheck
         foreach (var vuln in spec.Vulnerabilities)
         {
             if (target.FindStatus(vuln.StatusId) is not { } status || status.Stacks < vuln.MinStacks) continue;
-            DiagnosticLog.Info($"[EnemyAction] {(target as ISimPartyMember)?.Role} is hit carrying vuln up {vuln.StatusId}: needs {(vuln.RequiredMitigation is { } required ? $"{required:P0} mitigation" : "nothing, always lethal")}.");
+            DiagnosticLog.Info($"[EnemyAction] {(target as ISimPartyMember)?.Role} is hit carrying vuln up {vuln.StatusId}: needs {(vuln.RequiredMitigation is { } required ? $"{required:P0} mitigation" : vuln.TankMitigation is { } tank ? $"{tank:P0} mitigation from a tank, lethal otherwise" : "nothing, always lethal")}.");
             return vuln;
         }
         return null;
