@@ -18,6 +18,8 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
     private const float TowerOctants = 35f / 45f;
     // Retail kills him anywhere from here to the end of his enrage.
     private const float DefeatedAt = 157.3f;
+    // After he stops, before Phase 2 begins.
+    private const float DiesAt = 159.3f;
 
     private readonly Dictionary<uint, int> soakersByAction = [];
 
@@ -37,6 +39,7 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
         stage.At(148.7f, () => stage.BattleTalk(2));
         stage.At(148.78f, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
         stage.At(DefeatedAt, Defeat);
+        stage.At(DiesAt, () => stage.Fatebreaker?.Defeat(corpseFadeDelay: 1f));
     }
 
     private void CastLine()

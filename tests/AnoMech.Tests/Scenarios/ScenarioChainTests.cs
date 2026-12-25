@@ -44,6 +44,21 @@ public class ScenarioChainTests
     }
 
     [Test]
+    public void TheFatebreakerIsGoneWhenPhaseTwoBegins()
+    {
+        float? lastSeen = null;
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 175f,
+            Probe = p =>
+            {
+                if (p.World.Children.OfType<SimEnemy>().Any(e => e.BNpcBaseId == BNpcBaseId.Fatebreaker && e.IsActive)) lastSeen = p.Time;
+            },
+        });
+        Assert.That(lastSeen, Is.InRange(159f, PhaseTwoZero));
+    }
+
+    [Test]
     public void StartingAtACheckpointSkipsTheLegsBefore()
     {
         var (run, seen, slap) = Play(checkpoint: 1, stopAt: 12f);
