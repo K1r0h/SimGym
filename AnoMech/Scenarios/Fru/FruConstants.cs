@@ -62,7 +62,11 @@ public static class FruConstants
         public const byte OracleFloor = 41;
         public const uint OracleFloorApocalypse = 0x00200010;
         public const uint OracleFloorAfterApocalypse = 0x00080001;
+        public const uint OracleFloorHide = 0x00040004;
         public const byte PandoraArena = 47;
+        // UNVERIFIED what each draws: the first 2s after Pandora's Box goes off, the second 5s later.
+        public const uint PandoraArenaBox = 0x00100008;
+        public const uint PandoraArenaAfterBox = 0x00200001;
 
         public const uint ShowPlatform = 0x00020001;
         public const uint HidePlatform = 0x00080004;
@@ -455,10 +459,18 @@ public static class FruConstants
         public const uint CruelPathOfDarkness = 40318;
         public const uint CruelPathOfLightEcho = 40119;
         public const uint CruelPathOfDarknessEcho = 40120;
+        public const uint PandorasBox = 40326;
+        // Pandora's own bar lands first and does nothing; the helper's kills.
+        public const uint ParadiseLostCast = 40327;
+        public const uint ParadiseLost = 40328;
     }
 
     public static class StatusId
     {
+        public const ushort HallowedGround = 82;
+        public const ushort Holmgang = 409;
+        public const ushort LivingDead = 810;
+        public const ushort Superbolide = 1836;
         public const ushort PowderMarkTrail = 4166;
         public const ushort Prey = 1051;
         public const ushort FatedBurnMark = 4165;

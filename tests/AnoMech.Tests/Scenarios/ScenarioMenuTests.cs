@@ -21,9 +21,9 @@ public class ScenarioMenuTests
         TestContext.Out.WriteLine(string.Join(Environment.NewLine, lines));
         Assert.Multiple(() =>
         {
-            Assert.That(menu.Flat.Select(entry => entry.Label), Is.EqualTo(new[] { "Full pull (P1 to P4)" }));
+            Assert.That(menu.Flat.Select(entry => entry.Label), Is.EqualTo(new[] { "Full pull (P1 to P5)" }));
             Assert.That(menu.Phases.Select(phase => phase.Title), Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
-            Assert.That(menu.Phases.Select(phase => phase.Full?.Label), Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", null }));
+            Assert.That(menu.Phases.Select(phase => phase.Full?.Label), Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
             Assert.That(menu.Phases[1].Mechanics.Select(entry => entry.Label),
                 Is.EqualTo(new[] { "Diamond Dust", "Mirror, Mirror", "Light Rampant", "Intermission" }));
             Assert.That(menu.Phases[2].Mechanics.Select(entry => entry.Label), Is.EqualTo(new[] { "Ultimate Relativity", "Apocalypse" }));

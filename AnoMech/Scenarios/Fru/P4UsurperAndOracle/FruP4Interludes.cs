@@ -21,8 +21,6 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
     public const float UsurperBeatenAt = 173.24f;
     public const float OracleBeatenAt = 173.87f;
     public const float BossesGoneAt = 187.03f;
-    // For whoever chains P5 on: Pandora's arena shows 32.8s after OracleBeatenAt, her music starts at
-    // 65.33s, she can be targeted at 77.06s, and she casts her first Fulgent Blade at 82.33s.
 
     private static readonly Vector3 UsurperBeatenSpot = new(-5.5f, 0, 0);
     private static readonly Vector3 OracleBeatenSpot = new(5.5f, 0, 0);

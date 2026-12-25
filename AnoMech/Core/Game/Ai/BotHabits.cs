@@ -147,6 +147,10 @@ public sealed class BotHabits(SimWorld world)
     // How far from where its last order ended a bot can be before something else has moved it.
     private const float Displaced = 0.5f;
 
+    // The share of the usual mistakes to make. A strat of very many orders, any of which can cost the
+    // run, asks for less than all of them.
+    public float MistakeShare { get; set; } = 1f;
+
     private Style? style;
     private readonly Bot?[] bots = new Bot?[8];
 
@@ -207,6 +211,7 @@ public sealed class BotHabits(SimWorld world)
 
     internal void StartRun(BotMovement level)
     {
+        MistakeShare = 1f;
         style = level switch { BotMovement.Human => Human, BotMovement.Messy => Messy, _ => null };
         for (var i = 0; i < bots.Length; i++)
             bots[i] = style is null ? null : new Bot(world.Rng.Fork($"bot-habits-{i}"), world.Rng.Fork($"bot-fidgets-{i}"), (PartyRole)i, style);
@@ -259,7 +264,7 @@ public sealed class BotHabits(SimWorld world)
         var way = order.To - shadowFrom;
         var facing = order.FinalRotation ?? (way.X * way.X + way.Z * way.Z > 1e-6f ? MathF.Atan2(way.X, way.Z) : null);
         order = order with { Dawdles = true, FinalRotation = facing is { } rotation ? MathUtil.NormalizeRotation(rotation + turn) : null };
-        if (slip < style.MistakeChance)
+        if (slip < style.MistakeChance * MistakeShare)
         {
             if (lateSlip) return order with { LeaveWhen = () => world.Events.Elapsed >= leaveAt + 0.7f + slipSize };
             var astray = Flat(Vector2.Normalize(offset + new Vector2(1e-3f, 0f)) * (1.5f + 2f * slipSize));

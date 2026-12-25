@@ -1,3 +1,4 @@
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
@@ -169,6 +170,89 @@ public class ScenarioChainTests
             Assert.That(run.Passed, Is.True, run.ToString);
             Assert.That(materialization, Is.EqualTo(10f).Within(0.1f));
             Assert.That(new FruFullPullScenario { Checkpoint = 3 }.StartPhase, Is.SameAs(FruZone.P4));
+        });
+    }
+
+    // Phase 4's own clock, on which Phase 5's begins at 199: its bosses are gone at 187.03.
+    private const float PhaseFiveZero = 199f;
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void PandoraComesToAnEmptyArenaAndThePullEndsWithHerEnrage(int strat)
+    {
+        float? appears = null, fulgentBlade = null;
+        var before = new List<uint>();
+        var knockedDown = new List<bool>();
+        SessionStatus status = default;
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), strat, 1, new ScenarioRunOptions
+        {
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
+            Probe = p =>
+            {
+                status = p.Game.Status;
+                var active = p.World.Children.OfType<SimEnemy>().Where(e => e.IsActive && e.SpawnConfig.Visibility != SpawnVisibility.InvisibleHelper).ToList();
+                if (p.Crossed(PhaseFiveZero - 7.2f) || p.Crossed(PhaseFiveZero - 6.8f)) knockedDown.Add(p.World.Party.Player!.HasStatus(StatusId.DownForTheCount));
+                if (p.Crossed(PhaseFiveZero - 7f) || p.Crossed(PhaseFiveZero)) before.AddRange(active.Select(e => e.BNpcBaseId));
+                if (active.FirstOrDefault(e => e.BNpcBaseId == BNpcBaseId.Pandora) is not { } pandora) return;
+                appears ??= p.Time;
+                Assert.That(active, Has.Count.EqualTo(1), $"at {p.Time:F1}");
+                if (pandora.IsCasting && pandora.CastActionId == ActionId.FulgentBlade) fulgentBlade ??= p.Time;
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, Is.True, run.ToString);
+            Assert.That(before, Is.Empty);
+            Assert.That(knockedDown, Is.EqualTo(new[] { true, false }), "from the Usurper's last blow until the arena comes in");
+            Assert.That(appears, Is.EqualTo(PhaseFiveZero + 4.6f).Within(0.2f));
+            // Retail's cutscene has her cast it at 256.2.
+            Assert.That(fulgentBlade, Is.EqualTo(PhaseFiveZero + 10f).Within(0.1f));
+            Assert.That(run.Elapsed, Is.InRange(PhaseFiveZero + 276.2f, PhaseFiveZero + 278f));
+            Assert.That(status, Is.EqualTo(SessionStatus.Succeeded));
+        });
+    }
+
+    [Test]
+    public void ThePhaseFiveCheckpointOpensWithPandora()
+    {
+        float? fulgentBlade = null;
+        var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
+        {
+            StopAt = 14f,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 4,
+            Probe = p =>
+            {
+                if (p.World.Children.OfType<SimEnemy>().Any(e => e.IsCasting && e.CastActionId == ActionId.FulgentBlade)) fulgentBlade ??= p.Time;
+            },
+        });
+        var chain = new FruFullPullScenario { Checkpoint = 4 };
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, Is.True, run.ToString);
+            Assert.That(fulgentBlade, Is.EqualTo(10f).Within(0.1f));
+            Assert.That(chain.StartPhase, Is.SameAs(FruZone.P5));
+            Assert.That(chain.BgmSecondsAtStart, Is.EqualTo(7f));
+            Assert.That(chain.Covers, Is.EqualTo("P1 to P5"));
+        });
+    }
+
+    // Phase 4's floor goes as Pandora's comes in, with her weather and music.
+    [Test]
+    public void PhaseFiveBringsItsOwnArena()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "p5-arrival.csv");
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 196f,
+            TimelinePath = path,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
+        });
+        var arrival = File.ReadLines(path).Skip(1).Where(line => float.Parse(line.Split(',')[0], System.Globalization.CultureInfo.InvariantCulture) is > 191.9f and < 192.1f).ToList();
+        File.Delete(path);
+        TestContext.Out.WriteLine(string.Join(Environment.NewLine, arrival));
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in new[] { "weather", "map_effect" }) Assert.That(arrival.Any(line => line.Contains(kind)), kind);
         });
     }
 

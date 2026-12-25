@@ -18,6 +18,7 @@ using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
 using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
+using AnoMech.Scenarios.Fru.P5Pandora;
 using AnoMech.Scenarios.Fru.P5ParadiseRegained;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using AnoMech.Scenarios.Top.P5Delta;
@@ -117,6 +118,7 @@ public sealed class ScenarioCatalog
         new FruP4FullScenario(),
         new FruP5FulgentBladeScenario(),
         new FruP5ParadiseRegainedScenario(),
+        new FruP5FullScenario(),
         new TopP2PartySynergyScenario(),
         new TopP5DeltaScenario(),
         new TopP5SigmaScenario(),

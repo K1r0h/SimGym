@@ -35,7 +35,15 @@ public sealed class FruZone : IZone
             [MapEffect.FragmentOfFate] = 0x1,
         });
     public static readonly Phase P5 = new(Instance, "P5", WeatherId.Pandora, BgmId.Pandora,
-        arenaMapEffectOverrides: new Dictionary<byte, ushort> { [MapEffect.PandoraArena] = 0x1 });
+        arenaMapEffectOverrides: new Dictionary<byte, ushort> { [MapEffect.PandoraArena] = 0x1 },
+        arrive: world =>
+        {
+            world.Map.AddEffect(MapEffect.HidePlatform, MapEffect.OracleStage);
+            world.Map.AddEffect(MapEffect.OracleFloorHide, MapEffect.OracleFloor);
+            world.Map.AddEffect(MapEffect.ShowPlatform, MapEffect.PandoraArena);
+            // Phase 4 ends with everyone knocked down for the whole of the cutscene the sim leaves out.
+            foreach (var role in PerRole.All) world.Party.Get(role)?.RemoveStatus(StatusId.DownForTheCount);
+        });
 
     public string Name => "Futures Rewritten";
     public uint TerritoryId => 1238;
