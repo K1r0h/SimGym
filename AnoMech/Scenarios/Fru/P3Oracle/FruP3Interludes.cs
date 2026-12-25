@@ -14,7 +14,8 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
     public const float JudgmentAt = 5f;
     public const float BlackHaloAt = 82.7f;
     public const float MemorysEndAt = 152.76f;
-    // The slot is free for P4's own Oracle, whose cast of actors comes in from 167s on.
+    // P4 overlaps with this: its Usurper, Oracle and Visions come in from 166.98 on, and it opens with
+    // Materialization at 176.86.
     public const float OracleGoneAt = 178.82f;
 
     private static readonly Vector3 ArrivalSpot = new(0, 0, 10f);
