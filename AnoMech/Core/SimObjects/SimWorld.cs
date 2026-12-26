@@ -64,6 +64,9 @@ public sealed class SimWorld : ISimObject, IDisposable
     // How the bots follow their strat's orders this run.
     public BotHabits BotHabits { get; }
 
+    // The party's damage and the enrages it has to beat this run.
+    public DamageRace Damage { get; }
+
     // Converts between scenario-local coordinates (the SimXxx public API) and
     // world/global coordinates (the engine's GameObject->Position). Shared by
     // every SimCharacter (injected as a protected field) and used by spawners
@@ -74,6 +77,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     {
         Events = events;
         BotHabits = new BotHabits(this);
+        Damage = new DamageRace(this);
         Coordinates = new Coordinates(() => ScenarioOrigin);
     }
 
@@ -233,6 +237,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Map.Tick();
         Party.Tick(deltaSeconds);
         children.Update(deltaSeconds);
+        Damage.Tick(deltaSeconds);
         enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);
         SimEvents.Dispatch();
     }
@@ -241,6 +246,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     public void Despawn()
     {
         SimEvents.Clear();
+        Damage.Reset();
         children.Despawn();
         enemyList.Clear();
         Obstacles.Clear();

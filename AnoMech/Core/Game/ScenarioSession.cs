@@ -73,6 +73,7 @@ public sealed class ScenarioSession
     private bool deathOccurred;
     private bool mechanicFailed;
     private readonly List<RunIssue> issues = [];
+    private readonly List<CheckResult> checks = [];
     private SimEnemy? markHelper;
 
     public IScenario Scenario => run.Scenario;
@@ -91,6 +92,8 @@ public sealed class ScenarioSession
 
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
+    // The damage checks decided so far, in the order they came.
+    public IReadOnlyList<CheckResult> Checks => checks;
     public bool Ended { get; private set; }
     // Seconds to the pull while the countdown runs.
     public float? PullsIn => countingDown && -startsAfterPull - elapsed is > 0f and var left ? left : null;
@@ -176,6 +179,9 @@ public sealed class ScenarioSession
         world.Reseed(seed);
         world.BotHabits.StartRun(Plugin.Config.BotMovement);
         world.Failed += OnMechanicFailed;
+        world.Damage.Decided += checks.Add;
+        // An empty seat has nobody to do its share.
+        world.Damage.StartRun(Plugin.Config.DamageChecks && Mode == SessionMode.Local && roster.All(slot => slot is not null));
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);
         instance.ApplyPhase(phase);
@@ -215,6 +221,7 @@ public sealed class ScenarioSession
         if (Mode != SessionMode.Local || seconds <= 0 || Scenario.StartsAfterPull is not { } after)
         {
             StartMusic();
+            world.Damage.Engage();
             return;
         }
         countingDown = true;
@@ -227,6 +234,7 @@ public sealed class ScenarioSession
         world.Events.Add(Judging.None, seconds - CombatBeforePull, () =>
         {
             world.Party.SetInCombat(true);
+            world.Damage.Engage();
             StartMusic();
         });
         world.Events.Add(Judging.None, seconds + CountdownEndsAfterPull, Natives.Countdown.Stop);
@@ -388,6 +396,7 @@ public sealed class ScenarioSession
         Ended = true;
         if (countingDown) Natives.Countdown.Stop();
         world.Failed -= OnMechanicFailed;
+        world.Damage.Decided -= checks.Add;
         world.Events.Clear();
         world.Despawn();
 #if DEBUG

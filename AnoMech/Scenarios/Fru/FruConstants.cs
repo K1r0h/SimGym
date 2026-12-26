@@ -301,6 +301,7 @@ public static class FruConstants
         public const uint HallowedRay = 40211;
         public const uint AbsoluteZeroCast = 40224;
         public const uint AbsoluteZero = 40333;
+        public const uint AbsoluteZeroEnrage = 40334;
         public const uint SwellingFrost = 40225;
         public const uint HiemalStormCast = 40255;
         public const uint HiemalStorm = 40256;
@@ -387,6 +388,7 @@ public static class FruConstants
         public const uint MemorysEndCast = 40300;
         // 40336 is the one that kills, when she isn't low enough.
         public const uint MemorysEnd = 40335;
+        public const uint MemorysEndEnrage = 40336;
         public const uint DarkestDanceCast = 40181;
         public const uint DarkestDance = 40182;
         public const uint DarkestDanceKnockback = 40183;

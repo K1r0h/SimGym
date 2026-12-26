@@ -43,7 +43,12 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
 
     private void ScheduleArrival()
     {
-        world.Events.Add(Judging.None, 0f, () => stage.SpawnOracle(new Placement(ArrivalSpot, MathF.PI), SpawnVisibility.HiddenUntilShown));
+        world.Events.Add(Judging.None, 0f, () =>
+        {
+            stage.SpawnOracle(new Placement(ArrivalSpot, MathF.PI), SpawnVisibility.HiddenUntilShown);
+            world.Damage.Begin(FruDamageChecks.P3);
+            world.Damage.Track(stage.Oracle, FruDamageChecks.OracleHealth, FruDamageChecks.OracleLeaves);
+        });
         world.Events.Add(Judging.Shown, 1.61f, () => stage.OracleBattleTalk(0x1A));
         // Retail makes her visible without a timeline; the Oracle of P4 comes in with this one.
         world.Events.Add(Judging.Shown, 4.91f, () => oracle?.PlayActionTimeline(TimelineId.OracleShow));
@@ -78,25 +83,32 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
         oracle?.Cast(Actions.BlackHalo, tank);
     }
 
-    // As it goes off once she is low enough: a raidwide the party lives through. The sim deals her no
-    // damage, so it always goes this way.
+    // As it goes off once she is low enough: a raidwide the party lives through. A run
+    // without damage checks always goes this way.
     private void ScheduleEnrage()
     {
         world.Events.Add(Judging.None, 142.9f, stage.Hold.Face);
         world.Events.Add(Judging.Shown, MemorysEndAt, () => oracle?.Cast(ActionId.MemorysEndCast, animationLock: 3.6f));
-        world.Events.Add(Judging.Hit, 162.81f, () => oracle?.CastFromHelper(Actions.MemorysEnd, at: new Placement(Vector3.Zero, 0f)));
+        world.Events.Add(Judging.None, 162.81f, () => world.Damage.Decide());
+        world.Events.Add(Judging.Hit, 162.81f, MemorysEnd);
+    }
+
+    private void MemorysEnd()
+    {
+        if (world.Damage.Missed) oracle?.CastFromHelper(ActionId.MemorysEndEnrage, at: new Placement(Vector3.Zero, 0f));
+        else oracle?.CastFromHelper(Actions.MemorysEnd, at: new Placement(Vector3.Zero, 0f));
     }
 
     private void ScheduleLeaving()
     {
-        world.Events.Add(Judging.None, 166.3f, stage.Hold.StopFacing);
-        world.Events.Add(Judging.Shown, 166.3f, () => oracle?.SetTargetable(false));
-        world.Events.Add(Judging.Shown, 166.39f, () => oracle?.PlayActionTimeline(TimelineId.OracleBeaten));
-        world.Events.Add(Judging.Shown, 167.32f, () => oracle?.SetModelState(4));
-        world.Events.Add(Judging.Shown, 172.81f, () => oracle?.PlayActionTimeline(TimelineId.OracleRises));
-        world.Events.Add(Judging.Shown, 173.74f, () => oracle?.SetModelState(0));
-        world.Events.Add(Judging.Shown, 174.41f, () => oracle?.PlayActionTimeline(TimelineId.OracleHide));
-        world.Events.Add(Judging.None, OracleGoneAt, () => oracle?.Despawn());
+        world.Events.Add(Judging.None, 166.3f, () => world.Damage.AfterCheck(stage.Hold.StopFacing));
+        world.Events.Add(Judging.Shown, 166.3f, () => world.Damage.AfterCheck(() => oracle?.SetTargetable(false)));
+        world.Events.Add(Judging.Shown, 166.39f, () => world.Damage.AfterCheck(() => oracle?.PlayActionTimeline(TimelineId.OracleBeaten)));
+        world.Events.Add(Judging.Shown, 167.32f, () => world.Damage.AfterCheck(() => oracle?.SetModelState(4)));
+        world.Events.Add(Judging.Shown, 172.81f, () => world.Damage.AfterCheck(() => oracle?.PlayActionTimeline(TimelineId.OracleRises)));
+        world.Events.Add(Judging.Shown, 173.74f, () => world.Damage.AfterCheck(() => oracle?.SetModelState(0)));
+        world.Events.Add(Judging.Shown, 174.41f, () => world.Damage.AfterCheck(() => oracle?.PlayActionTimeline(TimelineId.OracleHide)));
+        world.Events.Add(Judging.None, OracleGoneAt, () => world.Damage.AfterCheck(() => oracle?.Despawn()));
     }
 
     private static void AutoAttack(FruP3Stage stage)

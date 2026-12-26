@@ -124,6 +124,9 @@ public class Configuration : IPluginConfiguration
     // Survivable hits kill a human player whose mitigation is below the hit's threshold; off, they always survive. Gated by EnableUserActions.
     public bool EnableTankMitigation { get; set; } = true;
 
+    // A phase whose enrage the party's damage doesn't beat ends the run (DamageRace).
+    public bool DamageChecks { get; set; } = true;
+
     // Firewall opcode config — updated automatically by OpcodeUpdater on game version change.
     public uint[] ZoneDownOpcodes { get; set; } = [];
     public string ZoneFirewallGameVersion { get; set; } = "";

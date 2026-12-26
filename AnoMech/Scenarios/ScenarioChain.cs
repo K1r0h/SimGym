@@ -111,9 +111,9 @@ public abstract class ScenarioChain : IScenario
                 Begin(world, leg.Scenario, strat);
                 continue;
             }
-            world.Events.Add(Judging.None, at + leg.ArrivesAt, () => ArriveIn(world, leg.Scenario.Phase));
+            world.Events.Add(Judging.None, at + leg.ArrivesAt, () => world.Damage.AfterCheck(() => ArriveIn(world, leg.Scenario.Phase)));
             at += leg.StartsAt;
-            world.Events.Add(Judging.None, at, () => Begin(world, leg.Scenario, strat));
+            world.Events.Add(Judging.None, at, () => world.Damage.AfterCheck(() => Begin(world, leg.Scenario, strat)));
         }
     }
 

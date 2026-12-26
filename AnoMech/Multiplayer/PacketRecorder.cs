@@ -375,6 +375,7 @@ internal sealed class PacketRecorder
         public float TotalCastTime => inner.TotalCastTime;
         public uint Health => inner.Health;
         public uint MaxHealth => inner.MaxHealth;
+        public void SetHealth(uint health, uint maxHealth) => inner.SetHealth(health, maxHealth);
         public uint Mana => inner.Mana;
         public uint MaxMana => inner.MaxMana;
         public byte TargetableStatus => inner.TargetableStatus;

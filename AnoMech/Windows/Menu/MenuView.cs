@@ -14,7 +14,7 @@ public sealed record MenuFacts
     public bool InInstance { get; init; }
     public bool InInn { get; init; }
     public IScenario? ActiveScenario { get; init; }
-    public (SessionStatus Status, bool Ended, IScenario Scenario, IReadOnlyList<RunIssue> Issues)? LastRun { get; init; }
+    public (SessionStatus Status, bool Ended, IScenario Scenario, IReadOnlyList<RunIssue> Issues, IReadOnlyList<CheckResult> Checks)? LastRun { get; init; }
     public string? StartRefusal { get; init; }
     public bool Waiting { get; init; }
     public bool GodMode { get; init; }
@@ -179,11 +179,19 @@ public sealed record MenuView
         var notes = new List<string>();
         if (facts.StartRefusal is { } refusal) notes.Add(refusal);
         if (facts is { InInn: false, InInstance: false }) notes.Add("Scenarios can only be started from an inn: return to one to run a scenario.");
-        if (facts.LastRun is { } run && (!run.Ended || run.Scenario == model.Scenario))
-            notes.AddRange(run.Issues.Select(issue => FormattableString.Invariant($"{issue.Time:F1}s  {issue.Description}")));
+        if (facts.LastRun is { } run && (!run.Ended || run.Scenario == model.Scenario)) notes.AddRange(RunNotes(run.Issues, run.Checks));
         else if (notes.Count == 0 && model.Scenario != null)
             notes.Add("Ready. Start loads the arena and begins.");
         return notes;
+    }
+
+    // The one that ended the run first: a missed damage check, else what went wrong, else how the last check went.
+    public static IEnumerable<string> RunNotes(IReadOnlyList<RunIssue> issues, IReadOnlyList<CheckResult> checks)
+    {
+        var results = checks.Reverse().Select(check => (check.Met, Text: check.Describe())).ToList();
+        return results.Where(check => !check.Met).Select(check => check.Text)
+            .Concat(issues.Select(issue => FormattableString.Invariant($"{issue.Time:F1}s  {issue.Description}")))
+            .Concat(results.Where(check => check.Met).Select(check => check.Text));
     }
 
     // The first notes that fit, wrapped lines counted, and how many are left over.

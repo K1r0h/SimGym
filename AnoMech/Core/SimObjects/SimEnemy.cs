@@ -234,6 +234,13 @@ public sealed class SimEnemy : SimNpc
         manualInEnemyList = inEnemyList;
     }
 
+    // What its HP bars show; nothing in the sim lowers it by itself.
+    public void SetHealth(uint health, uint maxHealth)
+    {
+        if (Dead || Proxy is not { Exists: true } chara || chara.Health == health && chara.MaxHealth == maxHealth) return;
+        chara.SetHealth(health, maxHealth);
+    }
+
     // Nothing reads it on its own: a cast aims at it only when the scenario passes it.
     public SimCharacter? Target { get; private set; }
 
