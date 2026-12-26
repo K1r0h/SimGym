@@ -327,6 +327,9 @@ public class FruTankHoldTests
     [TestCase(MainTank, null)]
     [TestCase(OffTank, null)]
     [TestCase(OffTank, 17.5f)]
+    // During the cast: the first stays on who held her as it began.
+    [TestCase(OffTank, 9f)]
+    [TestCase(OffTank, 15f)]
     public void EachWingFacesItsTank(PartyRole human, float? provokesAt)
     {
         var faced = new List<PartyRole>();
@@ -343,17 +346,17 @@ public class FruTankHoldTests
     }
 
     [Test]
-    public void TheWingTurnsToAHumanWhoTookHer()
+    public void TheFirstWingTurnsToAHumanWhoTookHerBeforeTheCast()
     {
         var angles = new List<float>();
         Play(typeof(FruP5ParadiseRegainedScenario), OffTank, 17f, p =>
         {
-            if (p.Crossed(14f)) Provoke(p, OffTank, BNpcBaseId.Pandora);
+            if (p.Crossed(7.5f)) Provoke(p, OffTank, BNpcBaseId.Pandora);
         }, (p, e) =>
         {
             if (e.Action.ActionId is ActionId.WingsCleaveDark or ActionId.WingsCleaveLight)
                 angles.Add(AngleTo(e.Caster.Position, e.Caster.Rotation, p.Member(OffTank)!.Position));
-        }, 13f, HumanSpot);
+        }, 7f, HumanSpot);
         Assert.That(angles, Has.Count.EqualTo(1));
         Assert.That(angles[0], Is.LessThan(0.02f));
     }

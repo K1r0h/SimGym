@@ -21,6 +21,8 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
     private SimEnemy? pandora => stage.Pandora;
     private readonly MapEffectTower?[] towers = new MapEffectTower?[3];
     private SimTether? wingTether;
+    // Who the first wing goes to: settled as the cast starts, whoever provokes during it.
+    private SimCharacter? firstWingTank;
 
     // speaks: in retail the battle talk comes with the phase's first one only.
     public void Schedule(bool speaks = true)
@@ -33,6 +35,7 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
         if (speaks) world.Events.Add(Judging.Shown, 7.27f, () => stage.BattleTalk(0x27, RyneBattleTalk));
         world.Events.Add(8.3f, () =>
         {
+            firstWingTank = stage.Hold.Tank;
             pandora?.SetModelState(4);
             TetherWingBait(0);
             pandora?.Cast(state.DarkFirst ? ActionId.WingsDarkThenLight : ActionId.WingsLightThenDark, animationLock: 0.2f);
@@ -41,13 +44,13 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
         world.Events.Add(12.4f, TargetWingBait);
         if (speaks) world.Events.Add(Judging.Shown, 12.4f, () => stage.BattleTalk(0x28, GaiaBattleTalk));
         world.Events.Add(TowerShowAt(2), () => ShowTower(2));
-        world.Events.Add(15.5f, FaceTank);
+        world.Events.Add(15.5f, () => FaceTank(firstWingTank));
         world.Events.Add(TowerHitAt(0), () => { ResolveTower(0); WingCleave(0); });
         world.Events.Add(16.5f, () => WingBuster(0));
         world.Events.Add(17f, () => TetherWingBait(1));
         world.Events.Add(TowerHitAt(1), () => ResolveTower(1));
         world.Events.Add(Judging.None, 18.8f, () => stage.Hold.SwapTo(PartyRole.OffTank));
-        world.Events.Add(19.4f, () => { FaceTank(); WingCleave(1); });
+        world.Events.Add(19.4f, () => { FaceTank(stage.Hold.Tank); WingCleave(1); });
         world.Events.Add(20.2f, () => { WingBuster(1); pandora?.SetModelState(0); });
         world.Events.Add(20.7f, () => wingTether?.Despawn());
         world.Events.Add(TowerHitAt(2), () => ResolveTower(2));
@@ -72,9 +75,9 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
         towers[tower] = new MapEffectTower(world.Map, slot, state.TowerPosition(tower), TowerRadius, MapEffect.TowerOccupied[..2], MapEffect.DarklitTowerEmpty);
     }
 
-    private void FaceTank()
+    private void FaceTank(SimCharacter? tank)
     {
-        if (stage.Hold.Tank is { } tank) pandora?.Face(tank);
+        if ((tank.IsAlive() ? tank : stage.Hold.Tank) is { } facing) pandora?.Face(facing);
     }
 
     private void ResolveTower(int tower)
