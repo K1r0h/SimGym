@@ -14,6 +14,9 @@ public interface IUserActions : IDisposable
     void OnScenarioStart();
     void OnSessionEnd();
 
+    // Every cooldown of the player's ready again, as after a fight's own cutscene.
+    void ResetCooldowns();
+
     void Tick(float deltaSeconds);
 
     // Each step the server would show the rest of the party, whether the module is on or not:

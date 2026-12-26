@@ -5,6 +5,9 @@ namespace AnoMech.Tests;
 // Off by default, as when the user hasn't enabled the module.
 internal sealed class FakeUserActions : IUserActions
 {
+    public int CooldownResets { get; private set; }
+    public void ResetCooldowns() => CooldownResets++;
+
     public bool Enabled { get; set; }
     public event Action<PlayerAction>? Acted;
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
 using AnoMech.Scenarios.Fru.P5ParadiseRegained;
@@ -32,8 +33,13 @@ public sealed class FruP5FullScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count) ((FruP5Ai)AiStrats[idx]).Run(state, world);
 
         paradise = null;
-        // A party always has it back by Pandora's Box.
-        world.Events.Add(Judging.None, 0f, () => world.Party.LimitBreak.Set(3f));
+        world.Events.Add(Judging.None, 0f, () =>
+        {
+            // A party always has it back by Pandora's Box.
+            world.Party.LimitBreak.Set(3f);
+            // The cutscene before the phase gives everyone their cooldowns back.
+            Natives.UserActions.ResetCooldowns();
+        });
         var stage = new FruP5Stage(world);
         new FruP5Interludes(stage).Schedule();
         for (var i = 0; i < FruP5State.FulgentBlades; i++)

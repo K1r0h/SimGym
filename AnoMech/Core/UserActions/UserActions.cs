@@ -90,6 +90,8 @@ public sealed unsafe class UserActions : IUserActions
     public void Disable() => Enabled = false;
 
     // Called by Game at scenario start.
+    public void ResetCooldowns() => RecastTimes.ClearAll();
+
     public void OnScenarioStart()
     {
         pendingResolve = false;
