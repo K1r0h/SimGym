@@ -20,6 +20,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     internal PlayerLink Link => motion.Link;
 
+    // Seconds the client goes on moving its player by itself.
+    internal float ForcedMoveLeft => motion.HoldLeft;
+
     // The tank stance, which outlives a death and a restart. The real one, held on entering the zone,
     // is shown again on leaving: the server never heard of any change to it.
     internal ushort? Stance { get; set; }
