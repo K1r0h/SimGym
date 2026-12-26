@@ -65,6 +65,8 @@ public sealed class Game : IDisposable
     private (Action<string?>? Resolved, float Waited)? zoneLoad;
 
     private static readonly TimeSpan ZoneInStartDelay = TimeSpan.FromSeconds(2);
+    // Counts every start, stop and leave, for the start that waits out the delay.
+    private int runsEnded;
 
     // Zones in first unless already staying in the run's zone in `mode`; a stay entered in another
     // mode refuses the run rather than playing it there. A fresh zone-in prepares the run once the
@@ -85,7 +87,12 @@ public sealed class Game : IDisposable
                 return;
             }
             PrepareRunNow(p);
-            Plugin.Framework.RunOnTick(() => StartScenario(p, resolved), ZoneInStartDelay);
+            var asked = runsEnded;
+            Plugin.Framework.RunOnTick(() =>
+            {
+                if (asked == runsEnded) StartScenario(p, resolved);
+                else resolved?.Invoke("another start, a stop or a leave came first");
+            }, ZoneInStartDelay);
         });
     }
 
@@ -167,6 +174,7 @@ public sealed class Game : IDisposable
     
     private void EndRun()
     {
+        runsEnded++;
         if (run is { } ending)
         {
             run = null;
