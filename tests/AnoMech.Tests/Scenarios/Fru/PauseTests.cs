@@ -122,4 +122,26 @@ public class PauseTests
         });
         Assert.That(Vector3.Distance(back, landing), Is.LessThan(0.5f), $"back at {back}, not {landing}");
     }
+
+    [Test]
+    public void StoppingWhileItCountsBackInEndsThePause()
+    {
+        float? counting = null, left = null;
+        var stopped = false;
+        ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 1, new ScenarioRunOptions
+        {
+            Probe = p =>
+            {
+                if (stopped || p.Time < 5f) return;
+                stopped = true;
+                p.Game.TogglePause();
+                p.Game.TogglePause();
+                counting = p.Game.LastRun!.ResumesIn;
+                p.Game.LeaveNow();
+                left = p.Game.LastRun.ResumesIn;
+            },
+            StopAt = 5.1f,
+        });
+        Assert.That((counting, left), Is.EqualTo(((float?)3f, (float?)null)));
+    }
 }

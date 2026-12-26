@@ -407,6 +407,8 @@ public sealed class ScenarioSession
     public void End()
     {
         Ended = true;
+        heldAt = null;
+        ResumesIn = null;
         if (countingDown) Natives.Countdown.Stop();
         world.Failed -= OnMechanicFailed;
         world.Damage.Decided -= checks.Add;
