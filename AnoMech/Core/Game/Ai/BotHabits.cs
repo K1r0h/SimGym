@@ -151,6 +151,10 @@ public sealed class BotHabits(SimWorld world)
     // run, asks for less than all of them.
     public float MistakeShare { get; set; } = 1f;
 
+    // Bots with nothing else to do turn to the boss. Off for a fight whose strats count on them still
+    // facing the way they came.
+    public bool FaceBoss { get; set; }
+
     private Style? style;
     private readonly Bot?[] bots = new Bot?[8];
 
@@ -212,6 +216,7 @@ public sealed class BotHabits(SimWorld world)
     internal void StartRun(BotMovement level)
     {
         MistakeShare = 1f;
+        FaceBoss = false;
         style = level switch { BotMovement.Human => Human, BotMovement.Messy => Messy, _ => null };
         for (var i = 0; i < bots.Length; i++)
             bots[i] = style is null ? null : new Bot(world.Rng.Fork($"bot-habits-{i}"), world.Rng.Fork($"bot-fidgets-{i}"), (PartyRole)i, style);
@@ -530,11 +535,15 @@ public sealed class BotHabits(SimWorld world)
         return homeward == turnsBack ? way : -way;
     }
 
-    private Vector3? NearestBoss(Vector3 from)
+    // Who a bot with nothing else to do looks at.
+    internal Vector3? BossFor(SimPartyNpc member)
+        => FaceBoss && NearestBoss(member.Position, float.PositiveInfinity) is { } boss && FlatDistance(boss, member.Position) > 0.5f ? boss : null;
+
+    private Vector3? NearestBoss(Vector3 from, float reach = BossReach)
     {
         Vector3? nearest = null;
         foreach (var child in world.Children)
-            if (child is SimEnemy { Targetable: true, IsActive: true } enemy && FlatDistance(enemy.Position, from) < (nearest is { } best ? FlatDistance(best, from) : BossReach))
+            if (child is SimEnemy { Targetable: true, IsActive: true } enemy && FlatDistance(enemy.Position, from) < (nearest is { } best ? FlatDistance(best, from) : reach))
                 nearest = enemy.Position;
         return nearest;
     }

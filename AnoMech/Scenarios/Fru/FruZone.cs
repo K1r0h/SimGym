@@ -54,5 +54,9 @@ public sealed class FruZone : IZone
 
     public DutyInitData DutyInitData => FruReplayData.DutyInitData;
 
-    public void Run(SimWorld world) => world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
+    public void Run(SimWorld world)
+    {
+        world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
+        world.BotHabits.FaceBoss = true;
+    }
 }

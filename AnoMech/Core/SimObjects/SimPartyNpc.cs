@@ -30,13 +30,47 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         this.habits = habits;
     }
 
-    private protected override WalkOrder AsFollowed(WalkOrder order) => habits.Follow(this, order);
-    private protected override Vector3 AsAimed(Vector3 target) => habits.Aim(this, target);
+    // How long a bot stands before it turns to the boss, and how far off that facing it lets pass.
+    private const float TurnsToBossAfter = 0.2f;
+    private const float BossFacingSlack = 0.1f;
+
+    // The strat or a mechanic turned it somewhere, which holds until it walks again.
+    private bool aimed;
+    private float idleFor;
+
+    private protected override WalkOrder AsFollowed(WalkOrder order)
+    {
+        // A sidestep is the bot's own, and doesn't turn it.
+        if (!order.Sidesteps) aimed = order.FinalRotation is not null;
+        return habits.Follow(this, order);
+    }
+
+    private protected override Vector3 AsAimed(Vector3 target)
+    {
+        aimed = true;
+        return habits.Aim(this, target);
+    }
 
     public override void Tick(float deltaSeconds)
     {
         habits.Fidget(this);
         base.Tick(deltaSeconds);
+        FaceBoss(deltaSeconds);
+    }
+
+    private void FaceBoss(float deltaSeconds)
+    {
+        idleFor = AtEase && this.IsAlive() ? idleFor + deltaSeconds : 0f;
+        if (aimed || idleFor < TurnsToBossAfter || habits.BossFor(this) is not { } boss) return;
+        var facing = this.Placement().Face(boss).Rotation;
+        if (MathF.Abs(MathF.IEEERemainder(facing - Rotation, MathF.Tau)) > BossFacingSlack) TurnTo(facing);
+    }
+
+    internal override void ClearRunState()
+    {
+        base.ClearRunState();
+        aimed = false;
+        idleFor = 0f;
     }
 
     // A bot's button press: the animation, then the same JobActions effects a player's press applies.
