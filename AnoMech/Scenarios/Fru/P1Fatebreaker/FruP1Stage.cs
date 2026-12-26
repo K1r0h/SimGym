@@ -95,12 +95,13 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
         foreach (var cone in cones) caster?.CastFromHelper(Actions.CyclonicBreakRepeat, at: cone.AddToRotation(turn));
     }
 
-    // Retail's pair stacks always go on the four DPS.
+    // Retail's pair stacks always go on the four DPS. The spread comes out of a helper on each player,
+    // and its lightning shows where the helper stands.
     public void PairsOrSpread(SimEnemy? caster, bool pairs)
     {
         foreach (var role in Enum.GetValues<PartyRole>())
             if ((!pairs || role.IsDps()) && Living(role) is { } target)
-                caster?.CastFromHelper(pairs ? Actions.Sinsmoke : Actions.Sinsmite, target, at: Center);
+                caster?.CastFromHelper(pairs ? Actions.Sinsmoke : Actions.Sinsmite, target, at: pairs ? Center : target.Placement());
     }
 
     // On the marked tank and on whoever stands nearest them.
