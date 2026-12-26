@@ -41,6 +41,9 @@ internal sealed class FakeCharacter(uint entityId, string name)
 
     public bool IsCasting { get; set; }
     public uint CastActionId { get; set; }
+
+    // ActorCastData.Unlogged of that cast.
+    public bool CastIsShown { get; set; }
     public float CurrentCastTime { get; set; }
     public float TotalCastTime { get; set; }
 

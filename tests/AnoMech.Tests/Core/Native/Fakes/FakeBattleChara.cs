@@ -79,6 +79,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
             });
         a.IsCasting = true;
         a.CastActionId = cast.ActionId;
+        a.CastIsShown = cast.Unlogged;
         a.CurrentCastTime = 0f;
         a.TotalCastTime = cast.CastTime;
     }
@@ -205,8 +206,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {
-        // No bot has a cast of its own to call off.
-        var dropsShown = category == 0x0F && slot >= 0 && EntityId >> 28 == 1;
+        var dropsShown = category == 0x0F && Actor is { CastIsShown: true };
         Record(dropsShown ? ShownCastDropped : slot < 0 ? "ac_self" : "ac", $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));
         switch (category)
         {
@@ -218,6 +218,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
                 {
                     casting.IsCasting = false;
                     casting.CastActionId = 0;
+                    casting.CastIsShown = false;
                 }
                 break;
             case 0x3F: // ModelState
