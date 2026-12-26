@@ -300,6 +300,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     // ── Effects ──────────────────────────────────────────────────────────────
 
     public ushort GetTetherId(byte slot) => Actor is { } a && a.Tethers.TryGetValue(slot, out var id) ? id : (ushort)0;
+    public bool HasStatus(ushort statusId) => Actor?.StatusSlots.Any(s => s.StatusId == statusId) == true;
 
 
     public void Despawn()

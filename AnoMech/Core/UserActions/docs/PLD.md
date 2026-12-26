@@ -10,8 +10,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Riot Blade | 15 | ➖ | Combo; MP out of scope. |
 | Total Eclipse | 7381 | ➖ | AoE combo starter. |
 | Shield Bash | 16 | ➖ | Stun on target. |
-| Iron Will | 28 | ➖ | Tank stance toggle, non-rotational. |
-| Release Iron Will | 32065 | ➖ | Stance toggle. |
+| Iron Will | 28 | ✅ | Tank stance (79), kept through deaths and restarts. |
+| Release Iron Will | 32065 | ✅ | Ends the stance. |
 | Shield Lob | 24 | ➖ | Ranged enmity. |
 | Rage of Halone | 21 | ➖ | Combo finisher; no self-status. |
 | Spirits Within | 29 | ➖ | MP restore. |
@@ -30,7 +30,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Holy Spirit | 7384 | ⚠️ | Consumes Divine Might and a Requiescat stack in one cast; should consume Divine Might alone. |
 | Intervene | 16461 | ➖ | Gap closer, native charges. |
 | Requiescat | 7383 | ✅ | Requiescat (1368, 4 stk) + Confiteor Ready (3019). |
-| Passage of Arms | 7385 | ➖ | Mitigation cone. |
+| Passage of Arms | 7385 | ✅ | Passage of Arms (1175) until moving, turning or acting; Arms Up (1176) on the party behind. |
 | Holy Circle | 16458 | ⚠️ | Same double-consume as Holy Spirit. |
 | Atonement | 16460 | ✅ | Consumes Atonement Ready (1902) + grants Supplication Ready (3827). |
 | Supplication | 36918 | ✅ | Consumes Supplication Ready (3827) + grants Sepulchre Ready (3828). |
@@ -49,7 +49,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Oath Mastery: +5 Oath per landed auto-attack (`JobActions.AutoAttacks`); Oath is seeded to 100 at scenario start (`JobActions.StartingResources`). Otherwise no trait gaps — the enhancement traits (Enhanced Fight or Flight, Divine Magic Mastery, Enhanced Prominence, Sword Oath, Enhanced Requiescat, Enhanced Blade of Valor) fold into their action rows; the rest are potency or native upgrades (➖).
 
 ## Role actions
-Rampart, Low Blow, Provoke, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
 
 ## Not simulated
 - **Holy Spirit / Holy Circle double-consume.** Each removes Divine Might (2673) and decrements a Requiescat (1368) stack in the same cast; in-game Divine Might is prioritized and spent alone, so a stack can be burned one cast early.

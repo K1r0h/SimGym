@@ -9,8 +9,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Maim | 37 | ✅ | Combo +10 Beast. |
 | Berserk | 38 | ➖ | Native upgrade to Inner Release at max level. |
 | Overpower | 41 | ➖ | AoE combo starter. |
-| Defiance | 48 | ❌ | Tank-stance status (91) icon never applied. |
-| Release Defiance | 32066 | ➖ | Cancels stance. |
+| Defiance | 48 | ✅ | Tank stance (91), kept through deaths and restarts. |
+| Release Defiance | 32066 | ✅ | Ends the stance. |
 | Tomahawk | 46 | ➖ | |
 | Storm's Path | 42 | ✅ | Combo +20 Beast. |
 | Thrill of Battle | 40 | ➖ | Self max-HP buff. |
@@ -44,9 +44,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Inner Release | ❌ | Burgeoning Fury (max 3)→Wrathful→Primal Wrath swap not modelled. |
 
 ## Role actions
-Rampart, Low Blow, Provoke, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
 
 ## Not simulated
 - **Primal Wrath chain (Lv96+).** Inner Release doesn't grant Burgeoning Fury (3833), so Wrathful (3901) never sets and the Inner Release→Primal Wrath (36924) swap never fires. Needs a conditional per-hit grant on Fell Cleave/Decimate while Inner Release is active — not expressible in the per-cast table.
-- **Defiance (48) stance icon (91).** Not applied; no rotational impact.
 - **Inner Strength (2663).** Inner Release's CC-immunity icon not applied.

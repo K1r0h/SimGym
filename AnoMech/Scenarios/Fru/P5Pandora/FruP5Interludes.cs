@@ -33,23 +33,23 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
         // Retail's cutscene leaves her standing there.
         world.Events.Add(Judging.Shown, PandoraAppearsAt, stage.SpawnPandora);
         world.Events.Add(Judging.Shown, 5.76f, () => stage.PandoraSays(0x24));
-        world.Events.Add(Judging.None, 6.5f, HoldHer);
-        foreach (var at in ParadiseRegainedAt) world.Events.Add(Judging.None, at - FruP5ParadiseRegained.CastAt, () => pandora?.KeepFacing(null));
-        foreach (var at in PolarizingStrikesAt) world.Events.Add(Judging.None, at + FruP5PolarizingStrikes.EchoAt(FruP5PolarizingStrikes.Rounds - 1) - 1f, HoldHer);
-        foreach (var at in AutoAttacksAt)
-        {
-            world.Events.Add(Judging.Shown, at, stage.SwingAtTanks);
-            world.Events.Add(Judging.None, at + AutoAttackLandsAfter, stage.AutoAttackTanks);
-        }
+        world.Events.Add(Judging.None, 6.5f, stage.Hold.Face);
+        foreach (var at in PolarizingStrikesAt) world.Events.Add(Judging.None, at + FruP5PolarizingStrikes.EchoAt(FruP5PolarizingStrikes.Rounds - 1) - 1f, stage.Hold.Face);
+        ScheduleAutoAttacks(stage);
         SchedulePandorasBox();
         ScheduleTalk();
         ScheduleEnrage();
     }
 
-    private void HoldHer()
+    // For a run of one mechanic: those from `startsAt` on the phase's clock, where its own begins, to `until`.
+    public static void ScheduleAutoAttacks(FruP5Stage stage, float startsAt = 0f, float until = float.PositiveInfinity)
     {
-        pandora?.SetTarget(stage.HerTank, follow: false);
-        pandora?.KeepFacing(stage.HerTank);
+        foreach (var at in AutoAttacksAt)
+        {
+            if (at <= startsAt || at >= until) continue;
+            stage.World.Events.Add(Judging.Shown, at - startsAt, stage.SwingAtTanks);
+            stage.World.Events.Add(Judging.None, at - startsAt + AutoAttackLandsAfter, stage.AutoAttackTanks);
+        }
     }
 
     private void SchedulePandorasBox()

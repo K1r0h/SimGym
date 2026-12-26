@@ -25,6 +25,9 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
 
     public SimWorld World => world;
     public SimEnemy? Fatebreaker { get; private set; }
+    public FruTankHold Hold { get; } = new(world, PartyRole.MainTank);
+
+    private SimCharacter? marked;
 
     public void At(float time, Action act, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(Judging.Unknown, time, act, file, line);
@@ -33,14 +36,17 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
         => world.Events.Add(judging, time - startsAt, act, file, line);
 
     public void SpawnFatebreaker(bool hidden)
-        => Fatebreaker = world.SpawnEnemy(new EnemySpawnConfig(
+    {
+        Fatebreaker = Hold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Fatebreaker,
             NameId: BNpcNameId.Fatebreaker,
             Level: Level,
             Targetable: !hidden,
             Visibility: hidden ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
             Placement: Center,
-            LayoutId: LayoutId.Fatebreaker));
+            LayoutId: LayoutId.Fatebreaker)));
+        Hold.Face();
+    }
 
     // He waits north of the middle and runs in as he is pulled, then turns to the tank going north.
     public void WaitForThePull(float pullsIn)
@@ -61,8 +67,6 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
             LayoutId: LayoutId.FatebreakersImage));
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
-
-    public SimCharacter? MainTank => Living(PartyRole.MainTank);
 
     public IEnumerable<SimCharacter> NearestTo(SimCharacter who)
         => world.Party.ActiveMembers().Where(m => m != who).OrderBy(m => Vector3.Distance(m.Position, who.Position));
@@ -99,9 +103,9 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
     // On the marked tank and on whoever stands nearest them.
     public void ExplodePowderMark()
     {
-        if (MainTank is not { } marked) return;
-        Fatebreaker?.CastFromHelper(Actions.BurnMark, at: marked.Placement());
-        if (NearestTo(marked).FirstOrDefault() is { } nearest) Fatebreaker?.CastFromHelper(Actions.BurnMark, at: nearest.Placement());
+        if (marked is not { } tank || !tank.IsAlive()) return;
+        Fatebreaker?.CastFromHelper(Actions.BurnMark, at: tank.Placement());
+        if (NearestTo(tank).FirstOrDefault() is { } nearest) Fatebreaker?.CastFromHelper(Actions.BurnMark, at: nearest.Placement());
     }
 
     public static void Line(SimEnemy? image, EnemyAction strike, EnemyAction followUp, Placement from)
@@ -113,8 +117,19 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
 
     public void PowderMarkTrail()
     {
-        MainTank?.AttachLockonVfx(LockonId.PowderMarkTrail);
-        Fatebreaker?.Cast(Actions.PowderMarkTrail, MainTank);
+        marked = Hold.Tank;
+        marked?.AttachLockonVfx(LockonId.PowderMarkTrail);
+        Fatebreaker?.Cast(Actions.PowderMarkTrail, marked);
+    }
+
+    // Retail holds them through his casts and for as long as he is away.
+    public void AutoAttacks(params float[] times)
+    {
+        foreach (var time in times)
+            At(Judging.None, time, () =>
+            {
+                if (Hold.Tank is { } tank) Fatebreaker?.Cast(Actions.FatebreakerAutoAttack, tank);
+            });
     }
 
     public void BurnishedGlory() => Fatebreaker?.Cast(Actions.BurnishedGlory);

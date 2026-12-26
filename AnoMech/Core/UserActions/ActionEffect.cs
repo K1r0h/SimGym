@@ -74,6 +74,18 @@ internal sealed class StatusEffect(ushort statusId, float duration, ushort? stat
     public void Apply(ActionContext ctx) => ctx.OnServer(() => ctx.Grant(ctx.Caster, statusId, duration, statusParam));
 }
 
+// Leaf: take up a tank stance, or drop it. Reuse ends it too.
+internal sealed class StanceEffect(ushort statusId, bool release = false) : IActionEffect
+{
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
+    {
+        var takesUp = !release && !ctx.Caster.HasStatus(statusId);
+        if (takesUp) ctx.Grant(ctx.Caster, statusId, 0f, null);
+        else ctx.Caster.RemoveStatus(statusId);
+        if (ctx.Caster is SimPlayer player) player.Stance = takesUp ? statusId : null;
+    });
+}
+
 // Leaf: remove the first dispellable status (Status sheet CanDispel) from each friendly recipient.
 // The status is picked at the press and comes off 1.11s later, as the game's does.
 internal sealed class DispelEffect : IActionEffect

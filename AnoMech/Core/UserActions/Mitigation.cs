@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
@@ -7,10 +8,10 @@ namespace AnoMech.Core.UserActions;
 
 // What one status contributes to surviving a hit. Everything is a fraction (0.20f = 20%)
 // except ShieldPotency; a status sets only what it grants. ShieldHp and MaxHp are fractions
-// of the target's max HP.
+// of the target's max HP. Block is a guaranteed block, which two of them don't make a second one.
 public readonly record struct Mitigation(
     float Damage = 0f, float Magic = 0f, float Physical = 0f,
-    float ShieldHp = 0f, float ShieldPotency = 0f, float MaxHp = 0f)
+    float ShieldHp = 0f, float ShieldPotency = 0f, float MaxHp = 0f, float Block = 0f)
 {
     // Rough: fitted to a tank's own shields. A healer's potency is worth more HP per point.
     public const float ShieldHpPerPotency = 0.00015f;
@@ -34,7 +35,9 @@ public readonly record struct Mitigation(
         [82]   = new(Damage: Invulnerable),                   // Hallowed Ground
         [3829] = new(Damage: 0.40f),   // Guardian
         [3830] = new(ShieldPotency: 1000f),   // Guardian's Will
-        [77]   = new(Damage: 0.20f),   // Bulwark (guaranteed block; the real reduction scales with the shield)
+        [77]   = new(Block: 0.20f),    // Bulwark (guaranteed block; the real reduction scales with the shield)
+        [1175] = new(Block: 0.20f),    // Passage of Arms
+        [1176] = new(Damage: 0.15f),   // Arms Up (Passage of Arms, on whoever stands behind)
         [2674] = new(Damage: 0.15f),   // Holy Sheltron
         [2675] = new(Damage: 0.15f),   // Knight's Resolve
         [1174] = new(Damage: 0.10f),   // Intervention
@@ -78,13 +81,15 @@ public readonly record struct Mitigation(
     {
         var taken = 1f;
         var pool = 1f;
+        var block = 0f;
         foreach (var id in statusIds)
         {
             if (!ByStatusId.TryGetValue(id, out var m)) continue;
             taken *= (1f - m.Damage) * (1f - (type.IsMagic ? m.Magic : type.IsPhysical ? m.Physical : 0f));
+            block = MathF.Max(block, m.Block);
             pool += m.ShieldFractionOfMaxHp + m.MaxHp;
         }
-        return 1f - taken / pool;
+        return 1f - taken * (1f - block) / pool;
     }
 
     // Banked shield as a fraction of max HP: what the gold overlay on the HP bar shows.

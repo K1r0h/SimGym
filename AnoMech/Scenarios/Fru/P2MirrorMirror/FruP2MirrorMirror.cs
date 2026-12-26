@@ -29,9 +29,10 @@ internal sealed class FruP2MirrorMirror(FruP2Stage stage, FruP2MirrorMirrorState
 
     public void Schedule()
     {
+        world.Events.Add(Judging.None, 0f, stage.Hold.Face);
         world.Events.Add(Judging.Shown, 5f, () => usurper?.Cast(Actions.MirrorMirror));
         world.Events.Add(10.04f, ShowMirrors);
-        world.Events.Add(UsurperFollowsAt, () => usurper?.SetTarget(world.Party.Get(PartyRole.MainTank)));
+        world.Events.Add(UsurperFollowsAt, () => stage.Hold.Target(follow: true));
         world.Events.Add(Judging.Shown, 16.15f, () => usurper?.VoiceLine(VoiceLineId.ScytheKick));
         world.Events.Add(Judging.Shown, 16.15f, () => usurper?.Cast(Actions.ScytheKick));
         world.Events.Add(22.11f, LightUpTheRedMirrors);

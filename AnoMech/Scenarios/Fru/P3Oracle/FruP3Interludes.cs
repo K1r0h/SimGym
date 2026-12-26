@@ -31,7 +31,14 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
         ScheduleBetweenTheMechanics();
         ScheduleEnrage();
         ScheduleLeaving();
-        foreach (var at in AutoAttacksAt) world.Events.Add(Judging.None, at, AutoAttack);
+        ScheduleAutoAttacks(stage);
+    }
+
+    // For a run of one mechanic: those from `startsAt` on the phase's clock, where its own begins, to `until`.
+    public static void ScheduleAutoAttacks(FruP3Stage stage, float startsAt = 0f, float until = float.PositiveInfinity)
+    {
+        foreach (var at in AutoAttacksAt)
+            if (at > startsAt && at < until) stage.World.Events.Add(Judging.None, at - startsAt, () => AutoAttack(stage));
     }
 
     private void ScheduleArrival()
@@ -41,19 +48,21 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
         // Retail makes her visible without a timeline; the Oracle of P4 comes in with this one.
         world.Events.Add(Judging.Shown, 4.91f, () => oracle?.PlayActionTimeline(TimelineId.OracleShow));
         world.Events.Add(Judging.Shown, 4.91f, () => oracle?.SetTargetable(true));
+        world.Events.Add(Judging.None, 4.95f, stage.Hold.Face);
         world.Events.Add(Judging.Shown, JudgmentAt, () => oracle?.Cast(Actions.HellsJudgment));
         world.Events.Add(Judging.Shown, 8.62f, () => stage.OracleBattleTalk(0x1B));
+        world.Events.Add(Judging.None, 12.1f, stage.Hold.StopFacing);
         world.Events.Add(Judging.Shown, 12.14f, () => oracle?.Cast(ActionId.OracleReposition, animationLock: 1.1f));
         world.Events.Add(Judging.None, 12.72f, () => oracle?.SetPosition(new Placement(Vector3.Zero, MathF.PI)));
     }
 
     private void ScheduleBetweenTheMechanics()
     {
-        world.Events.Add(Judging.None, 72f, () => oracle?.SetTarget(stage.HerTank, follow: false));
-        world.Events.Add(Judging.None, 74.4f, () => oracle?.KeepFacing(stage.HerTank));
+        world.Events.Add(Judging.None, 72f, () => stage.Hold.Target());
+        world.Events.Add(Judging.None, 74.4f, stage.Hold.Face);
         ScheduleShockwavePulsar(74.58f);
         world.Events.Add(Judging.Shown, BlackHaloAt, BlackHalo);
-        world.Events.Add(Judging.None, 94f, () => oracle?.KeepFacing(null));
+        world.Events.Add(Judging.None, 94f, stage.Hold.StopFacing);
     }
 
     private void ScheduleShockwavePulsar(float at)
@@ -64,7 +73,7 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
 
     private void BlackHalo()
     {
-        if (stage.HerTank is not { } tank) return;
+        if (stage.Hold.Tank is not { } tank) return;
         tank.AttachLockonVfx(LockonId.BlackHalo);
         oracle?.Cast(Actions.BlackHalo, tank);
     }
@@ -73,14 +82,14 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
     // damage, so it always goes this way.
     private void ScheduleEnrage()
     {
-        world.Events.Add(Judging.None, 142.9f, () => oracle?.KeepFacing(stage.HerTank));
+        world.Events.Add(Judging.None, 142.9f, stage.Hold.Face);
         world.Events.Add(Judging.Shown, MemorysEndAt, () => oracle?.Cast(ActionId.MemorysEndCast, animationLock: 3.6f));
         world.Events.Add(Judging.Hit, 162.81f, () => oracle?.CastFromHelper(Actions.MemorysEnd, at: new Placement(Vector3.Zero, 0f)));
     }
 
     private void ScheduleLeaving()
     {
-        world.Events.Add(Judging.None, 166.3f, () => oracle?.KeepFacing(null));
+        world.Events.Add(Judging.None, 166.3f, stage.Hold.StopFacing);
         world.Events.Add(Judging.Shown, 166.3f, () => oracle?.SetTargetable(false));
         world.Events.Add(Judging.Shown, 166.39f, () => oracle?.PlayActionTimeline(TimelineId.OracleBeaten));
         world.Events.Add(Judging.Shown, 167.32f, () => oracle?.SetModelState(4));
@@ -90,8 +99,8 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
         world.Events.Add(Judging.None, OracleGoneAt, () => oracle?.Despawn());
     }
 
-    private void AutoAttack()
+    private static void AutoAttack(FruP3Stage stage)
     {
-        if (stage.HerTank is { } tank) oracle?.Cast(Actions.OracleAutoAttack, tank);
+        if (stage.Hold.Tank is { } tank) stage.Oracle?.Cast(Actions.OracleAutoAttack, tank);
     }
 }

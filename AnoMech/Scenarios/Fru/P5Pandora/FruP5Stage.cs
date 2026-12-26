@@ -16,20 +16,19 @@ internal sealed class FruP5Stage(SimWorld world)
 
     public SimWorld World => world;
     public SimEnemy? Pandora { get; private set; }
+    public FruTankHold Hold { get; } = new(world, PartyRole.MainTank);
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 
-    public SimCharacter? HerTank => Living(PartyRole.MainTank) ?? Living(PartyRole.OffTank);
-
     public void SpawnPandora()
-        => Pandora = world.SpawnEnemy(new EnemySpawnConfig(
+        => Pandora = Hold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Pandora,
             NameId: BNpcNameId.Pandora,
             Level: Level,
             Targetable: true,
             EnemyList: EnemyListMode.Always,
             Placement: new Placement(Vector3.Zero, MathF.PI),
-            LayoutId: LayoutId.PandoraP5));
+            LayoutId: LayoutId.PandoraP5)));
 
     public void SwingAtTanks() => Pandora?.Cast(ActionId.PandoraAttack, animationLock: 0.2f);
 

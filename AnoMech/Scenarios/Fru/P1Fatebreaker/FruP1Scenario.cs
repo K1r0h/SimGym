@@ -49,7 +49,11 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         if (parts.HasFlag(FruP1Parts.UtopianSky)) new FruP1UtopianSky(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) new FruP1ImageCyclonicBreak(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.TurnOfTheHeavens)) new FruP1TurnOfTheHeavens(stage, state).Schedule();
-        if (parts.HasFlag(FruP1Parts.BurnishedGlory)) stage.At(79.12f, stage.BurnishedGlory);
+        if (parts.HasFlag(FruP1Parts.BurnishedGlory))
+        {
+            stage.AutoAttacks(79.02f);
+            stage.At(79.12f, stage.BurnishedGlory);
+        }
         if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
         towers = parts.HasFlag(FruP1Parts.Towers) ? new FruP1Towers(stage, state) : null;
         towers?.Schedule();

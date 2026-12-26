@@ -90,6 +90,9 @@ public interface IBattleCharaProxy
 
     // ── Statuses ─────────────────────────────────────────────────────────────
 
+    // Whether the client shows the status on it, whoever put it there.
+    bool HasStatus(ushort statusId);
+
     // The server's status-list packet: statuses[i] lands in StatusManager slot i, slots past the
     // list are cleared. The client plays the lose/gain effects (loop VFX, param-driven looks) on
     // every slot whose id or source changes, and counts the remaining times down itself. Job,
