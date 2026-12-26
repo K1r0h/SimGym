@@ -128,6 +128,9 @@ public sealed class BotHabits(SimWorld world)
     private const float ShortestStop = 0.5f;
     private const float CorrectionMargin = 0.15f;
 
+    // The most a bot is back on its spot ahead of that.
+    private const float LatestReturn = 1f;
+
     private const float SmallestStep = 0.25f;
     private const float StepSpread = 0.7f;
     private const float AnotherStep = 0.45f;
@@ -157,6 +160,9 @@ public sealed class BotHabits(SimWorld world)
 
     private Style? style;
     private readonly Bot?[] bots = new Bot?[8];
+
+    // When each seat's walk that was put off (SetOff) starts, as far as is known; past ones stay.
+    private readonly float[] walksAt = new float[8];
 
     private sealed class Bot(Rng rng, Rng fidgets, PartyRole role, Style style)
     {
@@ -217,6 +223,7 @@ public sealed class BotHabits(SimWorld world)
     {
         MistakeShare = 1f;
         FaceBoss = false;
+        Array.Fill(walksAt, float.NegativeInfinity);
         style = level switch { BotMovement.Human => Human, BotMovement.Messy => Messy, _ => null };
         for (var i = 0; i < bots.Length; i++)
             bots[i] = style is null ? null : new Bot(world.Rng.Fork($"bot-habits-{i}"), world.Rng.Fork($"bot-fidgets-{i}"), (PartyRole)i, style);
@@ -397,6 +404,7 @@ public sealed class BotHabits(SimWorld world)
         var deadline = world.Events.Elapsed + latest;
         if (style is null || member is not SimPartyNpc { Role: var role } || bots[(int)role] is not { } bot)
         {
+            if (member is SimPartyNpc perfect) walksAt[(int)perfect.Role] = deadline;
             world.Events.Add(latest, () => walk(deadline), file, line);
             return;
         }
@@ -408,7 +416,13 @@ public sealed class BotHabits(SimWorld world)
         if (onTime) patience = 1f;
         Wait(MathF.Min(latest, MathF.Max(QuickestReaction, latest * patience)));
 
-        void Wait(float seconds) => world.Events.Add(Judging.None, seconds, () =>
+        void Wait(float seconds)
+        {
+            walksAt[(int)role] = world.Events.Elapsed + seconds;
+            world.Events.Add(Judging.None, seconds, Leave, file, line);
+        }
+
+        void Leave()
         {
             var left = deadline - world.Events.Elapsed;
             var busyUntil = LiesOnTheGround(member.Position, to) ? deadline : world.Events.LastHitBefore(deadline) ?? 0f;
@@ -418,7 +432,31 @@ public sealed class BotHabits(SimWorld world)
                 bot.Early = (deadline, walk);
             }
             else Wait(MathF.Min(left, busyUntil - world.Events.Elapsed + LookAhead));
-        }, file, line);
+        }
+    }
+
+    // How long a bot will stay where it stands, as far as can be told: until the strat's next order, whoever that is for,
+    // a push, or a step of its own.
+    internal float StandsUntil(SimPartyNpc member)
+    {
+        var now = world.Events.Elapsed;
+        if (!member.AtEase) return now;
+        var until = float.PositiveInfinity;
+        foreach (var (due, judging) in world.Events.Judgings)
+        {
+            if (judging is not (Judging.Order or Judging.Push) || due <= now) continue;
+            until = due;
+            break;
+        }
+        var slot = (int)member.Role;
+        if (walksAt[slot] > now) until = MathF.Min(until, walksAt[slot]);
+        if (bots[slot] is not { } bot) return until;
+        if (bot.Foreseen is { React: < 0f } ahead && ahead.OrderAt > now) until = MathF.Min(until, ahead.OrderAt + ahead.React);
+        if (bot.Home is not { } home) return until;
+        if (bot.FidgetAt > now) until = MathF.Min(until, bot.FidgetAt);
+        var off = FlatDistance(member.Position, home.Spot);
+        if (member.MoveDestination is not null) until = MathF.Min(until, BackBy(bot, home, off) - off / home.Speed - CorrectionMargin - LatestReturn);
+        return until;
     }
 
     // Seconds from an order to setting off. Nothing is counted for one given ahead of time, which was

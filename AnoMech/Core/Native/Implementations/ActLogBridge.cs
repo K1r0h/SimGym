@@ -112,6 +112,7 @@ internal static class ActLogBridge
 
     public static void Cast(uint sourceId, ActorCastData cast)
     {
+        if (cast.Unlogged) return;
         var targetId = cast.Target?.ObjectId ?? NoTarget;
         if (targetId == 0) targetId = NoTarget;
         var src = ActorState(sourceId);
@@ -132,6 +133,7 @@ internal static class ActLogBridge
 
     public static void Effect(uint sourceId, ActionEffectData effect, uint sequence)
     {
+        if (effect.Unlogged) return;
         var targets = effect.Targets;
         var name = ActionName(effect.ActionId);
         var src = ActorState(sourceId);

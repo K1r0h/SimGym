@@ -182,6 +182,7 @@ public sealed class ScenarioSession
         world.Damage.Decided += checks.Add;
         // An empty seat has nobody to do its share.
         world.Damage.StartRun(Plugin.Config.DamageChecks && Mode == SessionMode.Local && roster.All(slot => slot is not null));
+        world.BotAttacks.StartRun(Mode == SessionMode.Local);
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);
         instance.ApplyPhase(phase);
@@ -222,6 +223,7 @@ public sealed class ScenarioSession
         {
             StartMusic();
             world.Damage.Engage();
+            world.BotAttacks.Engage();
             return;
         }
         countingDown = true;
@@ -235,6 +237,7 @@ public sealed class ScenarioSession
         {
             world.Party.SetInCombat(true);
             world.Damage.Engage();
+            world.BotAttacks.Engage();
             StartMusic();
         });
         world.Events.Add(Judging.None, seconds + CountdownEndsAfterPull, Natives.Countdown.Stop);
@@ -262,6 +265,7 @@ public sealed class ScenarioSession
             if (!CanHold || world.Party.Player is not { } player) return;
             heldAt = new Placement(player.BodyPosition, player.Rotation);
             WasHeld = true;
+            world.BotAttacks.Interrupt();
             DiagnosticLog.Info($"[ScenarioSession] Paused at t={elapsed:F2}.");
             return;
         }
@@ -387,6 +391,7 @@ public sealed class ScenarioSession
         world.Events.Add(FreezeDelaySeconds, () =>
         {
             Paused = true;
+            world.BotAttacks.Interrupt();
             SettleFailure();
         });
     }

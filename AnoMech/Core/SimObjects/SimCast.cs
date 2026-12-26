@@ -56,6 +56,7 @@ public sealed class SimCast : ISimObject
 
     public void NativeCast(uint actionId, ActionType actionType, float omenDelay, float castTime, bool interruptible, float? rotation = null, Vector3? position = null, GameObjectId? targetId = null, GameObjectId? ballistaId = null)
     {
+        Scripted?.Invoke(actionId, castTime);
         var castRotation = rotation ?? parent.Rotation;
         parent.Proxy?.ReceiveActorCast(new ActorCastData(
             actionId, actionType, castTime, omenDelay, interruptible,
@@ -73,6 +74,7 @@ public sealed class SimCast : ISimObject
     public uint NativeActionEffect(uint actionId, float animationLock, ushort spellId, byte animationVariation, ActionType actionType, byte flags, float? rotation = null, Vector3? position = null, GameObjectId? animationTargetId = null, IReadOnlyList<ActionEffectTarget>? targets = null, GameObjectId? ballistaId = null)
     {
         if (parent.Proxy is not { Exists: true } chara) return 0;
+        Scripted?.Invoke(actionId, animationLock);
 
         var effectRotation = rotation ?? parent.Rotation;
         var sequence = chara.ReceiveActionEffect(new ActionEffectData(
@@ -84,6 +86,24 @@ public sealed class SimCast : ISimObject
         remainingAnimationLock = animationLock;
         return sequence;
     }
+
+    // The sim has the character do something, by the action and the seconds it takes, or 0 for its death. Raised
+    // before anything goes out, so whatever is only shown (below) can clear the way.
+    internal event Action<uint, float>? Scripted;
+
+    internal void ClearTheWay() => Scripted?.Invoke(0, 0f);
+
+    // For show: the packets alone. The character isn't rooted or turned, and nothing here says it did anything.
+    internal void ShowCast(uint actionId, float castTime, SimCharacter target)
+        => parent.Proxy?.ReceiveActorCast(new ActorCastData(actionId, ActionType.Action, castTime, 0f, false,
+            parent.Rotation, coordinates.ToGlobal(parent.Position), target.GameObjectId, Unlogged: true));
+
+    // The client plays the hit on `struck`, with no number: it is listed with nothing done to it.
+    internal void ShowAction(uint actionId, SimCharacter target, SimCharacter struck)
+        => parent.Proxy?.ReceiveActionEffect(new ActionEffectData(actionId, ActionType.Action, 0f, (ushort)actionId, 0, 0,
+            parent.Rotation, Vector3.Zero, target.GameObjectId, [new ActionEffectTarget(struck.GameObjectId)], Unlogged: true));
+
+    internal void DropShownCast(uint actionId) => parent.ActorControl.CancelCast(actionId, CastCancelReason.Silent);
 
     public void Cancel(CastCancelReason reason)
     {

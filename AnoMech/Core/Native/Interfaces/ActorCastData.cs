@@ -14,4 +14,6 @@ public readonly record struct ActorCastData(
     float Rotation,
     Vector3 Position,
     GameObjectId? Target = null,
-    GameObjectId? Ballista = null);
+    GameObjectId? Ballista = null,
+    // As ActionEffectData's.
+    bool Unlogged = false);

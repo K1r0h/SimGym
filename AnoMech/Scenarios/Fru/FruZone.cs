@@ -58,5 +58,6 @@ public sealed class FruZone : IZone
     {
         world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
         world.BotHabits.FaceBoss = true;
+        world.BotAttacks.Enabled = true;
     }
 }

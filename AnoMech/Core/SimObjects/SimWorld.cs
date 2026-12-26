@@ -64,6 +64,9 @@ public sealed class SimWorld : ISimObject, IDisposable
     // How the bots follow their strat's orders this run.
     public BotHabits BotHabits { get; }
 
+    // What the bots are seen doing to the boss this run.
+    public BotAttacks BotAttacks { get; }
+
     // The party's damage and the enrages it has to beat this run.
     public DamageRace Damage { get; }
 
@@ -77,6 +80,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     {
         Events = events;
         BotHabits = new BotHabits(this);
+        BotAttacks = new BotAttacks(this);
         Damage = new DamageRace(this);
         Coordinates = new Coordinates(() => ScenarioOrigin);
     }
@@ -238,6 +242,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Party.Tick(deltaSeconds);
         children.Update(deltaSeconds);
         Damage.Tick(deltaSeconds);
+        BotAttacks.Tick(deltaSeconds);
         enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);
         SimEvents.Dispatch();
     }
@@ -247,6 +252,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     {
         SimEvents.Clear();
         Damage.Reset();
+        BotAttacks.Reset();
         children.Despawn();
         enemyList.Clear();
         Obstacles.Clear();

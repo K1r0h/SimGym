@@ -33,8 +33,7 @@ public sealed record PanelView(string Title, float Width, float Height, IReadOnl
     {
         PanelKind.Heading => 24,
         PanelKind.Radio => 80,
-        PanelKind.Dropdown => 12,
-        PanelKind.Check => 10,
+        PanelKind.Dropdown or PanelKind.Check => 12,
         PanelKind.Title or PanelKind.Tab => 8,
         PanelKind.Number or PanelKind.Button => 4,
         _ => 2,

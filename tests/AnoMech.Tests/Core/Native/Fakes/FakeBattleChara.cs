@@ -68,7 +68,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public void ReceiveActorCast(ActorCastData cast)
     {
         if (Actor is not { } a) return;
-        Record("cast", cast.ActionId.ToString(), ActionName(cast.ActionId), Id(cast.Target), cast.Position, cast.Rotation,
+        Record(cast.Unlogged ? ShownCast : "cast", cast.ActionId.ToString(), ActionName(cast.ActionId), Id(cast.Target), cast.Position, cast.Rotation,
             $"cast={SimTimeline.F(cast.CastTime)}s interruptible={(cast.Interruptible ? 1 : 0)} rel_rot={SimTimeline.F(float.Ieee754Remainder(cast.Rotation - a.Rotation, MathF.Tau))}",
             extra: new Dictionary<string, string>
             {
@@ -83,11 +83,22 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         a.TotalCastTime = cast.CastTime;
     }
 
+    // What bots are only shown to do has kinds of its own, so runs with and without it compare.
+    public const string ShownCast = "shown_cast", ShownAbility = "shown_ability", ShownCastDropped = "shown_drop";
+
     private static uint nextSequence;
 
     // The client pushes its own player from a knockback entry the moment it applies it.
     public uint ReceiveActionEffect(ActionEffectData effect)
     {
+        if (effect.Unlogged)
+        {
+            if (Actor is not { } shown) return 0;
+            Record(ShownAbility, effect.ActionId.ToString(), ActionName(effect.ActionId), Id(effect.AnimationTarget), shown.Position, effect.Rotation,
+                string.Join(" ", (effect.Targets ?? []).Select(t => Id(t.Id).ToString("X8"))), extra: new Dictionary<string, string> { ["entries"] = EffectEntries(effect) });
+            if (shown.CastActionId == effect.ActionId) shown.IsCasting = false;
+            return 0;
+        }
         var sequence = ++nextSequence;
         var hits = (effect.Targets ?? []).Select(t => owner.Find(Id(t.Id))?.Name ?? Id(t.Id).ToString("X8")).ToList();
         // The replay's ability x/z is the caster's position, not the packet's.
@@ -194,7 +205,9 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {
-        Record(slot < 0 ? "ac_self" : "ac", $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));
+        // No bot has a cast of its own to call off.
+        var dropsShown = category == 0x0F && slot >= 0 && EntityId >> 28 == 1;
+        Record(dropsShown ? ShownCastDropped : slot < 0 ? "ac_self" : "ac", $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));
         switch (category)
         {
             case 0x00: // draw or sheathe

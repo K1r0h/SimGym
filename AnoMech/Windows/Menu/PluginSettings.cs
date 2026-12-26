@@ -61,6 +61,10 @@ public sealed class PluginSettings
                     "Messy: sloppier, and now and then someone makes a real mistake.\n" +
                     "Applies from the next start. In multiplayer the host's choice counts.",
                     level => level.ToString(), () => config.BotMovement, level => config.BotMovement = level),
+                Check("Bots attack",
+                    "The bots play their job's rotation at the boss, for show: it does no damage and changes nothing\n" +
+                    "about the mechanics. Applies at once. Not used in multiplayer.",
+                    () => config.BotAttacks, on => config.BotAttacks = on),
             ]),
             new("Realism",
             [

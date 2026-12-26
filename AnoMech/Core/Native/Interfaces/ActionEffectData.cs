@@ -21,7 +21,9 @@ public readonly record struct ActionEffectData(
     IReadOnlyList<ActionEffectTarget>? Targets = null,
     GameObjectId? Ballista = null,
     // The local player's request this answers (ActionManager.LastUsedActionSequence); 0 for none.
-    ushort SourceSequence = 0);
+    ushort SourceSequence = 0,
+    // Shown to the player alone: log readers aren't told.
+    bool Unlogged = false);
 
 // A target's index in ActionEffectData.Targets is what its EffectResult names. At most 8 effects.
 public readonly record struct ActionEffectTarget(GameObjectId Id, IReadOnlyList<ActionEffectEntry>? Effects = null);

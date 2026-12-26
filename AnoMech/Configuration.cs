@@ -33,6 +33,7 @@ public class Configuration : IPluginConfiguration
     public bool AutoDisableAutoRestart { get; set; } = true;
     public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
     public BotLookChoice BotLooks { get; set; } = BotLookChoice.Random;
+    public bool BotAttacks { get; set; } = true;
     public PingSetting Ping { get; set; } = PingSetting.Off;
     public int CustomPingMs { get; set; } = 150;
     public string LastSelectedScenario { get; set; } = "";

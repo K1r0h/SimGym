@@ -20,4 +20,9 @@ public sealed record ActionRow(
     bool TargetArea,
     bool IsPlayerAction,
     byte ClassJobLevel,
-    uint ClassJobCategory);
+    uint ClassJobCategory,
+    // Yalms; -1 for as far as the job's weapon reaches, 0 for its user alone.
+    sbyte Range,
+    float RecastSeconds,
+    // 0 for an action without charges.
+    byte MaxCharges);

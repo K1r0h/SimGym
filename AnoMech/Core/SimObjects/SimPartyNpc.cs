@@ -102,8 +102,13 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         if (weaponDrawn) ActorControl.SetWeaponDrawn(true);
     }
 
+    // Whether it could press a button at all right now.
+    internal bool CanAttack => this.IsAlive() && Proxy is { Exists: true } && !Motion.IsForcedMoving && !ActorControl.Confused
+                               && !AnyActiveStatusRow(row => row.LockActions || row.LockControl || row.Transfiguration);
+
     public void OnKilled(bool byEnvironment)
     {
+        Casting.ClearTheWay();
         GoDown(byEnvironment);
     }
 }
