@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
@@ -183,6 +184,7 @@ public class ScenarioChainTests
         float? appears = null, fulgentBlade = null;
         var before = new List<uint>();
         var knockedDown = new List<bool>();
+        var gathered = new List<float>();
         SessionStatus status = default;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), strat, 1, new ScenarioRunOptions
         {
@@ -192,6 +194,7 @@ public class ScenarioChainTests
                 status = p.Game.Status;
                 var active = p.World.Children.OfType<SimEnemy>().Where(e => e.IsActive && e.SpawnConfig.Visibility != SpawnVisibility.InvisibleHelper).ToList();
                 if (p.Crossed(PhaseFiveZero - 7.2f) || p.Crossed(PhaseFiveZero - 6.8f)) knockedDown.Add(p.World.Party.Player!.HasStatus(StatusId.DownForTheCount));
+                if (p.Crossed(PhaseFiveZero - 7.2f)) gathered.AddRange(PerRole.All.Select(role => Vector3.Distance(p.World.Party.Get(role)!.Position, new Vector3(0, 0, 14f))));
                 if (p.Crossed(PhaseFiveZero - 7f) || p.Crossed(PhaseFiveZero)) before.AddRange(active.Select(e => e.BNpcBaseId));
                 if (active.FirstOrDefault(e => e.BNpcBaseId == BNpcBaseId.Pandora) is not { } pandora) return;
                 appears ??= p.Time;
@@ -204,6 +207,7 @@ public class ScenarioChainTests
             Assert.That(run.Passed, Is.True, run.ToString);
             Assert.That(before, Is.Empty);
             Assert.That(knockedDown, Is.EqualTo(new[] { true, false }), "from the Usurper's last blow until the arena comes in");
+            Assert.That(gathered, Has.Count.EqualTo(8).And.All.LessThan(0.3f), "dragged to one spot by the knockdown");
             Assert.That(appears, Is.EqualTo(PhaseFiveZero + 4.6f).Within(0.2f));
             // Retail's cutscene has her cast it at 256.2.
             Assert.That(fulgentBlade, Is.EqualTo(PhaseFiveZero + 10f).Within(0.1f));

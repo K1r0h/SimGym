@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
@@ -29,6 +30,8 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
     private const float ArrivalDistance = 10f;
     private const float ArrivalWalkSpeed = 9f;
 
+    private static readonly Vector3 KnockedDownSpot = new(0, 0, 14f);
+    private const float KnockedDownDragSeconds = 0.5f;
     private static readonly float[] AutoAttacksAt = [27.16f, 30.19f, 33.23f, 68.16f];
 
     private readonly SimWorld world = stage.World;
@@ -112,8 +115,19 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
         world.Events.Add(Judging.Shown, 179.5f, () => stage.BattleTalk(usurper, 0x36, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, 182.62f, () => usurper?.Cast(ActionId.KnockdownPose, animationLock: 2.1f));
         world.Events.Add(Judging.Shown, 183.52f, () => usurper?.CastFromHelper(Actions.Knockdown, at: new Placement(new Vector3(0, 0, 15f), MathF.PI)));
+        world.Events.Add(Judging.None, 184.05f, GatherTheKnockedDown);
         world.Events.Add(Judging.Shown, 186.65f, () => world.Map.AddEffect(MapEffect.HidePlatform, MapEffect.FragmentOfFate));
         world.Events.Add(Judging.None, BossesGoneAt, RemoveEveryone);
+    }
+
+    // The knockdown drags everybody to one spot, where Phase 5 finds them.
+    private void GatherTheKnockedDown()
+    {
+        foreach (var member in world.Party.ActiveMembers().ToList())
+        {
+            var way = KnockedDownSpot - member.Position;
+            if (way.Length() > 0.1f) member.Push(MathF.Atan2(way.X, way.Z), way.Length(), KnockedDownDragSeconds);
+        }
     }
 
     private static void Beat(SimEnemy? boss, ushort timeline)
