@@ -320,6 +320,32 @@ public class FruDamageCheckTests
     }
 
     [Test]
+    public void PressesDuringAPauseDoNoDamage()
+    {
+        var frames = 0;
+        double Lost(bool pressing)
+        {
+            double from = 0, to = 0;
+            frames = 0;
+            Play(typeof(FruP3FullScenario), idle: true, mortalFrom: float.PositiveInfinity, stopAt: 41f, probe: p =>
+            {
+                if (Boss(p, BNpcBaseId.OracleP3) is not { } oracle) return;
+                if (p.Crossed(39f)) from = oracle.Proxy!.Health;
+                if (p.Crossed(40f)) p.Game.TogglePause();
+                if (p.Game.Held && ++frames <= 300)
+                {
+                    if (pressing && frames % 60 == 0) Press(3538, oracle);
+                    if (frames == 300) p.Game.TogglePause();
+                }
+                if (p.Crossed(40.5f)) to = oracle.Proxy!.Health;
+            });
+            return from - to;
+        }
+        Assert.That(Lost(true), Is.EqualTo(Lost(false)).Within(3));
+        Assert.That(frames, Is.GreaterThan(300));
+    }
+
+    [Test]
     public void ARestartStartsOver()
     {
         var restarted = false;

@@ -310,6 +310,12 @@ public sealed class DamageRace(SimWorld world)
         if (acted is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action }) return;
         if (Pressing is not { } job || world.Party.Player is not { } player || !player.IsAlive()) return;
         if (!job.Actions.TryGetValue(acted.ActionId, out var hit)) return;
+        // The player's own buttons go on through a pause, the fight doesn't.
+        if (Plugin.Game.Held)
+        {
+            Combos(job, acted.ActionId, hit);
+            return;
+        }
         if (job.Enhanced.TryGetValue(acted.ActionId, out var enhanced) && enhanced.Statuses.Any(player.HasStatus)) hit = enhanced.Hit;
 
         var row = Natives.Data.Action(acted.ActionId);
