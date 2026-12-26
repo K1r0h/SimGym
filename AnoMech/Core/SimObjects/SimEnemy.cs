@@ -238,6 +238,12 @@ public sealed class SimEnemy : SimNpc
     public SimCharacter? Target { get; private set; }
 
     private bool provokable;
+    private Func<SimCharacter?>? targetSource;
+    private bool facesTarget;
+
+    // Raised for every Provoke that lands, provokable or not.
+    internal event Action<SimCharacter>? Provoked;
+
     private bool followsTarget = true;
     private float followSpeed = 6f;
 
@@ -249,6 +255,31 @@ public sealed class SimEnemy : SimNpc
     /// <param name="follow">If <paramref name="target"/> is valid, this will determine if the <see cref="SimEnemy"/> should now follow <paramref name="target"/> or not.</param>
     /// <param name="speed">If <paramref name="target"/> is valid and <paramref name="follow"/> is <see langword="true"/>, this will be the speed that the <see cref="SimEnemy"/> will follow the <paramref name="target"/></param>
     public void SetTarget(SimCharacter? target, bool follow = true, float speed = 6f)
+    {
+        targetSource = null;
+        Point(target, follow, speed);
+    }
+
+    // Targets whoever `who` names, asked again every tick, until the next SetTarget. Naming no one
+    // leaves the last target.
+    public void TrackTarget(Func<SimCharacter?> who, bool face = false, bool follow = false, float speed = 6f)
+    {
+        targetSource = who;
+        followsTarget = follow;
+        followSpeed = speed;
+        facesTarget = face;
+        if (who() is { } target) Point(target, follow, speed);
+        motion.KeepFacing(face ? Target : null);
+    }
+
+    private void TickTargetSource()
+    {
+        if (targetSource?.Invoke() is not { } target || target == Target) return;
+        Point(target, followsTarget, followSpeed);
+        if (facesTarget) motion.KeepFacing(target);
+    }
+
+    private void Point(SimCharacter? target, bool follow, float speed)
     {
         Target = target;
         followsTarget = follow;
@@ -274,7 +305,9 @@ public sealed class SimEnemy : SimNpc
     // The provoker takes the target, followed as the last SetTarget asked.
     internal void Provoke(SimCharacter by)
     {
-        if (provokable && !Dead && by != Target) SetTarget(by, followsTarget, followSpeed);
+        if (Dead) return;
+        if (provokable && by != Target) SetTarget(by, followsTarget, followSpeed);
+        Provoked?.Invoke(by);
     }
 
     private void TickPacketSpawnCheckpoints()
@@ -380,7 +413,11 @@ public sealed class SimEnemy : SimNpc
     internal float BusyFor => Casting.IsCasting || actions.AwaitingRelease ? float.PositiveInfinity : Casting.RemainingAnimationLock;
 
     // Stays turned toward the target, holding still while casting or animation-locked; null releases it.
-    public void KeepFacing(SimCharacter? target) => motion.KeepFacing(target);
+    public void KeepFacing(SimCharacter? target)
+    {
+        facesTarget = false;
+        motion.KeepFacing(target);
+    }
 
     public const float DefaultCorpseFadeDelay = 8f;
     private const float CorpseFadeDuration = 1.7f;
@@ -429,6 +466,7 @@ public sealed class SimEnemy : SimNpc
 
     public override void Tick(float deltaSeconds)
     {
+        TickTargetSource();
         base.Tick(deltaSeconds);
         TickTimelineWatch(deltaSeconds);
         TickPacketSpawnCheckpoints();

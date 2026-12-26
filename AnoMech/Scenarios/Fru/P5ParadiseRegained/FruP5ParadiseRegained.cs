@@ -25,7 +25,8 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
     // speaks: in retail the battle talk comes with the phase's first one only.
     public void Schedule(bool speaks = true)
     {
-        world.Events.Add(1f, () => pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
+        world.Events.Add(Judging.None, 0f, stage.Hold.StopFacing);
+        world.Events.Add(1f, () => stage.Hold.Target());
         if (speaks) world.Events.Add(1.16f, () => stage.PandoraSays(0x23));
         world.Events.Add(Judging.Shown, 1.3f, () => pandora?.Cast(ActionId.ParadiseRegained, animationLock: 3.1f));
         world.Events.Add(TowerShowAt(0), () => ShowTower(0));
@@ -40,19 +41,21 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
         world.Events.Add(12.4f, TargetWingBait);
         if (speaks) world.Events.Add(Judging.Shown, 12.4f, () => stage.BattleTalk(0x28, GaiaBattleTalk));
         world.Events.Add(TowerShowAt(2), () => ShowTower(2));
-        world.Events.Add(15.5f, () => FaceTank(PartyRole.MainTank));
+        world.Events.Add(15.5f, FaceTank);
         world.Events.Add(TowerHitAt(0), () => { ResolveTower(0); WingCleave(0); });
         world.Events.Add(16.5f, () => WingBuster(0));
         world.Events.Add(17f, () => TetherWingBait(1));
         world.Events.Add(TowerHitAt(1), () => ResolveTower(1));
-        world.Events.Add(19.4f, () => { FaceTank(PartyRole.OffTank); WingCleave(1); });
+        world.Events.Add(Judging.None, 18.8f, () => stage.Hold.SwapTo(PartyRole.OffTank));
+        world.Events.Add(19.4f, () => { FaceTank(); WingCleave(1); });
         world.Events.Add(20.2f, () => { WingBuster(1); pandora?.SetModelState(0); });
         world.Events.Add(20.7f, () => wingTether?.Despawn());
         world.Events.Add(TowerHitAt(2), () => ResolveTower(2));
         world.Events.Add(23.1f, () =>
         {
             pandora?.SetRotation(MathF.PI);
-            pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false);
+            stage.Hold.SwapTo(PartyRole.MainTank);
+            stage.Hold.Target();
         });
     }
 
@@ -69,10 +72,9 @@ internal sealed class FruP5ParadiseRegained(FruP5Stage stage, FruP5ParadiseRegai
         towers[tower] = new MapEffectTower(world.Map, slot, state.TowerPosition(tower), TowerRadius, MapEffect.TowerOccupied[..2], MapEffect.DarklitTowerEmpty);
     }
 
-    private void FaceTank(PartyRole role)
+    private void FaceTank()
     {
-        if (world.Party.Get(role) is not { } tank || !tank.IsAlive()) return;
-        pandora?.Face(tank);
+        if (stage.Hold.Tank is { } tank) pandora?.Face(tank);
     }
 
     private void ResolveTower(int tower)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
 using AnoMech.Scenarios.Fru.P2LightRampant;
@@ -35,7 +36,7 @@ public sealed class FruP2FullScenario : IScenario
         var state = new FruP2State(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides, ai?.ChainRing);
         ai?.Run(state, world);
 
-        var stage = new FruP2Stage(world);
+        var stage = new FruP2Stage(world, puller: PartyRole.OffTank);
         new FruP2Interludes(stage, state).Schedule();
         world.Events.Add(Judging.None, FruP2DiamondDust.PhaseStart, () => (diamondDust = new FruP2DiamondDust(stage, state.DiamondDust)).Schedule());
         world.Events.Add(Judging.None, FruP2MirrorMirror.PhaseStart, () => new FruP2MirrorMirror(stage, state.MirrorMirror).Schedule());

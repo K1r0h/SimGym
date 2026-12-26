@@ -37,6 +37,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
         });
         darklit = new FruP4DarklitDragonsong(stage, state);
         darklit.Schedule();
+        FruP4Interludes.ScheduleAutoAttacks(stage, FruP4DarklitDragonsong.PhaseStart);
     }
 
     public void OnActionResolved(ActionResolved resolved) => darklit?.OnActionResolved(resolved);

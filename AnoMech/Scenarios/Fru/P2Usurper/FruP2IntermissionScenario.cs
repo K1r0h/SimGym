@@ -30,6 +30,7 @@ public sealed class FruP2IntermissionScenario : IScenario
         world.Events.Add(0f, () => stage.SpawnLightUsurper(new Placement(Vector3.Zero, 0f)));
         world.Events.Add(0.6f, stage.TakeUpTheBattlePose);
         new FruP2AbsoluteZero(stage).Schedule();
+        FruP2Interludes.ScheduleAutoAttacks(stage, FruP2AbsoluteZero.PhaseStart);
         intermission = new FruP2Intermission(stage, state);
         intermission.Schedule();
     }

@@ -46,14 +46,14 @@ internal sealed class FruP4DarklitDragonsong(FruP4Stage stage, FruP4DarklitDrago
 
     public void Schedule()
     {
-        world.Events.Add(1f, () => usurper?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
-        world.Events.Add(1f, () => oracle?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
+        world.Events.Add(1f, stage.UsurperHold.Face);
+        world.Events.Add(1f, () => stage.OracleHold.Target());
         world.Events.Add(Judging.Shown, 1.47f, () => stage.BattleTalk(usurper, 0x5, UsurperBattleTalk));
         world.Events.Add(1.5f, () => usurper?.ActorControl.Transform(UsurperDragonBNpcState));
         world.Events.Add(1.5f, () => usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperDragonTransformation));
         world.Events.Add(Judging.Shown, 1.5f, () => usurper?.SetModelState(4));
         world.Events.Add(1.8f, stage.SpawnGreatWyrm);
-        world.Events.Add(2.4f, () => wyrm?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
+        world.Events.Add(2.4f, () => wyrm?.TrackTarget(() => stage.UsurperHold.Second));
         world.Events.Add(6.6f, AkhRhai);
         world.Events.Add(6.6f, DrachenArmor);
         world.Events.Add(6.6f, stage.EdgeOfOblivion);
@@ -68,6 +68,12 @@ internal sealed class FruP4DarklitDragonsong(FruP4Stage stage, FruP4DarklitDrago
         world.Events.Add(16f, () => oracle?.SetRotation(0f));
         world.Events.Add(Judging.Shown, 16f, () => stage.BattleTalk(usurper, 0x6, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, 16f, () => MarkWaters(LockonId.Stack));
+        // The wings go by her heading: from here on she faces north.
+        world.Events.Add(Judging.None, 16f, () =>
+        {
+            stage.UsurperHold.StopFacing();
+            usurper?.TurnTo(MathF.PI);
+        });
         world.Events.Add(Judging.Shown, 16.1f, () => usurper?.Cast(Actions.DarklitDragonsong));
         world.Events.Add(Judging.Shown, 16.1f, () => oracle?.Cast(ActionId.DarklitDragonsongOracle, animationLock: 3.1f));
         world.Events.Add(Judging.Shown, 18f, () => gaia?.PlayActionTimeline(TimelineId.GaiaDarklit));
@@ -245,8 +251,8 @@ internal sealed class FruP4DarklitDragonsong(FruP4Stage stage, FruP4DarklitDrago
 
     private void AkhMorn()
     {
-        CastAkhMorn(usurper, Actions.AkhMornUsurperHit, world.Party.Get(PartyRole.MainTank));
-        CastAkhMorn(oracle, Actions.AkhMornOracleHit, FruP4AkhMorn.OracleTarget(world, state.SixTwoAkhMorn, state.OracleAkhMornTarget));
+        CastAkhMorn(usurper, Actions.AkhMornUsurperHit, stage.UsurperHold.Tank);
+        CastAkhMorn(oracle, Actions.AkhMornOracleHit, FruP4AkhMorn.OracleTarget(stage, state.SixTwoAkhMorn, state.OracleAkhMornTarget));
     }
 
     private void CastAkhMorn(SimEnemy? caster, EnemyAction action, SimCharacter? target)

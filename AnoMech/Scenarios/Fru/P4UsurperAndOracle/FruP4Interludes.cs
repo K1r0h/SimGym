@@ -44,7 +44,14 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
         ScheduleMornAfah(SecondMornAfahAt, first: false);
         ScheduleEnrage();
         ScheduleLeaving();
-        foreach (var at in AutoAttacksAt) world.Events.Add(Judging.None, at, AutoAttack);
+        ScheduleAutoAttacks(stage);
+    }
+
+    // For a run of one mechanic: those from `startsAt` on the phase's clock, where its own begins.
+    public static void ScheduleAutoAttacks(FruP4Stage stage, float startsAt = 0f)
+    {
+        foreach (var at in AutoAttacksAt)
+            if (at > startsAt) stage.World.Events.Add(Judging.None, at - startsAt, () => AutoAttack(stage));
     }
 
     private void ScheduleArrival()
@@ -61,13 +68,12 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
         world.Events.Add(Judging.Shown, 1.74f, () => stage.BattleTalk(usurper, 0x1C, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, 4.77f, () => usurper?.SetTargetable(true));
         world.Events.Add(Judging.Shown, 4.9f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(Judging.None, 5f, stage.UsurperHold.Face);
         world.Events.Add(Judging.Shown, 9.87f, () => stage.BattleTalk(usurper, 0x1D, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, MaterializationAt, () => usurper?.Cast(ActionId.Materialization, animationLock: 3.1f));
         world.Events.Add(Judging.Shown, 16.07f, () => world.Map.AddEffect(MapEffect.ShowPlatform, MapEffect.FragmentOfFate));
         world.Events.Add(Judging.None, 16.2f, () => usurper?.MoveTo(Vector3.Zero, ArrivalWalkSpeed));
         world.Events.Add(Judging.None, 16.35f, stage.SpawnFragment);
-        // Darklit aims the wings by her heading, and from here on she faces north wherever she came from.
-        world.Events.Add(Judging.None, 41.5f, () => usurper?.SetRotation(MathF.PI));
         world.Events.Add(Judging.Shown, 17.19f, () => stage.Gaia?.PlayActionTimeline(TimelineId.VisionShow));
         world.Events.Add(Judging.Shown, 17.19f, () => stage.Ryne?.PlayActionTimeline(TimelineId.VisionShow));
     }
@@ -138,9 +144,10 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
         if (Vector3.DistanceSquared(wyrm.Position, boss.Position) > 0.01f) wyrm.SetPosition(boss.Placement());
     }
 
-    private void AutoAttack()
+    private static void AutoAttack(FruP4Stage stage)
     {
-        if (stage.UsurpersTank is { } first) usurper?.Cast(Actions.UsurperAutoAttackP4, first);
-        if (stage.OraclesTank is { } second) stage.Wyrm?.Cast(Actions.GreatWyrmAutoAttack, second);
+        if (stage.UsurperHold.Tank is { } first) stage.Usurper?.Cast(Actions.UsurperAutoAttackP4, first);
+        // The wyrm's go to the second in enmity on the Usurper.
+        if (stage.UsurperHold.Second is { } second) stage.Wyrm?.Cast(Actions.GreatWyrmAutoAttack, second);
     }
 }

@@ -11,15 +11,16 @@ namespace AnoMech.Scenarios.Fru.P2Usurper;
 
 // What the pieces of P2 share: the Usurper of Frost and the moves she repeats. A piece's clock
 // starts when it is built, so a full phase plays the same code as the piece's own entry.
-internal sealed class FruP2Stage(SimWorld world)
+internal sealed class FruP2Stage(SimWorld world, PartyRole puller = PartyRole.MainTank)
 {
     public SimWorld World => world;
     public SimEnemy? Usurper { get; private set; }
+    public FruTankHold Hold { get; } = new(world, puller);
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 
     public void SpawnUsurper(Placement placement, SpawnVisibility visibility = SpawnVisibility.Visible)
-        => Usurper = world.SpawnEnemy(new EnemySpawnConfig(
+        => Usurper = Hold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.UsurperP2,
             NameId: BNpcNameId.Usurper,
             Level: Level,
@@ -27,11 +28,11 @@ internal sealed class FruP2Stage(SimWorld world)
             Visibility: visibility,
             Placement: placement,
             InitialModeAttributeFlags: 0xF0,
-            LayoutId: LayoutId.UsurperP2));
+            LayoutId: LayoutId.UsurperP2)));
 
     // As Diamond Dust leaves her.
     public void SpawnLightUsurper(Placement placement)
-        => Usurper = world.SpawnEnemy(new EnemySpawnConfig(
+        => Usurper = Hold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.UsurperP2,
             NameId: BNpcNameId.Usurper,
             Level: Level,
@@ -39,7 +40,7 @@ internal sealed class FruP2Stage(SimWorld world)
             Placement: placement,
             ModelCharaId: ModelCharaId.UsurperLight,
             InitialModeAttributeFlags: 0xFC,
-            LayoutId: LayoutId.UsurperP2));
+            LayoutId: LayoutId.UsurperP2)));
 
     public void TakeUpTheBattlePose()
     {

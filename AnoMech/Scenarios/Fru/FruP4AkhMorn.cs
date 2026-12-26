@@ -4,6 +4,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru;
@@ -21,13 +22,15 @@ internal static class FruP4AkhMorn
     public static PartyRole OracleTarget(bool sixTwo, Rng rng)
         => sixTwo ? rng.Shuffle(Enum.GetValues<PartyRole>().Where(r => !r.IsTank()).ToArray()).First() : PartyRole.OffTank;
 
-    // Someone else in the six when her target is dead.
-    public static SimCharacter? OracleTarget(SimWorld world, bool sixTwo, PartyRole role)
+    // Someone else in the six when her target is dead. UNVERIFIED that a Provoke moves the stack.
+    public static SimCharacter? OracleTarget(FruP4Stage stage, bool sixTwo, PartyRole role)
     {
+        if (stage.OracleHold.Provoker is { } provoker) return provoker;
+        var world = stage.World;
         if (world.Party.Get(role) is { } target && target.IsAlive()) return target;
         return sixTwo
             ? Enum.GetValues<PartyRole>().Where(r => !r.IsTank()).Select(r => world.Party.Get(r)).FirstOrDefault(m => m is not null && m.IsAlive())
-            : null;
+            : stage.OracleHold.Tank;
     }
 
     public static bool? DrawChoice(bool? sixTwo)

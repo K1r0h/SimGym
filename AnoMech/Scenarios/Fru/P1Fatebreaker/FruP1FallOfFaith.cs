@@ -29,6 +29,7 @@ internal sealed class FruP1FallOfFaith(FruP1Stage stage, FruP1FatebreakerState s
     {
         stage.At(86f, SpawnImages);
         for (var round = 0; round < TetheredAt.Length; round++) ScheduleRound(round, TetheredAt[round], round == 0 ? FirstRoundLag : 0f);
+        stage.AutoAttacks(87.08f, 90.11f, 113.46f);
         stage.At(114.55f, stage.BurnishedGlory);
     }
 

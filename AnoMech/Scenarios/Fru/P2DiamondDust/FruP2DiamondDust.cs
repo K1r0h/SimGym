@@ -30,6 +30,7 @@ internal sealed class FruP2DiamondDust(FruP2Stage stage, FruP2DiamondDustState s
 
     public void Schedule()
     {
+        world.Events.Add(Judging.None, 0f, stage.Hold.StopFacing);
         world.Events.Add(0f, SpawnMirror);
         world.Events.Add(Judging.Shown, 0.6f, () => usurper?.SetModelState(4));
         world.Events.Add(0.68f, () => FruP2Stage.DashStart(usurper, UsurperOpeningSpot));

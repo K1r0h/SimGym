@@ -30,12 +30,15 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
     public void Schedule()
     {
         stage.At(123.05f, stage.PowderMarkTrail);
+        stage.At(Judging.None, 127.3f, () => stage.Hold.SwapTo(PartyRole.OffTank));
+        // The line goes by his facing.
+        stage.At(Judging.None, 131.02f, stage.Hold.StopFacing);
         stage.At(131.02f, () => stage.Fatebreaker?.SetPosition(FruP1Stage.Center));
         stage.At(Judging.Shown, 133.12f, CastLine);
         stage.At(Judging.Shown, 133.12f, CastTowers);
-        stage.At(143.67f, AutoAttack);
+        stage.At(Judging.None, 143.6f, stage.Hold.Face);
+        stage.AutoAttacks(121.49f, 130.44f, 143.67f, 146.71f);
         stage.At(144.14f, stage.ExplodePowderMark);
-        stage.At(146.71f, AutoAttack);
         stage.At(Judging.Shown, 148.7f, () => stage.BattleTalk(2));
         stage.At(Judging.Shown, 148.78f, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
         stage.At(DefeatedAt, Defeat);
@@ -64,12 +67,6 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
         if (!soakersByAction.TryGetValue(resolved.Action.ActionId, out var needed)) return;
         Towers.ResolveTower(stage.World, resolved, resolved.Action.ActionId,
             state.TowersKnockback ? Actions.FireUnmitigatedExplosion : Actions.LightningUnmitigatedExplosion, needed);
-    }
-
-    // The off tank has taken him over by now.
-    private void AutoAttack()
-    {
-        if ((stage.Living(PartyRole.OffTank) ?? stage.MainTank) is { } tank) stage.Fatebreaker?.Cast(Actions.FatebreakerAutoAttack, tank);
     }
 
     private void Defeat()

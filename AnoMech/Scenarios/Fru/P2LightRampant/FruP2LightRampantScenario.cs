@@ -33,6 +33,7 @@ public sealed class FruP2LightRampantScenario : IScenario
         world.Events.Add(0.6f, stage.TakeUpTheBattlePose);
         lightRampant = new FruP2LightRampant(stage, state);
         lightRampant.Schedule();
+        FruP2Interludes.ScheduleAutoAttacks(stage, FruP2LightRampant.PhaseStart, until: FruP2LightRampant.PhaseStart + FruP2LightRampant.HouseOfLightAt);
     }
 
     public void OnActionResolved(ActionResolved resolved) => lightRampant.OnActionResolved(resolved);

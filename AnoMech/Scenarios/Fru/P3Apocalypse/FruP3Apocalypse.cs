@@ -16,6 +16,7 @@ internal sealed class FruP3Apocalypse(FruP3Stage stage, FruP3ApocalypseState sta
 {
     // Where Apocalypse sits on the clock of a full P3.
     public const float PhaseStart = 92.97f;
+    public const float PulsarAt = 51.2f;
 
     // Darkest Dance lands this short of its target.
     private const float DanceLandingShort = 6.3f;
@@ -39,7 +40,7 @@ internal sealed class FruP3Apocalypse(FruP3Stage stage, FruP3ApocalypseState sta
 
     public void Schedule()
     {
-        world.Events.Add(1f, () => oracle?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
+        world.Events.Add(1f, () => stage.Hold.Target());
         world.Events.Add(Judging.Shown, 2.1f, () => oracle?.VoiceLine(VoiceLineId.SpellInWaitingRefrain));
         world.Events.Add(Judging.Shown, 2.1f, () => oracle?.Cast(Actions.SpellInWaitingRefrain));
         world.Events.Add(Judging.Shown, 7.2f, () => oracle?.Cast(Actions.DarkWaterCast));
@@ -80,7 +81,7 @@ internal sealed class FruP3Apocalypse(FruP3Stage stage, FruP3ApocalypseState sta
         world.Events.Add(46.8f, () => oracle?.Cast(Actions.DarkestDanceKnockback));
         world.Events.Add(WaterAt(3), () => DarkWater(3));
         world.Events.Add(Judging.Shown, 51.1f, () => oracle?.VoiceLine(VoiceLineId.ShockwavePulsar));
-        world.Events.Add(Judging.Shown, 51.2f, () => oracle?.Cast(Actions.ShockwavePulsar));
+        world.Events.Add(Judging.Shown, PulsarAt, () => oracle?.Cast(Actions.ShockwavePulsar));
     }
 
     private void MarkWaterHolders(uint lockonId, params int[] durations)

@@ -28,11 +28,11 @@ internal sealed class FruP4Stage(SimWorld world)
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 
     // Real parties keep one boss per tank for the whole phase.
-    public SimCharacter? UsurpersTank => Living(PartyRole.MainTank) ?? Living(PartyRole.OffTank);
-    public SimCharacter? OraclesTank => Living(PartyRole.OffTank) ?? Living(PartyRole.MainTank);
+    public FruTankHold UsurperHold { get; } = new(world, PartyRole.MainTank);
+    public FruTankHold OracleHold { get; } = new(world, PartyRole.OffTank);
 
     public void SpawnUsurper(Placement placement, SpawnVisibility visibility = SpawnVisibility.Visible)
-        => Usurper = world.SpawnEnemy(new EnemySpawnConfig(
+        => Usurper = UsurperHold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.UsurperP4,
             NameId: BNpcNameId.Usurper,
             Level: Level,
@@ -41,10 +41,10 @@ internal sealed class FruP4Stage(SimWorld world)
             Visibility: visibility,
             Placement: placement,
             InitialModeAttributeFlags: 0xFC,
-            LayoutId: LayoutId.UsurperP4));
+            LayoutId: LayoutId.UsurperP4)));
 
     public void SpawnUsurperAsDragon(Placement placement)
-        => Usurper = world.SpawnEnemy(new EnemySpawnConfig(
+        => Usurper = UsurperHold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.UsurperP4,
             NameId: BNpcNameId.Usurper,
             Level: Level,
@@ -54,10 +54,10 @@ internal sealed class FruP4Stage(SimWorld world)
             InitialModeAttributeFlags: 0xFC,
             LayoutId: LayoutId.UsurperP4,
             Statuses: [new(TransfigurationStatus, UsurperDragonTransformation)],
-            ModelState: 0x4));
+            ModelState: 0x4)));
 
     public void SpawnOracle(Placement placement, SpawnVisibility visibility = SpawnVisibility.Visible)
-        => Oracle = world.SpawnEnemy(new EnemySpawnConfig(
+        => Oracle = OracleHold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.OracleP4,
             NameId: BNpcNameId.Oracle,
             Level: Level,
@@ -66,7 +66,7 @@ internal sealed class FruP4Stage(SimWorld world)
             Visibility: visibility,
             Placement: placement,
             LayoutId: LayoutId.OracleP4,
-            Appearance: Appearance.Oracle));
+            Appearance: Appearance.Oracle)));
 
     // TODO: the Fragment's HP bar empties when it's hit; a spawned enemy's HP can't be set.
     public void SpawnFragment()

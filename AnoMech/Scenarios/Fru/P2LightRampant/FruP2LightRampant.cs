@@ -39,6 +39,7 @@ internal sealed class FruP2LightRampant(FruP2Stage stage, FruP2LightRampantState
 
     // Where Light Rampant sits on the clock of a full P2.
     public const float PhaseStart = 119.5f;
+    public const float HouseOfLightAt = 45.95f;
 
     private readonly SimWorld world = stage.World;
     private readonly float startedAt = stage.World.Events.Elapsed;
@@ -89,9 +90,10 @@ internal sealed class FruP2LightRampant(FruP2Stage stage, FruP2LightRampantState
         world.Events.Add(32.76f, () => RemoveOrbs(first: false));
         world.Events.Add(33.8f, CenterTower);
         world.Events.Add(37.1f, Banish);
+        world.Events.Add(Judging.None, 38f, stage.Hold.Face);
         world.Events.Add(Judging.Shown, 40.08f, () => usurper?.SetTargetable(true));
         world.Events.Add(Judging.Shown, 40.23f, () => usurper?.Cast(ActionId.HouseOfLightCast, animationLock: 3.1f));
-        world.Events.Add(45.95f, HouseOfLight);
+        world.Events.Add(HouseOfLightAt, HouseOfLight);
     }
 
     private void AssignDebuffs()

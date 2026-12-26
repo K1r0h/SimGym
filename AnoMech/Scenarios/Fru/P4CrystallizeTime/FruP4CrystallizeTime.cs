@@ -58,8 +58,8 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
         world.Events.Add(Judging.Shown, 0.9f, () => world.Map.SetWeather(WeatherId.TimeStop, 0f));
         world.Events.Add(Judging.Shown, 0.9f, () => world.Map.AddEffect(MapEffect.FreezeFloor, MapEffect.OracleStage));
         world.Events.Add(Judging.Shown, 0.9f, () => stage.BattleTalk(oracle, 0xE, BNpcNameId.Oracle));
-        world.Events.Add(0.9f, () => usurper?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
-        world.Events.Add(0.9f, () => oracle?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
+        world.Events.Add(0.9f, () => stage.UsurperHold.Target());
+        world.Events.Add(0.9f, () => stage.OracleHold.Target());
         world.Events.Add(Judging.Shown, 1f, () => usurper?.Cast(Actions.CrystallizeTimeUsurper));
         world.Events.Add(Judging.Shown, 1f, () => oracle?.Cast(Actions.CrystallizeTimeOracle));
         world.Events.Add(Judging.Shown, 6f, () => stage.BattleTalk(oracle, 0xF, BNpcNameId.Oracle));
@@ -316,9 +316,9 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
 
     private void AkhMorn()
     {
-        if (world.Party.Get(PartyRole.MainTank) is { } mainTank && mainTank.IsAlive())
-            usurper?.CastFromHelper(Actions.AkhMornUsurperHit, mainTank, at: mainTank.Placement());
-        if (FruP4AkhMorn.OracleTarget(world, state.SixTwoAkhMorn, state.OracleAkhMornTarget) is { } target)
+        if (stage.UsurperHold.Tank is { } tank)
+            usurper?.CastFromHelper(Actions.AkhMornUsurperHit, tank, at: tank.Placement());
+        if (FruP4AkhMorn.OracleTarget(stage, state.SixTwoAkhMorn, state.OracleAkhMornTarget) is { } target)
             oracle?.CastFromHelper(Actions.AkhMornOracleHit, target, at: target.Placement());
     }
 

@@ -35,9 +35,9 @@ internal sealed class FruP5FulgentBlade(FruP5Stage stage, FruP5FulgentBladeState
 
     public void Schedule(bool solo = false)
     {
-        world.Events.Add(1f, () => pandora?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
+        world.Events.Add(1f, () => stage.Hold.Target());
         world.Events.Add(Judging.Shown, 1.5f, () => pandora?.Cast(Actions.FulgentBlade));
-        world.Events.Add(1.5f, () => pandora?.KeepFacing(world.Party.Get(PartyRole.MainTank)));
+        world.Events.Add(1.5f, stage.Hold.Face);
         world.Events.Add(1.5f, SpawnSeams);
         world.Events.Add(9.45f, () => BeatAllSeams(SeamAppearState, SeamAppearMask));
         world.Events.Add(10.65f, stage.SwingAtTanks);
