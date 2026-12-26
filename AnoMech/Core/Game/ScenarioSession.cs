@@ -89,6 +89,8 @@ public sealed class ScenarioSession
     public bool WasHeld { get; private set; }
     public bool CanHold => Mode == SessionMode.Local && !Ended && !Paused && !resultReported && !deathOccurred && PullsIn is null;
     private Placement? heldAt;
+    // What is left of a forced move the pause caught the player in: their client carries them on through it.
+    private float carriedFor;
 
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
@@ -264,6 +266,7 @@ public sealed class ScenarioSession
         {
             if (!CanHold || world.Party.Player is not { } player) return;
             heldAt = new Placement(player.BodyPosition, player.Rotation);
+            carriedFor = player.ForcedMoveLeft;
             WasHeld = true;
             world.BotAttacks.Interrupt();
             DiagnosticLog.Info($"[ScenarioSession] Paused at t={elapsed:F2}.");
@@ -279,6 +282,11 @@ public sealed class ScenarioSession
     public bool TickHold(float deltaSeconds)
     {
         if (!Held) return false;
+        if (carriedFor > 0f && world.Party.Player is { } carried)
+        {
+            carriedFor -= deltaSeconds;
+            heldAt = new Placement(carried.BodyPosition, carried.Rotation);
+        }
         if (ResumesIn is not { } left) return true;
         var next = left - deltaSeconds;
         if (next > 0f)
@@ -296,7 +304,7 @@ public sealed class ScenarioSession
 
     private void PutBack()
     {
-        if (heldAt is { } at && world.Party.Player is { } player && Vector3.Distance(player.BodyPosition, at.Position) > HeldLeeway) player.SetPosition(at);
+        if (carriedFor <= 0f && heldAt is { } at && world.Party.Player is { } player && Vector3.Distance(player.BodyPosition, at.Position) > HeldLeeway) player.SetPosition(at);
     }
 
     public void Tick(float deltaSeconds)

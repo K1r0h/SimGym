@@ -81,4 +81,45 @@ public class PauseTests
         });
         Assert.That(held, Is.False);
     }
+
+    private static IEnumerable<TestCaseData> ForcedMoves()
+    {
+        yield return new TestCaseData((SimPlayer player) => player.Push(MathF.PI / 2, 12f, 0.8f)).SetArgDisplayNames("push");
+        yield return new TestCaseData((SimPlayer player) => player.IceSlideTo(player.BodyPosition + new Vector3(12f, 0, 0), 1.2f)).SetArgDisplayNames("ice slide");
+        yield return new TestCaseData((SimPlayer player) => player.CarryTo(player.BodyPosition + new Vector3(12f, 0, 0))).SetArgDisplayNames("carry");
+    }
+
+    // The client carries its player on through a pause.
+    [TestCaseSource(nameof(ForcedMoves))]
+    public void APauseDoesNotCutAForcedMoveShort(Action<SimPlayer> move)
+    {
+        Vector3 landing = default, back = default;
+        var heldFrames = 0;
+        ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 1, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Takeovers = [new Takeover(1f, new Vector2(-4f, 0f))],
+            StopAt = 6f,
+            Probe = p =>
+            {
+                p.Game.GodMode = true;
+                var player = p.World.Party.Player!;
+                if (p.Crossed(3f))
+                {
+                    landing = player.BodyPosition + new Vector3(12f, 0, 0);
+                    move(player);
+                }
+                if (heldFrames == 0 && p.Crossed(3.3f)) p.Game.TogglePause();
+                if (!p.Game.Held)
+                {
+                    if (heldFrames > 0 && back == default) back = player.BodyPosition;
+                    return;
+                }
+                // Walks off once there.
+                if (++heldFrames == 180) player.SetPosition(new Vector3(0, 0, 6f));
+                if (heldFrames == 240) p.Game.TogglePause();
+            },
+        });
+        Assert.That(Vector3.Distance(back, landing), Is.LessThan(0.5f), $"back at {back}, not {landing}");
+    }
 }

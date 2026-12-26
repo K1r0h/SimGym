@@ -74,6 +74,7 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
     public override Vector3? Destination => navigator.Destination;
     public override bool IsIntercepting => navigator.IsIntercepting;
     public bool IsHeld => holdRemaining > 0f;
+    public float HoldLeft => holdRemaining;
     public override bool IsForcedMoving => IsHeld;
 
     public override void SetPosition(Vector3 position)
