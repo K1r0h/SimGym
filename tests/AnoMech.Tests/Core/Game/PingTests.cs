@@ -346,7 +346,7 @@ public class PingTests
         var untouched = new Configuration();
         Assert.That(untouched.Ping, Is.EqualTo(PingSetting.Off));
         Assert.That(untouched.PingSeconds, Is.EqualTo(0f));
-        Assert.That(new Configuration { Ping = PingSetting.LikeMine }.PingSeconds, Is.EqualTo(0.08f));
+        Assert.That(new Configuration { Ping = PingSetting.Typical }.PingSeconds, Is.EqualTo(0.08f));
         Assert.That(new Configuration { Ping = PingSetting.Custom, CustomPingMs = 9999 }.PingSeconds, Is.EqualTo(0.4f));
         Assert.That(new Configuration { Ping = PingSetting.Custom, CustomPingMs = -5 }.PingSeconds, Is.EqualTo(0f));
     }

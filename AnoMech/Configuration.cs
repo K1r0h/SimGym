@@ -10,7 +10,7 @@ namespace AnoMech;
 public enum PingSetting
 {
     Off,
-    LikeMine,
+    Typical,
     Custom,
 }
 
@@ -38,13 +38,13 @@ public class Configuration : IPluginConfiguration
     // Before a full pull; 0 for none.
     public int PullCountdownSeconds { get; set; } = 16;
 
-    public const int MyPingMs = 80;
+    public const int TypicalPingMs = 80;
     public const int MaxPingMs = 400;
 
     // The round trip the sim pretends the local player has (PlayerLink).
     internal float PingSeconds => Ping switch
     {
-        PingSetting.LikeMine => MyPingMs,
+        PingSetting.Typical => TypicalPingMs,
         PingSetting.Custom => Math.Clamp(CustomPingMs, 0, MaxPingMs),
         _ => 0,
     } / 1000f;

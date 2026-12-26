@@ -81,7 +81,6 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
     private CheckboxNode godMode = null!;
     private CheckboxNode autoRestart = null!;
     private TextNode streak = null!;
-    private TextButtonNode multiplayer = null!;
     private InsetNode noteBox = null!;
     private TextNode status = null!;
     private TextNode notes = null!;
@@ -235,8 +234,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         Add(optionsTab, Text(Left, 286, 300, 16, 12, MenuColors.Heading)).String = "More Windows";
         AddButton("Scenario settings", x, 308, actions.ScenarioSettings, "This scenario's own settings: which rolls to force, and more.");
         AddButton("Plugin settings", x + 212, 308, actions.Settings, "Everything else, this menu's look included.");
-        multiplayer = AddButton("Multiplayer", x, 344, actions.Multiplayer, "Host or join a session. Uses the old menu.");
-        AddButton("Old menu", x + 212, 344, actions.ClassicMenu, "Shows the old menu until you close it.");
+        AddButton("Old menu", x, 344, actions.ClassicMenu, "Shows the old menu until you close it.");
     }
 
     private CheckboxNode AddCheckbox(string label, float x, float y, Action<bool> set)
@@ -451,7 +449,6 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         godMode.Position = new Vector2(26, top);
         autoRestart.Position = new Vector2(26, top + 24);
         streak.Position = new Vector2(260, top + 24);
-        multiplayer.IsEnabled = view.CanMultiplayer;
     }
 
     private void ShowCheck(CheckboxNode node, MenuCheck check)

@@ -118,7 +118,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
-                HelpMessage = "Open SimGym. Subcommands: config, mp, start, reset, leave"
+                HelpMessage = "Open SimGym. Subcommands: config, start, reset, leave"
             });
             commandsRegistered = true;
 
@@ -446,10 +446,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             case "config":
                 ConfigWindow.Toggle();
-                break;
-            case "mp":
-            case "multiplayer":
-                MainWindow.OpenMultiplayer();
                 break;
             case "start":
                 Runs.Start(MenuModel.Selection, solo: false);

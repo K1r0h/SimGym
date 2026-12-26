@@ -147,6 +147,11 @@ internal static class DiagnosticLog
     internal static string? LogDirectory => logDir;
 
     // Called once from Plugin's constructor; the only synchronous work is creating a directory.
+    public static void OpenFolder()
+    {
+        if (logDir is { } dir) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = dir, UseShellExecute = true });
+    }
+
     public static void Initialize()
     {
         if (initialized) return;
@@ -160,7 +165,7 @@ internal static class DiagnosticLog
                 Plugin.Log.Warning("[DiagnosticLog] No plugin assembly directory -- disk logging disabled, in-memory buffer still works.");
                 return;
             }
-            logDir = Path.Combine(baseDir, "anomech-logs");
+            logDir = Path.Combine(baseDir, "simgym-logs");
             Directory.CreateDirectory(logDir);
         }
         catch (Exception e)

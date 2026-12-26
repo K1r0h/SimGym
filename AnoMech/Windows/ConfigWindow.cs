@@ -153,8 +153,14 @@ public class ConfigWindow : Window, IDisposable
         if (ImGui.Button("Open logs folder"))
             Plugin.LogManager.OpenLogsFolder();
 
+#if DEBUG
         ImGui.Separator();
         DrawMultiplayerServer();
+#endif
+
+        if (ImGui.Button("Open bug report folder")) Core.DiagnosticLog.OpenFolder();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Something broke? Send the newest files in here along with what happened.\nLeave the sim first, so the run is saved.");
 
 #if DEBUG
         ImGui.Separator();
@@ -207,7 +213,7 @@ public class ConfigWindow : Window, IDisposable
 
     private static string PingLabel(PingSetting setting) => setting switch
     {
-        PingSetting.LikeMine => $"Like mine ({Configuration.MyPingMs} ms)",
+        PingSetting.Typical => $"Typical ({Configuration.TypicalPingMs} ms)",
         PingSetting.Custom => "Custom",
         _ => "Off",
     };

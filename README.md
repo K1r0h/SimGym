@@ -6,17 +6,19 @@ SimGym is an unofficial fork of [AnoMech](https://github.com/anomek/AnoMech) by 
 the simulator it runs on and are credited below. Please don't ask them for support with SimGym. It uses the same
 license, AGPL-3.0-or-later.
 
-What SimGym adds: Futures Rewritten (Ultimate) as one pull from P1 to P5, bots that move more like people, simulated
-ping, tank hits that need mitigation, and a menu in the game's own style. The menu lists only Futures Rewritten for now.
+**This is an early test version.** What SimGym adds:
+- Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA strats
+- a countdown before a full pull, timed like the real fight
+- bots that move more like people (Perfect, Human or Messy)
+- simulated ping and real animation locks
+- big tank hits that kill you without enough mitigation
+- a menu in the game's own style
 
-Open it in any inn with `/simgym`. Turn AnoMech off first: only one of the two can run.
+The menu lists only Futures Rewritten for now, and there is no multiplayer.
 
 ---
 
-Simulate FFXIV raid mechanics client-side for solo practice. Go to any Inn, open the plugin with `/simgym` and start practicing!
-
-Thanks to improvemnts by [WorstAquaPlayer](https://github.com/WorstAquaPlayer) plugin is quite stable now! No more 
-crashes after training session.
+Simulate FFXIV raid mechanics client-side for solo practice. Go to any inn, open the plugin with `/simgym` and start practicing!
 
 **WARNING!!!**
 
@@ -31,7 +33,21 @@ While simulating:
 
 ## Installation
 
-Not released yet.
+1. In game, type `/xlsettings` and open the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, paste this link, press **+** and save:
+   ```
+   https://raw.githubusercontent.com/K1r0h/SimGym/main/pluginmaster.json
+   ```
+3. Type `/xlplugins`, search for **SimGym** and install it.
+4. If you have AnoMech, turn it off: only one of the two can run.
+5. Go to any inn room and type `/simgym`.
+
+Like every plugin, this is a third-party tool that the game's terms of service don't allow. Use it at your own risk.
+
+## Something broke?
+
+Leave the sim, then open **Options > Plugin settings > Open bug report folder**. Send the newest file with what happened, your
+job and role, and the phase, in an [issue](https://github.com/K1r0h/SimGym/issues) or to whoever gave you the link.
 
 ## Beta: Advanced Simulation Resolution
 
@@ -39,7 +55,9 @@ The simulator now includes a beta feature that properly resolves most skills, tr
 As this feature is still in beta, some edge cases and less common interactions may not yet resolve correctly.
 
 
-## Currently implemented 
+## Scenarios in the code
+Carried over from AnoMech, with their authors. All but Futures Rewritten are hidden in the menu until they are checked in SimGym.
+
 All using default NA pf strats unless noted otherwise:
 - Dancing Mad (Ultimate)
     - P1 Tele-trouncing _by [Evernow](https://github.com/Evernow)_
@@ -104,15 +122,6 @@ All using default NA pf strats unless noted otherwise:
   Some scanarios also have solo mode where you can practice without disctractions.
 
 
-## How to help
-1. Please provide feedback and report any issues in scenarios: bad timing, damage, config not working at it supposed
-2. Bot AI currently only covers strategies from my region. Adding strategies for other regions requires little coding.
-   Feel free to create pull request or contact me.
-3. Adding new scenario is more involved. `tools/parser.py` generates a baseline scenario from a log, which still
-   needs randomization, mechanic-failure logic and bot AI added by hand.
-4. Plugin-development or reverse-engineering help, and improvement ideas, are also welcome.
-
-
 ## Known issues
 * Visuals should closely match retail, but damage snapshot timings are best guesses
 * In scenarios for Top Omega Protocol (Ultimate):
@@ -121,7 +130,7 @@ All using default NA pf strats unless noted otherwise:
 
 #  Acknowledgments
 
-Thanks for contributors:
+Thanks to AnoMech's contributors:
 * [WorstAquaPlayer](https://github.com/WorstAquaPlayer) - rewriting core & fixing crashes, extra scenarios
 * [Wydox](https://github.com/Wydox) - core improvements, extra scenarios and strategies
 * [Evernow](https://github.com/Evernow) - multiplayer (WIP), core improvements, extra scenarions and strategies
@@ -140,3 +149,5 @@ AnoMech's zone changes are built on **Hyperborea**, which served as the baseline
 
 **FFXIV-RaidsRewritten** and **bossmod** were the initial inspiration for the project, though neither is part of the                                                                                                                                                                              
 codebase anymore.
+
+The menu is drawn with [KamiToolKit](https://github.com/MidoriKami/KamiToolKit) by MidoriKami.
