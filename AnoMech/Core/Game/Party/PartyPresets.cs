@@ -3,7 +3,7 @@ using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.Game.Party;
 
-// Hardcoded preset for the standard 8-job party of female Lalafell stand-ins
+// Hardcoded preset for the standard 8-job party of stand-ins
 // dressed in their respective level-50 artifact (AF1) gear.
 //
 // Standard is laid out in PartyRole order — index N == (PartyRole)N.
@@ -63,4 +63,5 @@ public sealed record PartyMemberPreset(
     uint Body,
     uint Hands,
     uint Legs,
-    uint Feet);
+    uint Feet,
+    BotLook? Look = null);

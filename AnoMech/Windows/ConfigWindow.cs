@@ -1,4 +1,5 @@
 using System;
+using AnoMech.Core.Game.Party;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
@@ -90,6 +91,20 @@ public class ConfigWindow : Window, IDisposable
             configuration.EnableMechanicResultMarks = resultMarks;
             configuration.Save();
         }
+
+        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("Bot looks", LookLabel(configuration.BotLooks)))
+        {
+            foreach (var look in Enum.GetValues<BotLookChoice>())
+                if (ImGui.Selectable(LookLabel(look), look == configuration.BotLooks))
+                {
+                    configuration.BotLooks = look;
+                    configuration.Save();
+                }
+            ImGui.EndCombo();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("What the bots look like. They get new looks each time you enter the sim,\nand keep them until you leave.");
 
         ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
         if (ImGui.BeginCombo("Bot movement", configuration.BotMovement.ToString()))
@@ -210,6 +225,13 @@ public class ConfigWindow : Window, IDisposable
         if (ImGui.SliderInt("##customPing", ref ms, 0, Configuration.MaxPingMs, "%d ms")) configuration.CustomPingMs = Math.Clamp(ms, 0, Configuration.MaxPingMs);
         if (ImGui.IsItemDeactivatedAfterEdit()) configuration.Save();
     }
+
+    private static string LookLabel(BotLookChoice look) => look switch
+    {
+        BotLookChoice.Miqote => "Miqo'te",
+        BotLookChoice.AuRa => "Au Ra",
+        _ => look.ToString(),
+    };
 
     private static string PingLabel(PingSetting setting) => setting switch
     {

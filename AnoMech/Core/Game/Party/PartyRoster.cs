@@ -34,7 +34,7 @@ public sealed record LocalPartyProvider : IPartyProvider
         return Enum.GetValues<PartyRole>()
             .Select(role => role == playerRole ? new PlayerSlot()
                 : Solo ? null
-                : (PartySlot?)new BotSlot(PartyPresets.Standard[(int)role]))
+                : (PartySlot?)new BotSlot(PartyPresets.Standard[(int)role] with { Look = BotLooks.For(role) }))
             .ToList();
     }
 }

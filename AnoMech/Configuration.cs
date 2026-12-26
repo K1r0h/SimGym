@@ -1,6 +1,7 @@
 using Dalamud.Configuration;
 using System;
 using System.Collections.Generic;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
@@ -31,6 +32,7 @@ public class Configuration : IPluginConfiguration
     public bool GameStyleMenu { get; set; } = true;
     public bool AutoDisableAutoRestart { get; set; } = true;
     public BotMovement BotMovement { get; set; } = BotMovement.Perfect;
+    public BotLookChoice BotLooks { get; set; } = BotLookChoice.Random;
     public PingSetting Ping { get; set; } = PingSetting.Off;
     public int CustomPingMs { get; set; } = 150;
     public string LastSelectedScenario { get; set; } = "";

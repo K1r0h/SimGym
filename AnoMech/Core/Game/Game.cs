@@ -136,6 +136,7 @@ public sealed class Game : IDisposable
             Plugin.Log.Warning($"Game: refusing to enter {zone.Name} -- already in {instance.Zone.Name}.");
             return $"already in {instance.Zone.Name}";
         }
+        BotLooks.NewStay();
         instance = InstanceSession.Enter(World, zone, mode, out var refusal);
         if (refusal is not null) Plugin.Log.Warning($"InstanceSession: not entering {zone.Name} -- {refusal}.");
         return refusal;
