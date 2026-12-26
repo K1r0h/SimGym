@@ -47,7 +47,10 @@ public sealed class PracticeLoop
             game.StartScenario(p);
     }
 
-    private void OnPartyMemberKilled(PartyRole role, string cause, uint? actionId, ushort? statusId) => EndStreak();
+    private void OnPartyMemberKilled(PartyRole role, string cause, uint? actionId, ushort? statusId)
+    {
+        if (game.LastRun is not { Over: true }) EndStreak();
+    }
 
     private void EndStreak()
     {
