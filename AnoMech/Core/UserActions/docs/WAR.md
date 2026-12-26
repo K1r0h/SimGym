@@ -44,7 +44,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Inner Release | ❌ | Burgeoning Fury (max 3)→Wrathful→Primal Wrath swap not modelled. |
 
 ## Role actions
-Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart, Low Blow, Interject, Reprisal, Arm's Length — all ➖.
 
 ## Not simulated
 - **Primal Wrath chain (Lv96+).** Inner Release doesn't grant Burgeoning Fury (3833), so Wrathful (3901) never sets and the Inner Release→Primal Wrath (36924) swap never fires. Needs a conditional per-hit grant on Fell Cleave/Decimate while Inner Release is active — not expressible in the per-cast table.

@@ -34,9 +34,17 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
 
     public SimEnemy? Attach(SimEnemy? spawned)
     {
-        if (boss is not null) boss.Provoked -= OnProvoked;
+        if (boss is not null)
+        {
+            boss.Provoked -= OnProvoked;
+            boss.Shirked -= OnShirked;
+        }
         boss = spawned;
-        if (boss is not null) boss.Provoked += OnProvoked;
+        if (boss is not null)
+        {
+            boss.Provoked += OnProvoked;
+            boss.Shirked += OnShirked;
+        }
         return spawned;
     }
 
@@ -60,6 +68,16 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
             holder = to;
             provoker = null;
         }
+        taken = false;
+    }
+
+    // UNVERIFIED: a quarter of the enmity is taken to be enough for the other tank to come out on top.
+    // Whoever shirks without holding the boss only settles a swap already made.
+    private void OnShirked(SimCharacter from, SimCharacter to)
+    {
+        if (from != Tank || to is not ISimPartyMember next || !Tanks.Contains(next.Role) || !to.IsAlive()) return;
+        holder = next.Role;
+        provoker = null;
         taken = false;
     }
 

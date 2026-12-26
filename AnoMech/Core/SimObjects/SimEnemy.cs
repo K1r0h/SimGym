@@ -310,6 +310,14 @@ public sealed class SimEnemy : SimNpc
         Provoked?.Invoke(by);
     }
 
+    // Raised for every Shirk between two members of the party, who gives and who gets.
+    internal event Action<SimCharacter, SimCharacter>? Shirked;
+
+    internal void Shirk(SimCharacter from, SimCharacter to)
+    {
+        if (!Dead) Shirked?.Invoke(from, to);
+    }
+
     private void TickPacketSpawnCheckpoints()
     {
         if (PacketSpawnPending || PacketSpawnFailed) return;

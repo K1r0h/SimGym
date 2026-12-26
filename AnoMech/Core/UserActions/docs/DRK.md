@@ -47,7 +47,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Blackblood | ❌ | +10 Blood per weaponskill/spell while Blood Weapon (742) is up — never generated in-sim. |
 
 ## Role actions
-Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart, Low Blow, Interject, Reprisal, Arm's Length — all ➖.
 
 ## Not simulated
 - **Blood Weapon blood generation.** While Blood Weapon (742) is up, each weaponskill/spell should add +10 Blood (Enhanced Blackblood); only the stack is decremented, so ~30 Blood per Delirium window is never generated.

@@ -136,6 +136,16 @@ internal sealed class ProvokeEffect : IActionEffect
     });
 }
 
+// Leaf: every enemy hears that the caster handed part of its enmity to the target (Shirk).
+internal sealed class ShirkEffect : IActionEffect
+{
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
+    {
+        if (ActionTargets.Friendly(ctx).FirstOrDefault() is not { } to || to == ctx.Caster) return;
+        foreach (var enemy in Plugin.Game.World.Children.OfType<SimEnemy>().Where(e => e.IsActive).ToList()) enemy.Shirk(ctx.Caster, to);
+    });
+}
+
 // Wrapper: apply the inner effects only when the action lands as a valid combo continuation.
 internal sealed class ComboEffect(IActionEffect[] inner) : IActionEffect
 {

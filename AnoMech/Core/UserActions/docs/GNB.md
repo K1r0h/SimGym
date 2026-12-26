@@ -49,7 +49,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Cartridge Charge II | ⚠️ | Baseline cartridge cap 3 modelled; Bloodfest's temporary →6 window is not. |
 
 ## Role actions
-Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart, Low Blow, Interject, Reprisal, Arm's Length — all ➖.
 
 ## Not simulated
 - **Bloodfest cartridge cap→6.** `GnbCartridge.Max` is fixed at 3; the 30s window that raises the cap to 6 isn't modelled. Bloodfest grants exactly +3, so only banking above 3 inside the window is lost.

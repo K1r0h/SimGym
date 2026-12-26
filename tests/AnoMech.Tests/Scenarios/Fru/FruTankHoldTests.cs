@@ -203,6 +203,33 @@ public class FruTankHoldTests
         Assert.That(hits, Is.Not.Zero);
     }
 
+    [Test]
+    public void AShirkGivesTheBossToTheOtherTankOnly([Values(MainTank, OffTank)] PartyRole human)
+    {
+        void Shirk(ScenarioProbe p, PartyRole from, PartyRole to)
+            => JobActions.ApplyEffects(p.Member(from)!, JobActions.Shirk, (ulong)p.Member(to)!.GameObjectId, new Random(1));
+
+        var hits = 0;
+        Play(typeof(FruP3FullScenario), human, 84f, p =>
+        {
+            var boss = BNpcBaseId.OracleP3;
+            void HeldBy(PartyRole role, string why) => Assert.That(Boss(p, boss).Target, Is.EqualTo(p.Member(role)), why);
+            if (p.Crossed(75f)) Provoke(p, human, boss);
+            if (p.Crossed(76f)) Shirk(p, human, RegenHealer);
+            if (p.Crossed(76.2f)) HeldBy(human, "a healer takes nothing");
+            if (p.Crossed(77f)) Shirk(p, Other(human), human);
+            if (p.Crossed(77.2f)) HeldBy(human, "the other tank had nothing to give");
+            if (p.Crossed(78f)) Shirk(p, human, Other(human));
+            if (p.Crossed(78.2f)) HeldBy(Other(human), "handed over");
+        }, (p, e) =>
+        {
+            if (p.Time < 79f || e.Action.ActionId != ActionId.OracleAutoAttack) return;
+            hits++;
+            Assert.That(AimedAt(e, p.Member(Other(human))!), Is.True);
+        }, 74f, HumanSpot);
+        Assert.That(hits, Is.Not.Zero);
+    }
+
     // -- auto-attacks --
 
     private static IEnumerable<TestCaseData> AutoAttacks()
