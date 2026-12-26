@@ -104,6 +104,7 @@ public class PullCountdownTests
         Assert.Multiple(() =>
         {
             Assert.That(seen, Has.Count.EqualTo(3));
+            Assert.That(seen.Take(2).Select(at => MathF.Cos(at.Rotation)), Has.All.EqualTo(1f).Within(0.01f), "looking south until the pull");
             Assert.That(seen.Take(2).Select(at => Vector3.Distance(at.Position, new Vector3(0, 0, -10f))), Has.All.LessThan(0.1f), "until the pull");
             Assert.That(seen[2].Position.Length(), Is.LessThan(0.1f), "in the middle 2.5s after it");
             Assert.That(MathF.Cos(seen[2].Rotation), Is.EqualTo(-1f).Within(0.05f), "facing north");

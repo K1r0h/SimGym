@@ -48,11 +48,14 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
         Hold.Face();
     }
 
-    // He waits north of the middle and runs in as he is pulled, then turns to the tank going north.
+    // He waits north of the middle and runs in as he is pulled, then turns to his tank.
     public void WaitForThePull(float pullsIn)
     {
+        Fatebreaker?.SetTarget(null, follow: false);
+        Hold.StopFacing();
         Fatebreaker?.SetPosition(new Placement(new Vector3(0, 0, -10f), 0f));
-        world.Events.Add(Judging.None, pullsIn + 0.3f, () => Fatebreaker?.MoveTo(Vector3.Zero, 7f, MathF.PI));
+        world.Events.Add(Judging.None, pullsIn + 0.3f, () => Fatebreaker?.MoveTo(Vector3.Zero, 7f));
+        world.Events.Add(Judging.None, pullsIn + 1.8f, Hold.Face);
     }
 
     // UNVERIFIED: whether retail lists the images in the enemy list.
