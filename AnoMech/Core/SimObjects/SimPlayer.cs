@@ -53,6 +53,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     {
         base.Tick(deltaSeconds);
         SyncStatusAffliction();
+        Natives.PlayerInput.HoldMovement = !Dead && AnyActiveStatusRow(row => row.Id == FloatingFetters);
         SampleActivity();
     }
 
@@ -66,6 +67,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
         if (conditions.StatusAffliction != status || conditions.ControlAffliction != control)
             conditions.SetAfflictions(status, control);
     }
+
+    // The sheet doesn't mark it as locking movement, but it does; actions stay free.
+    private const ushort FloatingFetters = 2304;
 
     private void SampleActivity()
     {
@@ -92,6 +96,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     public override void Despawn()
     {
         base.Despawn();
+        Natives.PlayerInput.HoldMovement = false;
         if (realStance is { } stance) AddStatusFromSpawn(stance, 0);
         if (Dead) Revive();
         else SendStatusList(Proxy.Health, Proxy.Mana);

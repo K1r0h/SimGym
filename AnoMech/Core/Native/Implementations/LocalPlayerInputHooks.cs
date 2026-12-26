@@ -212,15 +212,18 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     private Vector2? steerDirection;
 
+    public bool HoldMovement { get; set; }
+
     public void Steer(Vector2? direction, float speed)
         => steerDirection = direction is { } d && d.LengthSquared() > 0f ? Vector2.Normalize(d) : null;
     private void RMIWalkDetour(void* self, float* sumLeft, float* sumForward, float* sumTurnLeft, byte* haveBackwardOrStrafe, byte* a6, byte bAdditiveUnk)
     {
         rmiWalkHook.Original(self, sumLeft, sumForward, sumTurnLeft, haveBackwardOrStrafe, a6, bAdditiveUnk);
         // self is a MoveControllerSubMemberForMine*; the sums are its move vector.
+        if (HoldMovement) *sumLeft = *sumForward = 0;
         MovementInputActive = *sumLeft != 0 || *sumForward != 0;
         // bAdditiveUnk != 0 is the game's second, additive sample; bossmod only steers the first.
-        if (steerDirection is { } dir && bAdditiveUnk == 0 && SteerReference() is { } reference)
+        if (steerDirection is { } dir && !HoldMovement && bAdditiveUnk == 0 && SteerReference() is { } reference)
         {
             var relative = MathF.Atan2(dir.X, dir.Y) - reference;
             *sumLeft = MathF.Sin(relative);
