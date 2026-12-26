@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using Dalamud.Game.Text;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
@@ -43,6 +45,8 @@ public sealed class ScenarioSession
     private const float CombatBeforePull = 0.6f;
     // The game takes its countdown away by itself; this only cleans up after one that stayed.
     private const float CountdownEndsAfterPull = 1.5f;
+    // Yalms around its waiting spot that somebody may stand.
+    private const float WaitScatter = 0.8f;
     private static readonly EnemySpawnConfig MarkHelper = new(BNpcBaseId: MarkHelperBNpcBase, Level: 1,
         EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper);
 
@@ -207,6 +211,7 @@ public sealed class ScenarioSession
         elapsed = -(seconds + after);
         world.Events.HoldStart(seconds + after);
         world.Party.SetInCombat(false);
+        if (Scenario.PullFormation is { } formation) LineUpForThePull(formation, seconds);
         world.Events.Add(Judging.None, seconds - CombatBeforePull, () =>
         {
             world.Party.SetInCombat(true);
@@ -215,6 +220,18 @@ public sealed class ScenarioSession
         world.Events.Add(Judging.None, seconds + CountdownEndsAfterPull, Natives.Countdown.Stop);
         Natives.Countdown.Start(seconds);
         Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] Pull in {seconds} seconds." });
+    }
+
+    private void LineUpForThePull(PullFormation formation, float pullsIn)
+    {
+        var rng = world.Stream("pull-spots");
+        foreach (var role in Enum.GetValues<PartyRole>())
+        {
+            var angle = (float)rng.NextDouble() * MathF.Tau;
+            var spot = formation.Waits[(int)role] + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (float)rng.NextDouble() * WaitScatter;
+            world.Party.Get(role)?.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
+        }
+        new AiManager(world).Move(pullsIn, () => AiMove.Create(formation.Opens.Select(spot => (Vector2?)spot).ToArray()).NaturalOrder());
     }
 
     public void Tick(float deltaSeconds)

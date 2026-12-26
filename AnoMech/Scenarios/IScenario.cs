@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
@@ -38,6 +39,9 @@ public interface IScenario : IWorldEventListener
     // null for one that starts at once.
     float? StartsAfterPull => null;
 
+    // Where the party waits out the countdown and what it runs to at zero; null leaves it where it spawned.
+    PullFormation? PullFormation => null;
+
     void Run(SimWorld world, int? selectedAi);
     void Tick(float delta, float elapsed) { }
 
@@ -66,6 +70,9 @@ public interface IScenario : IWorldEventListener
     // host-only dependency, so ScenarioSession.Start schedules it for a peer too.
     void RunInstanceEvents(SimWorld world) { }
 }
+
+// Both in PartyRole order.
+public sealed record PullFormation(IReadOnlyList<Vector2> Waits, IReadOnlyList<Vector2> Opens);
 
 public enum ScenarioScope
 {

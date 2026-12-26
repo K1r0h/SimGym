@@ -1,3 +1,6 @@
+using System.Numerics;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -52,6 +55,35 @@ public class PullCountdownTests
             Assert.That(seen.FirstCast + 2f, Is.EqualTo(7f).Within(0.1f));
             Assert.That(seen.ShownAtFirst, Is.True);
             Assert.That(seen.GoneAfter, Is.True);
+        });
+    }
+
+    [Test]
+    public void ThePartyWaitsSouthAndSetsOffAsTheCountdownEnds([Values] BotMovement level, [Range(1, 10)] int seed)
+    {
+        // The run's zero is 2s after the pull.
+        const float pull = -2f;
+        var formation = AnoMech.Scenarios.Fru.P1Fatebreaker.FruP1FatebreakerAi.PullFormation;
+        List<Vector2> early = [], late = [], after = [];
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, seed, new ScenarioRunOptions
+        {
+            StopAt = 5f,
+            Configure = c => { c.PullCountdownSeconds = Seconds; c.BotMovement = level; },
+            Probe = p =>
+            {
+                List<Vector2> Now() => PerRole.All.Select(role => p.World.Party.Get(role)!.Position).Select(at => new Vector2(at.X, at.Z)).ToList();
+                if (early.Count == 0) early = Now();
+                if (p.Crossed(pull - 0.1f)) late = Now();
+                if (p.Crossed(4.5f)) after = Now();
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(early.All(at => at.Y > 5f), Is.True, "south of the boss");
+            Assert.That(early.Zip(formation.Waits, Vector2.Distance), Has.All.LessThan(0.9f));
+            Assert.That(early.SelectMany((a, i) => early.Skip(i + 1).Select(b => Vector2.Distance(a, b))), Has.All.GreaterThan(1.5f), "nobody on top of another");
+            Assert.That(late.Zip(formation.Waits, Vector2.Distance), Has.All.LessThan(2f), "nobody leaves early");
+            Assert.That(after.Zip(formation.Opens, Vector2.Distance).Where((_, i) => i != (int)PartyRole.MainTank), Has.All.LessThan(level == BotMovement.Messy ? 4.5f : 2.5f), "everyone in place for the first cast");
         });
     }
 

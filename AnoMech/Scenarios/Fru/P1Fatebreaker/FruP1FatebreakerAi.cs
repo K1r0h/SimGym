@@ -62,6 +62,14 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
     private static readonly Vector2[] CongaLine =
         [new(-7.8f, 4.9f), new(-5f, 5.2f), new(-2f, 4.9f), new(0, -5f), new(1f, 4.8f), new(3f, 5.2f), new(5.2f, 5.4f), new(7.6f, 4.6f)];
 
+    // Where the party stands before the pull, south of the boss: medians of 213 pulls, with the tanks and the
+    // first melee moved apart.
+    private static readonly Vector2[] PullSpots =
+        [new(-1.2f, 7.2f), new(2f, 6.7f), new(-9.7f, 6.6f), new(0, 14f), new(-2.8f, 10.2f), new(6.8f, 7.1f), new(-6.3f, 9.2f), new(9.2f, 10.4f)];
+
+    public static PullFormation PullFormation { get; } =
+        new(PullSpots, Enum.GetValues<PartyRole>().Select(role => ConeBaitSpot(role, OpenerPairs)).ToList());
+
     private FruP1FatebreakerState state = null!;
 
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)

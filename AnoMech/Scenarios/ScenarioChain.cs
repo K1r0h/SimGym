@@ -39,6 +39,8 @@ public abstract class ScenarioChain : IScenario
     public float? StartsAfterPull => Checkpoint == 0 ? FirstLegStartsAfterPull : 0f;
     // Retail's delay between the countdown's zero and the first leg's own zero.
     protected virtual float FirstLegStartsAfterPull => 0f;
+    public PullFormation? PullFormation => Checkpoint == 0 ? FirstLegFormation : null;
+    protected virtual PullFormation? FirstLegFormation => null;
     public float BgmSecondsAtStart => legs[Checkpoint].Scenario.BgmSecondsAtStart;
     public bool SupportsSolo => legs.All(leg => leg.Scenario.SupportsSolo);
     public IReadOnlyList<IScenarioAi> AiStrats { get; }
