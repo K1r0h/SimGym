@@ -1,4 +1,5 @@
 using AnoMech.Core.Native.Implementations.Pointers;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Core.Native.Implementations;
 
@@ -11,5 +12,22 @@ internal static unsafe class RecastTimes
         if (Plugin.ObjectTable.LocalPlayer is not { } player) return;
         var packet = new UpdateRecastTimesPacket();
         PacketDispatcherPointers.HandleUpdateRecastTimesPacket(player.EntityId, &packet);
+    }
+
+    private const int Groups = 80;
+
+    public static void Advance(float seconds)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        for (var i = 0; i < Groups; i++)
+        {
+            var recast = am->GetRecastGroupDetail(i);
+            if (recast == null || !recast->IsActive) continue;
+            recast->Elapsed += seconds;
+            if (recast->Elapsed < recast->Total) continue;
+            recast->IsActive = false;
+            recast->Elapsed = 0f;
+        }
     }
 }

@@ -14,8 +14,8 @@ public interface IUserActions : IDisposable
     void OnScenarioStart();
     void OnSessionEnd();
 
-    // Every cooldown of the player's ready again, as after a fight's own cutscene.
-    void ResetCooldowns();
+    // Runs the player's cooldowns on by time the sim leaves out, such as a cutscene.
+    void AdvanceCooldowns(float seconds);
 
     void Tick(float deltaSeconds);
 

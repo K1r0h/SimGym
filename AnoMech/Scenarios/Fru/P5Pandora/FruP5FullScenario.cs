@@ -25,6 +25,9 @@ public sealed class FruP5FullScenario : IScenario
     public object SettingsOverrides => overrides;
     private readonly FruP5StateOverrides overrides = new();
 
+    // Retail plays a cutscene for this long before the phase, and cooldowns run on through it; the sim skips it.
+    public const float CutsceneSeconds = 47.2f;
+
     private FruP5ParadiseRegained? paradise;
 
     public void Run(SimWorld world, int? selectedAi)
@@ -37,8 +40,7 @@ public sealed class FruP5FullScenario : IScenario
         {
             // A party always has it back by Pandora's Box.
             world.Party.LimitBreak.Set(3f);
-            // The cutscene before the phase gives everyone their cooldowns back.
-            Natives.UserActions.ResetCooldowns();
+            Natives.UserActions.AdvanceCooldowns(CutsceneSeconds);
         });
         var stage = new FruP5Stage(world);
         new FruP5Interludes(stage).Schedule();

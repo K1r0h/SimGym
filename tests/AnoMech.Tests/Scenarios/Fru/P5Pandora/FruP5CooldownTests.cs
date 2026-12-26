@@ -1,42 +1,39 @@
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
+using AnoMech.Scenarios.Fru.P5Pandora;
 
 namespace AnoMech.Tests;
 
 public class FruP5CooldownTests
 {
-    [Test]
-    public void PhaseFiveGivesTheCooldownsBackOnce()
+    private static float Advanced => ((FakeUserActions)Natives.UserActions).CooldownsAdvanced;
+
+    [TestCase(4, 8f, FruP5FullScenario.CutsceneSeconds)]
+    [TestCase(3, 100f, 0f)]
+    [TestCase(0, 700f, 0f)]
+    public void OnlyTheCutsceneRunsTheCooldownsOn(int startsFrom, float until, float expected)
     {
-        int? before = null;
-        var after = 0;
-        var bars = 0;
+        var advanced = -1f;
         ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
-            StopAt = 8f,
-            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 4,
-            Probe = p =>
-            {
-                var resets = ((FakeUserActions)Natives.UserActions).CooldownResets;
-                before ??= resets;
-                after = resets;
-                bars = p.World.Party.LimitBreak.FilledBars;
-            },
+            StopAt = until,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = startsFrom,
+            Probe = _ => advanced = Advanced,
         });
-        Assert.That(after, Is.EqualTo(1));
-        Assert.That(before, Is.LessThanOrEqualTo(1));
-        Assert.That(bars, Is.EqualTo(3));
+        Assert.That(advanced, Is.EqualTo(expected).Within(0.01f));
     }
 
     [Test]
-    public void NoOtherPhaseDoes()
+    public void ComingFromPhaseFourRunsThemOnOnce()
     {
-        var resets = 0;
+        var advanced = -1f;
         ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
-            StopAt = 700f, Probe = _ => resets = ((FakeUserActions)Natives.UserActions).CooldownResets,
+            StopAt = 230f,
+            Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
+            Probe = _ => advanced = Advanced,
         });
-        Assert.That(resets, Is.Zero);
+        Assert.That(advanced, Is.EqualTo(FruP5FullScenario.CutsceneSeconds).Within(0.01f));
     }
 }
