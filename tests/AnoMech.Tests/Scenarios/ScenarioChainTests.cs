@@ -211,7 +211,7 @@ public class ScenarioChainTests
             Assert.That(appears, Is.EqualTo(PhaseFiveZero + 4.6f).Within(0.2f));
             // Retail's cutscene has her cast it at 256.2.
             Assert.That(fulgentBlade, Is.EqualTo(PhaseFiveZero + 10f).Within(0.1f));
-            Assert.That(run.Elapsed, Is.InRange(PhaseFiveZero + 276.2f, PhaseFiveZero + 278f));
+            Assert.That(run.Elapsed, Is.InRange(PhaseFiveZero + 276.2f, PhaseFiveZero + 279f));
             Assert.That(status, Is.EqualTo(SessionStatus.Succeeded));
         });
     }

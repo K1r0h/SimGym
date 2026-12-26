@@ -139,6 +139,9 @@ public sealed class EventScheduler
         }
     }
 
+    // Drops what is still to come; the run's clock goes on.
+    public void Cut() => entries.Clear();
+
     public void Clear()
     {
         entries.Clear();

@@ -260,7 +260,8 @@ public class FruDamageCheckTests
     [TestCase(typeof(FruP2FullScenario), 277f)]
     [TestCase(typeof(FruP3FullScenario), 179f)]
     [TestCase(typeof(FruP4FullScenario), 173.2f)]
-    [TestCase(typeof(FruP5FullScenario), 276.2f)]
+    // Beaten a little later, she goes down.
+    [TestCase(typeof(FruP5FullScenario), 262f)]
     public void TheMechanicsAreTheSameWithAndWithout(Type scenario, float until)
     {
         string[] Rows(bool on)
@@ -271,6 +272,29 @@ public class FruDamageCheckTests
             return File.ReadAllLines(path).Select(row => System.Text.RegularExpressions.Regex.Replace(row, @"\w+\.cs:\d+|(?<=,0xF1,.*),0x\w+(?="")", "")).ToArray();
         }
         Assert.That(Rows(true), Is.EqualTo(Rows(false)));
+    }
+
+    [TestCase(true, 262f, 276f)]
+    [TestCase(false, 276f, 277f)]
+    public void PandoraDiesAndTheFightEnds(bool checks, float from, float to)
+    {
+        float? died = null;
+        int castsAfter = 0, attacksAfter = 0;
+        var played = Play(typeof(FruP5FullScenario), configure: c => c.DamageChecks = checks, probe: p =>
+        {
+            if (p.World.Children.OfType<SimEnemy>().FirstOrDefault(e => e.BNpcBaseId == BNpcBaseId.Pandora) is not { Dead: true }) return;
+            died ??= p.Time;
+            if (p.World.Children.OfType<SimEnemy>().Any(e => e.IsCasting)) castsAfter++;
+            if (p.World.Party.ActiveMembers().OfType<SimPartyNpc>().Any(b => b.Casting.IsCasting)) attacksAfter++;
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(played.Run.Passed, Is.True, played.Run.ToString);
+            Assert.That(died, Is.InRange(from, to));
+            Assert.That((castsAfter, attacksAfter), Is.EqualTo((0, 0)));
+            Assert.That(played.Checks, Has.Count.EqualTo(checks ? 1 : 0));
+            Assert.That(played.Checks, Has.All.Matches<CheckResult>(c => c is { Met: true, Percent: > 2f and < 5f }));
+        });
     }
 
     [Test]

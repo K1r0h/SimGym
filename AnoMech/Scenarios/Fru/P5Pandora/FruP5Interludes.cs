@@ -1,3 +1,4 @@
+using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
@@ -36,6 +37,7 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
             stage.SpawnPandora();
             world.Damage.Begin(FruDamageChecks.P5);
             world.Damage.Track(pandora, FruDamageChecks.PandoraHealth);
+            world.Damage.FinishWhenBeaten(ParadiseLostAt + FruDamageChecks.ParadiseLostLandsAfter - PandoraAppearsAt, Defeat);
         });
         world.Events.Add(Judging.Shown, 5.76f, () => stage.PandoraSays(0x24));
         world.Events.Add(Judging.None, 6.5f, stage.Hold.Face);
@@ -82,12 +84,26 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
     }
 
     // In retail Paradise Lost kills everyone 21.5s after its cast starts and the arena goes with them.
-    // Here it plays to its end whatever the party did, and hits nobody unless the damage check is missed.
-    // UNVERIFIED how she goes down when beaten, so she is left standing.
+    // Here it hits nobody unless the damage check is missed. She goes down as her HP runs out, or at its end in a run
+    // without damage checks. UNVERIFIED how retail shows that: she dies like any other enemy.
     private void ScheduleEnrage()
     {
         world.Events.Add(Judging.Shown, ParadiseLostAt, () => pandora?.Cast(ActionId.ParadiseLostCast, animationLock: 13.8f));
         world.Events.Add(Judging.Shown, ParadiseLostAt, () => pandora?.CastFromHelper(ActionId.ParadiseLost, animationLock: 12.6f));
-        world.Events.Add(Judging.None, ParadiseLostAt + FruDamageChecks.ParadiseLostLandsAfter, () => world.Damage.Decide());
+        world.Events.Add(Judging.None, ParadiseLostAt + FruDamageChecks.ParadiseLostLandsAfter, () =>
+        {
+            world.Damage.Decide();
+            world.Damage.AfterCheck(Defeat);
+        });
+    }
+
+    // The fight is over: nothing she still had coming happens.
+    private void Defeat()
+    {
+        if (pandora is not { Dead: false } boss) return;
+        world.Events.Cut();
+        foreach (var enemy in world.Children.OfType<SimEnemy>().ToList()) enemy.CancelCast(CastCancelReason.Cancelled);
+        boss.SetHealth(0, (uint)FruDamageChecks.PandoraHealth);
+        boss.Defeat();
     }
 }

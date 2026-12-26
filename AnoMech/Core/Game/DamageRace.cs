@@ -86,6 +86,8 @@ public sealed class DamageRace(SimWorld world)
     private float comboUntil;
     // What an event still to come was scheduled for: a later check's must not judge this one.
     private int round;
+    // The fight ends as they are beaten, not at the enrage: what happens then, and when the enrage would have come.
+    private (Action Down, float EnrageAt)? finish;
 
     // A check was opened in this run.
     public bool Racing => check is not null;
@@ -118,6 +120,7 @@ public sealed class DamageRace(SimWorld world)
         foes.Clear();
         ticking.Clear();
         waiting.Clear();
+        finish = null;
         round++;
     }
 
@@ -132,6 +135,7 @@ public sealed class DamageRace(SimWorld world)
         comboAction = 0;
         foes.Clear();
         ticking.Clear();
+        finish = null;
         round++;
     }
 
@@ -178,6 +182,12 @@ public sealed class DamageRace(SimWorld world)
         {
             if (asked == round && stage == Stage.Deciding) Settle(foes.All(foe => foe.Beaten));
         });
+    }
+
+    // For a fight's last phase: beaten before the enrage, they go down there and then.
+    public void FinishWhenBeaten(float enrageIn, Action down)
+    {
+        if (check is not null) finish = (down, world.Events.Elapsed + enrageIn);
     }
 
     // At once unless a check is undecided, else when it is met; never when it is missed.
@@ -261,6 +271,15 @@ public sealed class DamageRace(SimWorld world)
             if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit) Hit(dot.Foe, damage, isPlayer: true);
         ticking.RemoveAll(dot => dot.Left == 0);
         if (stage == Stage.Deciding && foes.All(foe => foe.Beaten)) Settle(met: true);
+        else if (stage == Stage.Fighting && finish is { } end && foes.Count > 0 && foes.All(foe => foe.Beaten))
+        {
+            finish = null;
+            // What the party would still have done by the enrage, at its pace so far.
+            var fought = world.Events.Elapsed - beganAt;
+            if (fought > 0f) spare += dealt / fought * Math.Max(0f, end.EnrageAt - world.Events.Elapsed);
+            Settle(met: true);
+            end.Down();
+        }
     }
 
     // The party keeps several bosses level.
