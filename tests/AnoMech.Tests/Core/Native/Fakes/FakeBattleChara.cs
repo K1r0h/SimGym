@@ -16,6 +16,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     private FakeCharacter? Actor => owner.ActorAt(slot);
 
     public bool Exists => Actor != null;
+    public bool WeaponDrawn => Actor is { WeaponDrawn: true };
     public int Slot => slot;
     public uint EntityId => Actor?.EntityId ?? 0;
     public GameObjectId GameObjectId => Actor?.GameObjectId ?? default;
@@ -196,6 +197,9 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         Record(slot < 0 ? "ac_self" : "ac", $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));
         switch (category)
         {
+            case 0x00: // draw or sheathe
+                if (Actor is { } holder) holder.WeaponDrawn = arg1 != 0;
+                break;
             case 0x0F: // cancel cast
                 if (Actor is { } casting)
                 {

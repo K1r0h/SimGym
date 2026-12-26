@@ -15,6 +15,7 @@ internal sealed class FakeCharacter(uint entityId, string name)
     public GameObjectId GameObjectId => new() { ObjectId = EntityId, Type = 0 };
     public string Name { get; set; } = name;
     public byte ClassJob { get; set; }
+    public bool WeaponDrawn { get; set; }
 
     public Vector3 Position { get; set; }
     public float Rotation { get; set; }

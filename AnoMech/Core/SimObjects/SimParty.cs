@@ -245,7 +245,11 @@ public sealed class SimParty : ISimObject
     // The whole party, the local player included, is in combat for the whole run.
     internal void SetInCombat(bool inCombat)
     {
-        foreach (var member in AllMembers()) member.ActorControl.SetInCombat(inCombat);
+        foreach (var member in AllMembers())
+        {
+            member.ActorControl.SetInCombat(inCombat);
+            if (member is SimPartyNpc bot) bot.SetWeaponDrawn(inCombat);
+        }
     }
 
     public void Mark(Sign sign, SimCharacter target) => Player?.ActorControl.Mark(sign, target.GameObjectId);

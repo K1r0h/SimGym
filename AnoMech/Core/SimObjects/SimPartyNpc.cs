@@ -58,6 +58,15 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         FaceBoss(deltaSeconds);
     }
 
+    // Kept, because a bot enters combat before its actor has arrived.
+    private bool weaponDrawn;
+
+    internal void SetWeaponDrawn(bool drawn)
+    {
+        weaponDrawn = drawn;
+        ActorControl.SetWeaponDrawn(drawn);
+    }
+
     private void FaceBoss(float deltaSeconds)
     {
         idleFor = AtEase && this.IsAlive() ? idleFor + deltaSeconds : 0f;
@@ -69,7 +78,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     internal override void ClearRunState()
     {
         base.ClearRunState();
-        ActorControl.SetWeaponDrawn(true);
+        ActorControl.SetWeaponDrawn(weaponDrawn);
         aimed = false;
         idleFor = 0f;
     }
@@ -90,7 +99,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     protected override void OnPacketSpawned(IBattleCharaProxy chara)
     {
         ActorControl.ZoneIn();
-        ActorControl.SetWeaponDrawn(true);
+        if (weaponDrawn) ActorControl.SetWeaponDrawn(true);
     }
 
     public void OnKilled(bool byEnvironment)
