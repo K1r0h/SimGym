@@ -16,6 +16,7 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
 {
     private const float TowerRadius = 16f;
     private const float TowerOctants = 35f / 45f;
+    private const float EnrageAt = 148.78f;
     // Retail kills him anywhere from here to the end of his enrage.
     private const float DefeatedAt = 157.3f;
     // After he stops, before Phase 2 begins.
@@ -40,9 +41,10 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
         stage.AutoAttacks(121.49f, 130.44f, 143.67f, 146.71f);
         stage.At(144.14f, stage.ExplodePowderMark);
         stage.At(Judging.Shown, 148.7f, () => stage.BattleTalk(2));
-        stage.At(Judging.Shown, 148.78f, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
-        stage.At(DefeatedAt, Defeat);
-        stage.At(DiesAt, () => stage.Fatebreaker?.Defeat(corpseFadeDelay: 1f));
+        stage.At(Judging.Shown, EnrageAt, () => stage.Fatebreaker?.Cast(ActionId.BurnishedGloryEnrage));
+        stage.At(Judging.None, DefeatedAt, () => stage.World.Damage.Decide(within: EnrageAt + FruDamageChecks.EnrageLandsAfter - DefeatedAt));
+        stage.At(DefeatedAt, () => stage.World.Damage.AfterCheck(Defeat));
+        stage.At(DiesAt, () => stage.World.Damage.AfterCheck(() => stage.Fatebreaker?.Defeat(corpseFadeDelay: 1f)));
     }
 
     private void CastLine()

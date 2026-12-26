@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+using FFXIVClientStructs.FFXIV.Client.Game;
+
+namespace AnoMech.Core.Game;
+
+// The party's damage against a phase's enrage. A scenario opens a check (Begin), says who has to be brought down
+// how far (Track) and when that is judged (Decide); what only happens once the bosses are beaten goes through
+// AfterCheck. A scenario that opens none plays as if there were no damage at all.
+// Draws nothing from the run's Rng.
+public sealed class DamageRace(SimWorld world)
+{
+    private const ushort Weakness = 43, BrinkOfDeath = 44, DamageDown = 2911;
+    private const float ComboSeconds = 30f;
+
+    private enum Stage { Fighting, Deciding, Missed }
+
+    private sealed class Foe(SimEnemy enemy, double maxHealth, float floor, double damagePerHealth)
+    {
+        public SimEnemy Enemy => enemy;
+        public double MaxHealth { get; } = maxHealth;
+        public double Health { get; private set; } = maxHealth;
+        public float Floor { get; private set; } = floor;
+        private double cost = damagePerHealth;
+
+        public bool Beaten => Health <= MaxHealth * Floor;
+        public bool CanBeHit => enemy is { IsActive: true, Dead: false, Targetable: true };
+
+        public void Lower(float to)
+        {
+            Floor = to;
+            cost = 1;
+        }
+
+        // What of it was more than it took to beat it.
+        public double Take(double damage)
+        {
+            var room = Math.Max(0, Health - MaxHealth * Floor) * cost;
+            if (damage < room)
+            {
+                Health -= damage / cost;
+                return 0;
+            }
+            Health = Math.Min(Health, MaxHealth * Floor);
+            return damage - room;
+        }
+
+        // Never 0 while it stands.
+        public void Show() => enemy.SetHealth((uint)Math.Max(1, Math.Round(Health)), (uint)MaxHealth);
+    }
+
+    private sealed class Ticking(Foe foe, uint actionId, DamageOverTime dot, float strength)
+    {
+        public Foe Foe => foe;
+        public uint ActionId => actionId;
+        public int Left { get; private set; } = dot.Ticks;
+        private float next = DamageOverTime.Interval;
+
+        public double Tick(float deltaSeconds)
+        {
+            next -= deltaSeconds;
+            if (next > 0f || Left == 0) return 0;
+            next += DamageOverTime.Interval;
+            Left--;
+            return dot.Tick * strength;
+        }
+    }
+
+    private readonly List<Foe> foes = [];
+    private readonly List<Ticking> ticking = [];
+    private readonly List<Action> waiting = [];
+    private PhaseCheck? check;
+    private Stage stage;
+    private bool counts;
+    private bool engaged;
+    private float beganAt;
+    private double needed, dealt, spare, own;
+    private float secondsAveraged, secondsPressing;
+    private uint comboAction;
+    private float comboUntil;
+    // What an event still to come was scheduled for: a later check's must not judge this one.
+    private int round;
+
+    // A check was opened in this run.
+    public bool Racing => check is not null;
+    // The party fell short, and dies of it or just did.
+    public bool Missed => stage == Stage.Missed;
+
+    public event Action<CheckResult>? Decided;
+
+    // Before the scenario runs. counts false: no check in this run, whatever it opens.
+    internal void StartRun(bool counts)
+    {
+        Reset();
+        this.counts = counts;
+        if (counts) Natives.UserActions.Acted += OnActed;
+    }
+
+    // The party enters combat: nothing before it does any damage.
+    internal void Engage()
+    {
+        engaged = true;
+        CatchUp();
+    }
+
+    internal void Reset()
+    {
+        Natives.UserActions?.Acted -= OnActed;
+        counts = engaged = false;
+        check = null;
+        stage = Stage.Fighting;
+        foes.Clear();
+        ticking.Clear();
+        waiting.Clear();
+        round++;
+    }
+
+    public void Begin(PhaseCheck phase)
+    {
+        if (!counts) return;
+        check = phase;
+        stage = Stage.Fighting;
+        beganAt = world.Events.Elapsed;
+        needed = dealt = spare = own = 0;
+        secondsAveraged = secondsPressing = 0f;
+        comboAction = 0;
+        foes.Clear();
+        ticking.Clear();
+        round++;
+    }
+
+    // floor: the share of its HP it has to be brought down to; it stays there until the phase moves on.
+    // owed: damage the party still has to do on top, spread over the way down to the floor.
+    public void Track(SimEnemy? enemy, double maxHealth, float floor = 0f, double owed = 0)
+    {
+        if (check is null || enemy is null) return;
+        var toFloor = maxHealth * (1 - floor);
+        foes.Add(new Foe(enemy, maxHealth, floor, (toFloor + owed) / toFloor));
+        // What is owed was counted when its first bearer was tracked.
+        needed += toFloor;
+        if (engaged) CatchUp();
+    }
+
+    // It leaves the fight with this much damage still to do.
+    public double Untrack(SimEnemy? enemy)
+    {
+        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is not { } gone) return 0;
+        foes.Remove(gone);
+        ticking.RemoveAll(dot => dot.Foe == gone);
+        return Math.Max(0, gone.Health - gone.MaxHealth * gone.Floor);
+    }
+
+    // The enrage's word on it: beaten now, or within the seconds the cast still has. lastFloor: what they have to be
+    // brought down to from now on.
+    public void Decide(float within = 0f, float? lastFloor = null)
+    {
+        if (check is null || stage != Stage.Fighting) return;
+        stage = Stage.Deciding;
+        if (foes.All(foe => foe.Beaten))
+        {
+            Settle(met: true);
+            return;
+        }
+        if (lastFloor is { } floor) foes.ForEach(foe => foe.Lower(floor));
+        if (within <= 0f)
+        {
+            Settle(met: false);
+            return;
+        }
+        var asked = round;
+        world.Events.Add(Judging.None, within, () =>
+        {
+            if (asked == round && stage == Stage.Deciding) Settle(foes.All(foe => foe.Beaten));
+        });
+    }
+
+    // At once unless a check is undecided, else when it is met; never when it is missed.
+    public void AfterCheck(Action action)
+    {
+        if (check is null || stage == Stage.Fighting) action();
+        else waiting.Add(action);
+    }
+
+    private void Settle(bool met)
+    {
+        var left = foes.Where(foe => !foe.Beaten).ToList();
+        var player = world.Party.Player;
+        var result = new CheckResult(check!.Name, met,
+            (float)(100 * spare / needed),
+            string.Join(", ", left.Select(foe => Remaining(foe))),
+            own, dealt > 0 ? (float)(own / dealt) : 0f, player is null || secondsAveraged > secondsPressing);
+        DiagnosticLog.Info($"[DamageRace] t={world.Events.Elapsed:F2} {result.Describe()} Needed {needed:F0}, dealt {dealt:F0}.");
+        Decided?.Invoke(result);
+        if (met)
+        {
+            GoOn();
+            return;
+        }
+        stage = Stage.Missed;
+        var asked = round;
+        world.Events.Add(Judging.None, check.KillsAfter, () =>
+        {
+            if (asked != round) return;
+            world.Party.WipeAllPlayers(check.EnrageActionId, $"Enrage: {result.Left}");
+            // In godmode everybody is still up, and the fight goes on.
+            if (world.Party.IsAlive) GoOn();
+        });
+    }
+
+    // As its HP bar has it, but never as having got there.
+    private static string Remaining(Foe foe)
+    {
+        var health = Math.Max(100 * foe.Health / foe.MaxHealth, 100 * foe.Floor + 0.1);
+        return FormattableString.Invariant(foe.Floor > 0f
+            ? $"{foe.Enemy.DisplayName} was at {health:F1}%, needed {100 * foe.Floor:F0}%"
+            : (FormattableString)$"{foe.Enemy.DisplayName} had {health:F1}% left");
+    }
+
+    private void GoOn()
+    {
+        stage = Stage.Fighting;
+        var due = waiting.ToList();
+        waiting.Clear();
+        due.ForEach(action => action());
+    }
+
+    // The part of the phase's opening the run left out, at the average party's pace.
+    private void CatchUp()
+    {
+        if (check is not { HitsFrom: < 0f } phase || foes.Count == 0 || dealt > 0) return;
+        var missed = world.Events.Elapsed - beganAt - phase.HitsFrom;
+        if (missed <= 0f) return;
+        var damage = phase.Rates.Sum() * missed;
+        dealt += damage;
+        spare += MostLeft(foes)!.Take(damage);
+    }
+
+    internal void Tick(float deltaSeconds)
+    {
+        foreach (var foe in foes) foe.Show();
+        if (check is null || !engaged || stage == Stage.Missed) return;
+        foreach (var (role, member) in world.Party.FilledSlots())
+        {
+            var isPlayer = ReferenceEquals(member, world.Party.Player);
+            if (isPlayer && Pressing is not null)
+            {
+                secondsPressing += deltaSeconds;
+                continue;
+            }
+            if (isPlayer) secondsAveraged += deltaSeconds;
+            if (MostLeft(foes.Where(foe => foe.CanBeHit)) is { } target)
+                Hit(target, check.Rates[(int)role] * Strength(member) * deltaSeconds, isPlayer);
+        }
+        foreach (var dot in ticking)
+            if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit) Hit(dot.Foe, damage, isPlayer: true);
+        ticking.RemoveAll(dot => dot.Left == 0);
+        if (stage == Stage.Deciding && foes.All(foe => foe.Beaten)) Settle(met: true);
+    }
+
+    // The party keeps several bosses level.
+    private static Foe? MostLeft(IEnumerable<Foe> among) => among.MaxBy(foe => foe.Health / foe.MaxHealth - foe.Floor);
+
+    private void Hit(Foe foe, double damage, bool isPlayer)
+    {
+        dealt += damage;
+        if (isPlayer) own += damage;
+        spare += foe.Take(damage);
+    }
+
+    private static float Strength(SimCharacter member)
+    {
+        if (!member.IsAlive()) return 0f;
+        var strength = member.HasStatus(BrinkOfDeath) ? 0.44f : member.HasStatus(Weakness) ? 0.70f : 1f;
+        return member.HasStatus(DamageDown) ? strength * 0.09f : strength;
+    }
+
+    // What the player's own buttons do, or null when they count as an average player of their seat.
+    private JobDamage? Pressing
+        => world.Party.Player is { } player && Natives.UserActions.Enabled && !world.Party.IsBotDriven(player) ? ActionDamage.Of(player.ClassJob) : null;
+
+    // The client itself refuses a press on a boss that is out of range.
+    private void OnActed(PlayerAction acted)
+    {
+        if (check is null || !engaged || stage == Stage.Missed) return;
+        if (acted is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action }) return;
+        if (Pressing is not { } job || world.Party.Player is not { } player || !player.IsAlive()) return;
+        if (!job.Actions.TryGetValue(acted.ActionId, out var hit)) return;
+        if (job.Enhanced.TryGetValue(acted.ActionId, out var enhanced) && enhanced.Statuses.Any(player.HasStatus)) hit = enhanced.Hit;
+
+        var row = Natives.Data.Action(acted.ActionId);
+        var struck = Struck(hit, row, player, acted.TargetId);
+        var strength = Strength(player) * (Combos(job, acted.ActionId, hit) ? 1f : hit.Uncomboed);
+        var buffed = job.Buff != 0 && player.HasStatus(job.Buff);
+        for (var i = 0; i < struck.Count; i++)
+        {
+            Hit(struck[i], job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash), isPlayer: true);
+            if (hit.Dot is not { } dot) continue;
+            var foe = struck[i];
+            ticking.RemoveAll(t => t.Foe == foe && t.ActionId == acted.ActionId);
+            ticking.Add(new Ticking(foe, acted.ActionId, dot, strength * (buffed ? job.BuffFactor : 1f)));
+        }
+    }
+
+    // The boss it was aimed at first, or the nearest for one that goes off around the player.
+    private List<Foe> Struck(ActionHit hit, ActionRow? row, SimCharacter player, ulong targetId)
+    {
+        var there = foes.Where(foe => foe.CanBeHit).ToList();
+        if (hit.Placed) return MostLeft(there) is { } any ? [any] : [];
+        var around = row is { CanTargetSelf: true };
+        if (around) there.RemoveAll(foe => !Reaches(player.Position, foe, row!.EffectRange));
+        var first = there.FirstOrDefault(foe => (ulong)foe.Enemy.GameObjectId == targetId)
+                    ?? (around ? there.MinBy(foe => Vector3.Distance(player.Position, foe.Enemy.Position)) : null);
+        if (first is null) return [];
+        if (hit.Splash <= 0f || row is null) return [first];
+        return [first, .. there.Where(foe => foe != first && (around || Reaches(first.Enemy.Position, foe, row.EffectRange)))];
+    }
+
+    private static bool Reaches(Vector3 from, Foe foe, float range)
+    {
+        var way = foe.Enemy.Position - from;
+        return new Vector2(way.X, way.Z).Length() <= range + foe.Enemy.HitboxRadius;
+    }
+
+    private bool Combos(JobDamage job, uint actionId, ActionHit hit)
+    {
+        var now = world.Events.Elapsed;
+        var follows = hit.ComboFrom == 0 || comboAction == hit.ComboFrom && now <= comboUntil;
+        if (!job.ComboActions.Contains(actionId)) return follows;
+        comboAction = follows ? actionId : 0;
+        comboUntil = now + ComboSeconds;
+        return follows;
+    }
+}

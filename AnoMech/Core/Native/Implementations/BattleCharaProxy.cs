@@ -388,6 +388,14 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         }
     }
 
+    public void SetHealth(uint health, uint maxHealth)
+    {
+        var obj = Ptr;
+        if (obj == null) return;
+        obj->MaxHealth = maxHealth;
+        obj->Health = health;
+    }
+
     public uint MaxMana
     {
         get

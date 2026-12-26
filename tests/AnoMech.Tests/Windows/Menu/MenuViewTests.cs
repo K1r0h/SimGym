@@ -25,7 +25,7 @@ public class MenuViewTests
 
     private static string[] Lines(MenuView view) => view.Rows.Select(row => new string(' ', row.Depth * 2) + row.Label).ToArray();
     private static MenuFacts After(IScenario scenario, SessionStatus status, bool ended, params RunIssue[] issues)
-        => new() { Status = ended ? SessionStatus.InZone : status, InInstance = true, ActiveScenario = ended ? null : scenario, LastRun = (status, ended, scenario, issues) };
+        => new() { Status = ended ? SessionStatus.InZone : status, InInstance = true, ActiveScenario = ended ? null : scenario, LastRun = (status, ended, scenario, issues, []) };
 
     [Test]
     public void PauseShowsOnlyWhileARunPlays()
@@ -39,6 +39,26 @@ public class MenuViewTests
         Assert.That(MenuView.Of(model, held).StatusLine, Does.EndWith("Paused"));
         Assert.That(MenuView.Of(model, held with { ResumesIn = 2.4f }).StatusLine, Does.EndWith("Back in 3"));
         Assert.That(MenuView.Of(model, running with { WasPaused = true }).StatusLine, Does.EndWith("Running (paused)"));
+    }
+
+    [Test]
+    public void DamageChecksAreNoted()
+    {
+        model.Select(FullPull);
+        var met = new CheckResult("Phase 1", true, 1.44f, "", 2_314_000, 0.104f, false);
+        var missed = new CheckResult("Phase 2", false, 0f, "Usurper of Frost was at 23.2%, needed 20%", 0, 0f, true);
+        IReadOnlyList<string> Notes(IReadOnlyList<RunIssue> issues, params CheckResult[] checks)
+            => MenuView.Of(model, After(FullPull, SessionStatus.Running, ended: false) with { LastRun = (SessionStatus.Running, false, FullPull, issues, checks) }).Notes;
+
+        const string first = "Phase 1 damage check met with 1.4% to spare. You did 2.31M (10%).";
+        const string second = "Phase 2 damage check missed: Usurper of Frost was at 23.2%, needed 20%. You counted as an average player.";
+        var died = new RunIssue(12f, "You died: Cyclonic Break");
+        Assert.Multiple(() =>
+        {
+            Assert.That(Notes([], met), Is.EqualTo(new[] { first }));
+            Assert.That(Notes([died], met), Is.EqualTo(new[] { "12.0s  You died: Cyclonic Break", first }));
+            Assert.That(Notes([died], met, missed), Is.EqualTo(new[] { second, "12.0s  You died: Cyclonic Break", first }));
+        });
     }
 
     [Test]

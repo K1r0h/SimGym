@@ -20,7 +20,12 @@ internal sealed class FruP2Interludes(FruP2Stage stage, FruP2State state)
 
     public void Schedule()
     {
-        world.Events.Add(0f, () => stage.SpawnUsurper(new Placement(Vector3.Zero, MathF.PI), SpawnVisibility.HiddenUntilShown));
+        world.Events.Add(0f, () =>
+        {
+            stage.SpawnUsurper(new Placement(Vector3.Zero, MathF.PI), SpawnVisibility.HiddenUntilShown);
+            world.Damage.Begin(FruDamageChecks.P2);
+            world.Damage.Track(stage.Usurper, FruDamageChecks.UsurperHealth, FruDamageChecks.UsurperLeaves);
+        });
         world.Events.Add(Judging.Shown, 0.1f, () => stage.Usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(Judging.Shown, 0.1f, () => stage.Usurper?.SetTargetable(true));
         world.Events.Add(Judging.None, 3.5f, stage.Hold.Face);

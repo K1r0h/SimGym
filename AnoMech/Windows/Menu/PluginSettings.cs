@@ -76,6 +76,12 @@ public sealed class PluginSettings
                     on => config.EnableUserActions = on, effects.ResolveActions) with { StartsRow = true },
                 Check("Require tank mitigation", "Some tankbusters (depending on scenario support) will check your mitigation.",
                     () => config.EnableTankMitigation, on => config.EnableTankMitigation = on) with { IsEnabled = () => config.EnableUserActions },
+                Check("Damage checks",
+                    "Bosses lose HP, and a phase you don't beat in time ends in the boss's enrage and a wipe.\n" +
+                    "Your own buttons count; the bots do what an average party does. Turn on\n" +
+                    "\"Resolve your own actions\" for that, or you count as an average player too.\n" +
+                    "Only in full phases and full pulls. Applies from the next start. Not used in multiplayer.",
+                    () => config.DamageChecks, on => config.DamageChecks = on),
                 new NumberSetting("Slidecast window (ms)", "How long before a cast ends you can already move without losing it.", (0, 5000, 50),
                     () => (int)MathF.Round(config.CastInterruptThreshold * 1000), ms => Save(() => config.CastInterruptThreshold = Math.Clamp(ms, 0, 5000) / 1000f))
                     { IsEnabled = () => config.EnableUserActions },

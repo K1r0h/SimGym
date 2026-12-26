@@ -13,12 +13,16 @@ namespace AnoMech.Scenarios.Fru.P2Usurper;
 // The crystals between P2 and P3, on the clock of the Absolute Zero that freezes the party. Each
 // crystal of darkness aims a cone at whoever is nearest, each crystal of light drops a storm on
 // whoever is nearest and tethers them for its ray. The Ice Veil can be hurt once the four crystals of
-// light are gone. Nothing here takes damage: the crystals fall when the state says. Junction ends it,
+// light are gone. The crystals fall when the state says, and what damage they still had to take is asked
+// of the party on the veil (FruDamageChecks). Junction ends it,
 // and the Usurper is gone as the Oracle of Darkness appears.
 // Not shown: Gaia, who breaks the veil in retail; her spawn packet's look was never captured.
 internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState state)
 {
     private const float UsurperGoneAt = 107.6f;
+    private const float EndlessIceAgeAt = 41.77f;
+    private const float EndlessIceAgeLandsAfter = 39.97f;
+    private const float VeilBreaksAt = 79.98f;
     private const float RayPuddleShowsAfterRay = 0.58f;
     // UNVERIFIED: players are still in one 0.8s after it shows, unhurt, and nobody stays longer.
     private const float RayPuddleArmsAfterShowing = 1.5f;
@@ -32,6 +36,7 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
     private readonly SimCharacter?[] rayTargets = new SimCharacter?[4];
     private readonly List<SimEnemy?> darks = [];
     private SimEnemy? veil;
+    private double damageOwed;
 
     public void Schedule()
     {
@@ -39,7 +44,7 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
         world.Events.Add(31.09f, () => stage.Usurper?.AddStatus(StatusId.UsurperFrozen, statusParam: 0xAB));
         world.Events.Add(36.94f, SpawnCrystals);
         world.Events.Add(40.76f, SealTheVeil);
-        world.Events.Add(Judging.Shown, 41.77f, () => veil?.Cast(Actions.EndlessIceAge));
+        world.Events.Add(Judging.Shown, EndlessIceAgeAt, CastEndlessIceAge);
         for (var round = 0; round < BlizzardRounds; round++) world.Events.Add(BlizzardAt(round), SinboundBlizzard);
         for (var round = 0; round < StormRounds; round++)
         {
@@ -58,12 +63,13 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
             var c = crystal;
             world.Events.Add(state.LightFallsAt[c], () => Shatter(c));
         }
-        world.Events.Add(Judging.None, 79.98f, () => veil?.CancelCast(CastCancelReason.Cancelled));
-        world.Events.Add(Judging.None, 79.98f, () => darks.ForEach(dark => dark?.FadeOut()));
-        world.Events.Add(Judging.Shown, 80f, ReleaseTheUsurper);
-        world.Events.Add(82.01f, () => veil?.Defeat(corpseFadeDelay: 6.07f));
-        world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionStage));
-        world.Events.Add(Judging.Shown, 80f, () => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionEnd));
+        world.Events.Add(Judging.None, VeilBreaksAt, () => world.Damage.Decide(within: EndlessIceAgeAt + EndlessIceAgeLandsAfter - VeilBreaksAt, lastFloor: 0f));
+        world.Events.Add(Judging.None, VeilBreaksAt, () => world.Damage.AfterCheck(() => veil?.CancelCast(CastCancelReason.Cancelled)));
+        world.Events.Add(Judging.None, VeilBreaksAt, () => world.Damage.AfterCheck(() => darks.ForEach(dark => dark?.FadeOut())));
+        world.Events.Add(Judging.Shown, 80f, () => world.Damage.AfterCheck(ReleaseTheUsurper));
+        world.Events.Add(82.01f, () => world.Damage.AfterCheck(() => veil?.Defeat(corpseFadeDelay: 6.07f)));
+        world.Events.Add(Judging.Shown, 80f, () => world.Damage.AfterCheck(() => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionStage)));
+        world.Events.Add(Judging.Shown, 80f, () => world.Damage.AfterCheck(() => world.Map.AddEffect(MapEffect.IntermissionStageShow, MapEffect.IntermissionEnd)));
         world.Events.Add(Judging.Shown, 86f, () => world.Map.AddEffect(MapEffect.IntermissionStageHide, MapEffect.IntermissionEnd));
         world.Events.Add(Judging.Shown, 93.2f, () => stage.Usurper?.SetModelState(0));
         world.Events.Add(Judging.Hit, 93.29f, () => stage.Usurper?.CastFromHelper(Actions.Junction, at: new Placement(Vector3.Zero, 0f)));
@@ -90,6 +96,16 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
             darks.Add(SpawnCrystal(BNpcBaseId.CrystalOfDarkness, BNpcNameId.CrystalOfDarkness, LayoutId.CrystalOfDarkness, new Placement(Dark(i), 0f).Face(2 * Dark(i)), targetable: true));
         }
         veil = SpawnCrystal(BNpcBaseId.IceVeil, BNpcNameId.IceVeil, LayoutId.IceVeil, new Placement(Vector3.Zero, 0f), targetable: false);
+        if (!world.Damage.Racing) return;
+        world.Damage.Begin(FruDamageChecks.Intermission);
+        foreach (var light in lights) world.Damage.Track(light, FruDamageChecks.CrystalOfLightHealth);
+    }
+
+    // The damage check does the killing, and says why.
+    private void CastEndlessIceAge()
+    {
+        if (world.Damage.Racing) veil?.Cast(ActionId.EndlessIceAge);
+        else veil?.Cast(Actions.EndlessIceAge);
     }
 
     private void SealTheVeil()
@@ -163,8 +179,10 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
 
     private void Shatter(int crystal)
     {
+        damageOwed += world.Damage.Untrack(lights[crystal]);
         lights[crystal]?.Defeat(corpseFadeDelay: 3f);
         if (LivingLights.Any()) return;
+        world.Damage.Track(veil, FruDamageChecks.IceVeilHealth, FruDamageChecks.VeilBreaks, damageOwed);
         veil?.RemoveStatus(StatusId.Invincibility);
         veil?.AddStatus(StatusId.VeilWeakened);
     }

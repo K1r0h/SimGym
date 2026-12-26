@@ -31,7 +31,12 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
     public void Schedule()
     {
         // Retail's cutscene leaves her standing there.
-        world.Events.Add(Judging.Shown, PandoraAppearsAt, stage.SpawnPandora);
+        world.Events.Add(Judging.Shown, PandoraAppearsAt, () =>
+        {
+            stage.SpawnPandora();
+            world.Damage.Begin(FruDamageChecks.P5);
+            world.Damage.Track(pandora, FruDamageChecks.PandoraHealth);
+        });
         world.Events.Add(Judging.Shown, 5.76f, () => stage.PandoraSays(0x24));
         world.Events.Add(Judging.None, 6.5f, stage.Hold.Face);
         foreach (var at in PolarizingStrikesAt) world.Events.Add(Judging.None, at + FruP5PolarizingStrikes.EchoAt(FruP5PolarizingStrikes.Rounds - 1) - 1f, stage.Hold.Face);
@@ -77,11 +82,12 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
     }
 
     // In retail Paradise Lost kills everyone 21.5s after its cast starts and the arena goes with them.
-    // The sim deals Pandora no damage, so every run gets here: it plays to its end and hits nobody, and
-    // a party that saw it has completed the phase.
+    // Here it plays to its end whatever the party did, and hits nobody unless the damage check is missed.
+    // UNVERIFIED how she goes down when beaten, so she is left standing.
     private void ScheduleEnrage()
     {
         world.Events.Add(Judging.Shown, ParadiseLostAt, () => pandora?.Cast(ActionId.ParadiseLostCast, animationLock: 13.8f));
         world.Events.Add(Judging.Shown, ParadiseLostAt, () => pandora?.CastFromHelper(ActionId.ParadiseLost, animationLock: 12.6f));
+        world.Events.Add(Judging.None, ParadiseLostAt + FruDamageChecks.ParadiseLostLandsAfter, () => world.Damage.Decide());
     }
 }

@@ -45,6 +45,11 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
 
         stage = new FruP1Stage(world, startsAt);
         stage.SpawnFatebreaker(hidden: !parts.HasFlag(FruP1Parts.Opener) && parts.HasFlag(FruP1Parts.TurnOfTheHeavens));
+        if (Scope == ScenarioScope.FullPhase)
+        {
+            world.Damage.Begin(FruDamageChecks.P1);
+            world.Damage.Track(stage.Fatebreaker, FruDamageChecks.FatebreakerHealth);
+        }
         if (parts.HasFlag(FruP1Parts.Opener)) new FruP1Opener(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.UtopianSky)) new FruP1UtopianSky(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.ImageCyclonicBreak)) new FruP1ImageCyclonicBreak(stage, state).Schedule();

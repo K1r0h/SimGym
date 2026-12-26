@@ -255,7 +255,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         InInstance = Game.World.Map.IsInInstance,
         InInn = ZoneControl.IsInInn(),
         ActiveScenario = Game.ActiveScenario,
-        LastRun = Game.LastRun is { } run ? (run.Status, run.Ended, run.Scenario, run.Issues) : null,
+        LastRun = Game.LastRun is { } run ? (run.Status, run.Ended, run.Scenario, run.Issues, run.Checks) : null,
         StartRefusal = Runs.StartRefusal(MenuModel.Selection, MenuModel.SoloSelected),
         Waiting = Runs.StartWaitingOn != null,
         GodMode = Game.GodMode,

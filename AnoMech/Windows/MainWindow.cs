@@ -590,10 +590,9 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
         var (label, color) = RunStatus(game);
         ImGui.SameLine(0f, 8f * ImGuiHelpers.GlobalScale);
         ImGui.TextColored(color, $"· {label}");
-        if (game.LastRun is not { Issues.Count: > 0 } run || !ImGui.IsItemHovered()) return;
+        if (game.LastRun is not { } run || run.Issues.Count + run.Checks.Count == 0 || !ImGui.IsItemHovered()) return;
         ImGui.BeginTooltip();
-        foreach (var issue in run.Issues)
-            ImGui.TextUnformatted($"{issue.Time,6:F1}s  {issue.Description}");
+        foreach (var note in MenuView.RunNotes(run.Issues, run.Checks)) ImGui.TextUnformatted(note);
         ImGui.EndTooltip();
     }
 
