@@ -6,8 +6,8 @@ using Dalamud.Interface.Windowing;
 
 namespace AnoMech.Windows;
 
-// The selected scenario's own settings, for the game-style menu, which can't draw them.
-internal sealed class ScenarioSettingsWindow : Window
+// The selected scenario's own settings beside the game-style menu, when there is no game-style window for them.
+internal sealed class ScenarioSettingsWindow : Window, IClassicWindow
 {
     private readonly MainWindow mainWindow;
     private readonly MenuModel model;

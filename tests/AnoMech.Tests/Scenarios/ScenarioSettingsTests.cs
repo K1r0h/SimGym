@@ -8,6 +8,17 @@ namespace AnoMech.Tests;
 
 public class ScenarioSettingsTests
 {
+    // A multiplayer test may have left this client hosting, where the player's own picks go per seat instead.
+    [SetUp]
+    public void PlaySolo()
+    {
+        DalamudServices.Install(nameof(Plugin.Multiplayer), null!);
+        PerRole.ForceSeats = false;
+    }
+
+    [TearDown]
+    public void LeaveSeats() => PerRole.ForceSeats = false;
+
     // Overrides nothing in the settings ever set: they are for tests, or follow from another setting.
     private static readonly HashSet<string> NotOffered =
     [
@@ -111,13 +122,6 @@ public class ScenarioSettingsTests
         page.Settings[0].Selected = 1;
         Assert.That(page.Forced, Has.Count.EqualTo(1));
         PerRole.ForceSeats = true;
-        try
-        {
-            Assert.That((page.Shown.Count, page.Forced.Count), Is.EqualTo((2, 0)));
-        }
-        finally
-        {
-            PerRole.ForceSeats = false;
-        }
+        Assert.That((page.Shown.Count, page.Forced.Count), Is.EqualTo((2, 0)));
     }
 }

@@ -100,25 +100,18 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
     }
 }
 
-// One half of the Duty Finder's two-way switch.
-internal sealed unsafe class SwitchHalfNode : ButtonBase
+internal enum SwitchPart { Left, Middle, Right }
+
+// One part of the Duty Finder's gold and blue switch.
+internal sealed unsafe class SwitchPartNode : ButtonBase
 {
-    private static readonly Vector2 LabelAt = new(8, 3);
+    private static readonly Vector2 LabelAt = new(4, 3);
     private readonly SimpleNineGridNode background;
     private readonly TextNode label;
 
-    public SwitchHalfNode(string text, bool left)
+    public SwitchPartNode()
     {
-        background = new SimpleNineGridNode
-        {
-            TexturePath = "ui/uld/ToggleButton.tex",
-            TextureCoordinates = new Vector2(left ? 0 : 25, 0),
-            TextureSize = new Vector2(25, 32),
-            TopOffset = 4,
-            BottomOffset = 6,
-            LeftOffset = left ? 16 : 8,
-            RightOffset = left ? 8 : 16,
-        };
+        background = new SimpleNineGridNode { TexturePath = "ui/uld/ToggleButton.tex", TopOffset = 4, BottomOffset = 6 };
         background.AttachNode(this);
         label = new TextNode { AlignmentType = AlignmentType.Center, FontSize = 14, TextColor = MenuColors.White, Position = LabelAt };
         label.AttachNode(this);
@@ -126,16 +119,40 @@ internal sealed unsafe class SwitchHalfNode : ButtonBase
         Data->Nodes[0] = label.NodeId;
         Data->Nodes[1] = background.NodeId;
         InitializeComponentEvents();
-        label.String = text;
+        Part = SwitchPart.Left;
     }
 
+    // The texture has the two ends; the middle is the left one without its rounded edge.
+    public SwitchPart Part
+    {
+        set
+        {
+            background.U = value switch { SwitchPart.Left => 0, SwitchPart.Middle => 9, _ => 25 };
+            background.TextureSize = new Vector2(value == SwitchPart.Middle ? 16 : 25, 32);
+            background.LeftOffset = value == SwitchPart.Left ? 16 : value == SwitchPart.Middle ? 4 : 8;
+            background.RightOffset = value == SwitchPart.Right ? 16 : value == SwitchPart.Middle ? 4 : 8;
+        }
+    }
+
+    public string Text { set => label.String = value; }
     public bool Selected { set => background.V = value ? 32 : 0; }
 
     protected override void OnSizeChanged()
     {
         base.OnSizeChanged();
         background.Size = Size;
-        label.Size = new Vector2(Width - 16, Height - 6);
+        label.Size = new Vector2(Width - 2 * LabelAt.X, Height - 6);
+    }
+}
+
+internal sealed class SwitchFrameNode : SimpleNineGridNode
+{
+    public SwitchFrameNode()
+    {
+        TexturePath = "ui/uld/ToggleButton.tex";
+        TextureCoordinates = new Vector2(124, 40);
+        TextureSize = new Vector2(24, 26);
+        TopOffset = BottomOffset = LeftOffset = RightOffset = 8;
     }
 }
 
@@ -201,19 +218,47 @@ internal sealed class FightNode : ButtonBase
     public bool Selected { set => frame.TextureCoordinates = new Vector2(value ? 69 : 141, 1); }
 }
 
+// A dropdown that reports what is picked by its place in the list.
+internal sealed class ChoiceListNode : StringDropDownNode
+{
+    private List<string> choices = [];
+
+    public ChoiceListNode()
+    {
+        MaxListOptions = 8;
+        OnOptionSelected = choice => Picked?.Invoke(choices.IndexOf(choice));
+    }
+
+    public Action<int>? Picked { get; init; }
+
+    public void Show(IReadOnlyList<string> due, int selected)
+    {
+        if (!choices.SequenceEqual(due))
+        {
+            Fold();
+            choices = due.ToList();
+            Options = choices;
+        }
+        SelectedOption = selected >= 0 ? choices[selected] : null;
+    }
+
+    public void Fold()
+    {
+        if (!IsCollapsed) Collapse(false);
+    }
+}
+
 // A small grey heading over its choices: side by side when they fit, else a dropdown. The nodes are
 // made once and reused, whatever is selected.
 internal sealed class OptionNodes
 {
     public const float Height = 38;
     private const float HeadingHeight = 16;
-    private const float MaxColumn = 150;
 
     private readonly TextNode heading;
     private readonly List<RadioNode> radios = [];
-    private readonly StringDropDownNode dropdown;
+    private readonly ChoiceListNode dropdown;
     private readonly float width;
-    private List<string> choices = [];
 
     public OptionNodes(NativeMenuAddon addon, MenuOption option, int inline, float width, Action<MenuOption, int> picked)
     {
@@ -227,8 +272,7 @@ internal sealed class OptionNodes
             radios.Add(radio);
             addon.AddNode(radio);
         }
-        dropdown = new StringDropDownNode { Size = new Vector2(width - 16, 24), MaxListOptions = 8 };
-        dropdown.OnOptionSelected = choice => picked(option, choices.IndexOf(choice));
+        dropdown = new ChoiceListNode { Size = new Vector2(width - 16, 24), Picked = index => picked(option, index) };
         addon.AddNode(dropdown);
         Hide();
     }
@@ -246,19 +290,15 @@ internal sealed class OptionNodes
         heading.Position = at;
         heading.String = group.Heading;
         var asDropdown = group.AsDropdown || group.Choices.Count > radios.Count;
-        // Each choice gets room by the length of its text.
-        var charWidth = (width - 12) / group.Choices.Sum(choice => choice.Length + MenuView.OptionMarkChars);
-        var x = 12f;
+        var columns = ChoiceRow.Columns(group.Choices, width).ToList();
         for (var i = 0; i < radios.Count; i++)
         {
             var radio = radios[i];
             var shown = !asDropdown && i < group.Choices.Count;
             radio.IsVisible = shown;
             if (!shown) continue;
-            var column = MathF.Min(MaxColumn, (group.Choices[i].Length + MenuView.OptionMarkChars) * charWidth);
-            radio.Position = at + new Vector2(x, HeadingHeight + 2);
-            x += column;
-            radio.Size = new Vector2(column - 4, RadioNode.RadioHeight);
+            radio.Position = at + new Vector2(columns[i].X, HeadingHeight + 2);
+            radio.Size = new Vector2(columns[i].Width, RadioNode.RadioHeight);
             radio.Text = group.Choices[i];
             radio.Selected = i == group.Selected;
         }
@@ -270,18 +310,12 @@ internal sealed class OptionNodes
         }
         dropdown.IsVisible = true;
         dropdown.Position = at + new Vector2(12, HeadingHeight - 2);
-        if (!choices.SequenceEqual(group.Choices))
-        {
-            if (!dropdown.IsCollapsed) dropdown.Collapse(false);
-            choices = group.Choices.ToList();
-            dropdown.Options = choices;
-        }
-        if (group.Selected >= 0) dropdown.SelectedOption = choices[group.Selected];
+        dropdown.Show(group.Choices, group.Selected);
     }
 
     private void HideDropdown()
     {
-        if (!dropdown.IsCollapsed) dropdown.Collapse(false);
+        dropdown.Fold();
         dropdown.IsVisible = false;
     }
 }

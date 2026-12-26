@@ -50,11 +50,6 @@ public sealed record MenuCheck(bool Visible, bool Enabled, bool Checked, string 
 // Everything the game-style window shows, worked out without it.
 public sealed record MenuView
 {
-    // As many characters as one row of choices has room for, the round marks counted in.
-    private const int OptionRowChars = 58;
-    public const int OptionMarkChars = 3;
-    private const int MaxInlineChoices = 9;
-
     public required IReadOnlyList<IZone> Fights { get; init; }
     public required int Fight { get; init; }
     public required bool FightLocked { get; init; }
@@ -121,7 +116,7 @@ public sealed record MenuView
             GodMode = new(true, true, facts.GodMode, "Nobody goes down; what would have killed is still listed as a mistake."),
             AutoRestart = new(true, true, facts.AutoRestart, facts.AutoDisableAutoRestart
                 ? "Restart the same scenario immediately after a successful run. A failed run turns this back off."
-                : "Restart the same scenario after every run, failed or not (Settings: Disable auto-restart on failure is off)."),
+                : $"Restart the same scenario after every run, failed or not (Settings: {PluginSettings.StopRestartLabel} is off)."),
             Streak = $"Streak: {facts.Streak}",
             Role = model.RoleOverride,
             CanMultiplayer = facts is { InInn: true, InInstance: false },
@@ -176,10 +171,7 @@ public sealed record MenuView
     }
 
     private static MenuOptionGroup Group(MenuOption option, string heading, IReadOnlyList<string> choices, int selected)
-        => new(option, heading, choices, selected, !FitsInline(choices));
-
-    private static bool FitsInline(IReadOnlyList<string> choices)
-        => choices.Count <= MaxInlineChoices && choices.Sum(choice => choice.Length + OptionMarkChars) <= OptionRowChars;
+        => new(option, heading, choices, selected, !ChoiceRow.Fits(choices));
 
     // The reason Start is off comes first: it is what the player has to act on.
     private static List<string> NotesOf(MenuModel model, MenuFacts facts)

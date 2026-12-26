@@ -2,23 +2,14 @@ using System;
 
 namespace AnoMech.Windows.Menu;
 
-// The game-style window. Main thread only; nothing here may throw: a problem ends up in Fault.
-public interface INativeMenu
+public interface INativeMenu : INativeWindow
 {
-    // From Open until the game has freed the window, which is some frames after Close.
-    bool Exists { get; }
-    string? Fault { get; }
-    void Open();
-    void Close();
-    void Refresh();
     // The player closed it during a stay, where it comes back.
     void ShrinkOnReopen();
-    void ClearFault();
 }
 
-public interface IClassicMenu
+public interface IClassicMenu : IClassicWindow
 {
-    bool IsOpen { get; set; }
     bool ShowingMultiplayerSetup { get; }
     void CloseMultiplayerSetup();
 }
@@ -65,6 +56,7 @@ public sealed class MenuSwitch
     }
 
     public bool UsesNative { get; private set; }
+    public bool NativeBroken => state == NativeState.Broken;
 
     public void NativeLoaded(INativeMenu menu)
     {

@@ -148,12 +148,6 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
         }
     }
 
-    internal void OpenMultiplayer()
-    {
-        IsOpen = true;
-        if (!InSession) _showMultiplayerSetup = true;
-    }
-
     // A session that ended on someone else's terms reopens the setup screen, where its reason
     // is shown; leaving on our own returns to the scenario view.
     private void TrackSessionEnd()
