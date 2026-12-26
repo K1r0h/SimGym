@@ -490,11 +490,7 @@ public sealed unsafe partial class ZoneControl
             }
             // Ran out during the stay, so ready on the server: ready here too, even if a press in the
             // run restarted it.
-            else if (recast->IsActive)
-            {
-                recast->IsActive = false;
-                recast->Elapsed = 0f;
-            }
+            else if (recast->IsActive) RecastTimes.Finish(recast);
         }
         return $"action sequence {from} -> {saved.Used}, recasts restored";
     }

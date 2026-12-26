@@ -25,9 +25,16 @@ internal static unsafe class RecastTimes
             var recast = am->GetRecastGroupDetail(i);
             if (recast == null || !recast->IsActive) continue;
             recast->Elapsed += seconds;
-            if (recast->Elapsed < recast->Total) continue;
-            recast->IsActive = false;
-            recast->Elapsed = 0f;
+            if (recast->Elapsed >= recast->Total) Finish(recast);
         }
+    }
+
+    // 0 / 0, as the server sends it. A total left behind reads as no charges on an action that has them:
+    // pressed, it queues, never runs and holds up every press after it.
+    public static void Finish(RecastDetail* recast)
+    {
+        recast->IsActive = false;
+        recast->Elapsed = 0f;
+        recast->Total = 0f;
     }
 }
