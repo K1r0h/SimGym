@@ -23,6 +23,18 @@ public class FruP1FallOfFaithScenarioTests
             });
 
     [Test]
+    public void ThePartyLinesUpWestToEastBeforeTheFirstTether()
+    {
+        var line = new List<PartyRole>();
+        ScenarioRun.Execute(typeof(FruP1FallOfFaithScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 12.5f,
+            Probe = p => line = Enum.GetValues<PartyRole>().Where(r => r != MainTank).OrderBy(r => p.World.Party.Get(r)!.Position.X).ToList(),
+        });
+        Assert.That(line, Is.EqualTo(new[] { PhysRangedDps, RegenHealer, MeleeDpsA, OffTank, MeleeDpsB, ShieldHealer, CasterDps }));
+    }
+
+    [Test]
     public void LeavingTheFireShareKillsTheRest()
         => Faith(OffTank, FruP1PlayerFaithTether.Third, fire: true)
             .TeleportAt(25.4f, to: new Vector2(0, 15))

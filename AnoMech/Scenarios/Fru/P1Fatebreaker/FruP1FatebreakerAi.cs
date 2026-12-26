@@ -57,6 +57,11 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
         PartyRole.OffTank, PartyRole.MeleeDpsB, PartyRole.ShieldHealer, PartyRole.CasterDps,
     ];
 
+    // The line for Fall of Faith, in the order of WestToEast: medians of 175 pulls, everyone in place about 3s before
+    // the first tether. The main tank keeps the boss north of it.
+    private static readonly Vector2[] CongaLine =
+        [new(-7.8f, 4.9f), new(-5f, 5.2f), new(-2f, 4.9f), new(0, -5f), new(1f, 4.8f), new(3f, 5.2f), new(5.2f, 5.4f), new(7.6f, 4.6f)];
+
     private FruP1FatebreakerState state = null!;
 
     public void Run(FruP1FatebreakerState stateParam, SimWorld world)
@@ -109,7 +114,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt) : IScen
 
     private void FallOfFaith(AiManager ai)
     {
-        ai.Move(86f, () => ByRole(role => PartySpots[(int)role]));
+        ai.Move(84.5f, () => ByRole(role => CongaLine[Array.IndexOf(WestToEast, role)]), jitter: TightJitter);
         ai.Move(92f, () => ByRole(role => HoldsTether(role, 0) ? new(-HolderDistance, 0) : null), jitter: TightJitter);
         ai.Move(95.2f, () => ByRole(role => HoldsTether(role, 1) ? new(HolderDistance, 0) : null), jitter: TightJitter);
         ai.Move(97.7f, () => ByRole(role => HoldsTether(role, 2) ? new(-BehindDistance, 0) : null), jitter: TightJitter);
