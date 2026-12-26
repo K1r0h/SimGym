@@ -69,6 +69,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     internal override void ClearRunState()
     {
         base.ClearRunState();
+        ActorControl.SetWeaponDrawn(true);
         aimed = false;
         idleFor = 0f;
     }
@@ -86,7 +87,11 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         base.Despawn();
     }
 
-    protected override void OnPacketSpawned(IBattleCharaProxy chara) => ActorControl.ZoneIn();
+    protected override void OnPacketSpawned(IBattleCharaProxy chara)
+    {
+        ActorControl.ZoneIn();
+        ActorControl.SetWeaponDrawn(true);
+    }
 
     public void OnKilled(bool byEnvironment)
     {

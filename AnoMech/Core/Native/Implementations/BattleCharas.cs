@@ -248,6 +248,13 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Hands, preset.Hands, itemSheet);
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Legs, preset.Legs, itemSheet);
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Feet, preset.Feet, itemSheet);
+        if (preset.Weapon != 0 && itemSheet.TryGetRow(preset.Weapon, out var weapon))
+        {
+            packet->Common.MainhandWeaponModel.Value = weapon.ModelMain;
+            // The second blade, quiver and the like; a shield is an item of its own.
+            packet->Common.OffhandWeaponModel.Value = weapon.ModelSub;
+        }
+        if (preset.Shield != 0 && itemSheet.TryGetRow(preset.Shield, out var shield)) packet->Common.OffhandWeaponModel.Value = shield.ModelMain;
     }
 
     private static void ApplyItem(SpawnPlayerPacket* packet, DrawDataContainer.EquipmentSlot slot, uint itemRowId, ExcelSheet<Item> itemSheet)
