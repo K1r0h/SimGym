@@ -1,6 +1,8 @@
 using System;
 using System.Numerics;
 using AnoMech.Core.Native.Implementations;
+using AnoMech.Core.Native.Interfaces;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Tests;
 
@@ -16,6 +18,21 @@ public class ActLogBridgeTests
     [TestCase(28u, "40009194|003F|1C|0|0|0")]
     public void ModelStateIsUnpaddedHex(uint state, string expected)
         => Assert.That(ActLogBridge.ControlExtraLine(0x40009194, 0x3F, state, 0, 0, 0), Is.EqualTo(expected));
+
+    // With no game to look the actors up in, anything it writes throws.
+    [Test]
+    public void WhatBotsAreOnlyShownToDoStaysOut()
+    {
+        var effect = new ActionEffectData(16495, ActionType.Action, 0f, 16495, 0, 0, 0f, Vector3.Zero);
+        var cast = new ActorCastData(25865, ActionType.Action, 1.5f, 0f, false, 0f, Vector3.Zero);
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => ActLogBridge.Effect(0x10FFFE01, effect, 1), Throws.Exception);
+            Assert.That(() => ActLogBridge.Cast(0x10FFFE01, cast), Throws.Exception);
+            Assert.That(() => ActLogBridge.Effect(0x10FFFE01, effect with { Unlogged = true }, 1), Throws.Nothing);
+            Assert.That(() => ActLogBridge.Cast(0x10FFFE01, cast with { Unlogged = true }), Throws.Nothing);
+        });
+    }
 
     [Test]
     public void ADefeatNamesNoKiller()

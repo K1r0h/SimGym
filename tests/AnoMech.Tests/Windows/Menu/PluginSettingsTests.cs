@@ -50,7 +50,7 @@ public class PluginSettingsTests
         Assert.That(changed, Is.EquivalentTo(new[]
         {
             nameof(Configuration.OpenSimMenuOnInn), nameof(Configuration.GameStyleMenu), nameof(Configuration.SmallMenuInSim),
-            nameof(Configuration.BotLooks), nameof(Configuration.BotMovement),
+            nameof(Configuration.BotLooks), nameof(Configuration.BotMovement), nameof(Configuration.BotAttacks),
             nameof(Configuration.Ping), nameof(Configuration.CustomPingMs), nameof(Configuration.EnableUserActions),
             nameof(Configuration.CastInterruptThreshold), nameof(Configuration.EnableTankMitigation), nameof(Configuration.DamageChecks),
             nameof(Configuration.SuppressBgm), nameof(Configuration.EnableMechanicResultMarks), nameof(Configuration.AutoDisableAutoRestart),
