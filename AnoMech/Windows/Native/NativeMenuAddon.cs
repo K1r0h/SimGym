@@ -21,7 +21,7 @@ namespace AnoMech.Windows.Native;
 // What the window's buttons do. All of them run from the next framework tick, never inside the
 // game's own handling of the click.
 internal sealed record MenuActions(
-    Action Start, Action Stop, Action<bool> GodMode, Action<bool> AutoRestart, Action<int> Waymark, Action Settings,
+    Action Start, Action Stop, Action Pause, Action<bool> GodMode, Action<bool> AutoRestart, Action<int> Waymark, Action Settings,
     Action ScenarioSettings, Action Multiplayer, Action ClassicMenu, Action<bool> Compact);
 
 // The main menu as a game window, laid out like the Duty Finder. Every node is made in OnSetup and
@@ -86,6 +86,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
     private TextNode notes = null!;
     private ImGuiImageNode coach = null!;
     private CircleButtonNode compactButton = null!;
+    private TextButtonNode pause = null!;
     private TextButtonNode stop = null!;
     private TextButtonNode start = null!;
 
@@ -262,6 +263,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings");
         AddRound(full, CircleButtonIcon.Edit, 44, actions.ScenarioSettings, "Scenario settings");
         compactButton = AddRound(always, CircleButtonIcon.UpArrow, 74, () => actions.Compact(!compact), "Shrink or grow this window");
+        pause = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Pause) });
         stop = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Stop) });
         start = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Start) });
     }
@@ -467,6 +469,13 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         start.IsEnabled = view.Start.Enabled;
         stop.String = view.Stop.Label;
         stop.IsEnabled = view.Stop.Enabled;
+        pause.IsVisible = view.Pause is not null;
+        if (view.Pause is { } button)
+        {
+            pause.String = button.Label;
+            pause.IsEnabled = button.Enabled;
+            pause.TextTooltip = button.Tooltip ?? "";
+        }
         compactButton.IsVisible = view.CanCompact;
         compactButton.Icon = compact ? CircleButtonIcon.ArrowDown : CircleButtonIcon.UpArrow;
 
@@ -483,9 +492,7 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
             notes.String = MenuView.FitNotes(view.Notes.Take(1).ToList(), 2, NoteChars);
             notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
             compactButton.Position = new Vector2(14, 112);
-            stop.Position = new Vector2(48, 112);
-            start.Position = new Vector2(186, 112);
-            stop.Width = start.Width = 136;
+            PlaceButtons(view, 48, 322, 112);
             return;
         }
 
@@ -501,8 +508,19 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
         coach.Position = new Vector2(Left + ContentWidth - CoachSize - 5, BodyBottom - CoachSize - 3);
         compactButton.Position = new Vector2(74, ButtonTop);
-        stop.Position = new Vector2(180, ButtonTop);
-        start.Position = new Vector2(324, ButtonTop);
-        stop.Width = start.Width = ButtonSize.X;
+        PlaceButtons(view, view.Pause is null ? 180 : 108, 468, ButtonTop);
+    }
+
+    // Side by side over the whole stretch, Pause first while there is one.
+    private void PlaceButtons(MenuView view, float left, float right, float y)
+    {
+        TextButtonNode[] shown = view.Pause is null ? [stop, start] : [pause, stop, start];
+        const float gap = 2;
+        var width = (right - left - gap * (shown.Length - 1)) / shown.Length;
+        for (var i = 0; i < shown.Length; i++)
+        {
+            shown[i].Position = new Vector2(left + i * (width + gap), y);
+            shown[i].Width = width;
+        }
     }
 }

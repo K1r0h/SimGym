@@ -679,6 +679,11 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
             ImGui.SameLine();
             if (DrawSemanticButton("Stop###stop", actionSize, StopRunColor))
                 plugin.Runs.Reset();
+            ImGui.SameLine();
+            ImGui.BeginDisabled(!game.Held && game.LastRun is not { CanHold: true });
+            if (DrawSemanticButton($"{(game.Held && game.LastRun?.ResumesIn is null ? "Resume" : "Pause")}###pause", actionSize, StopRunColor))
+                game.TogglePause();
+            ImGui.EndDisabled();
         }
         else if (game.World.Map.IsInInstance)
         {

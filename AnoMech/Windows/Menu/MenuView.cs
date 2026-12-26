@@ -23,6 +23,10 @@ public sealed record MenuFacts
     public int Streak { get; init; }
     public bool Compact { get; init; }
     public float? PullsIn { get; init; }
+    public bool CanPause { get; init; }
+    public bool Held { get; init; }
+    public float? ResumesIn { get; init; }
+    public bool WasPaused { get; init; }
 
     public bool RunActive => Status >= SessionStatus.Running;
     public bool RunLive => RunSummary.IsLive(Status);
@@ -66,6 +70,8 @@ public sealed record MenuView
     // Stop while a run plays, else Leave.
     public required MenuButton Stop { get; init; }
     public required bool StopsRun { get; init; }
+    // Null while no run plays.
+    public required MenuButton? Pause { get; init; }
     public required MenuCheck Solo { get; init; }
     public required MenuCheck GodMode { get; init; }
     public required MenuCheck AutoRestart { get; init; }
@@ -84,6 +90,10 @@ public sealed record MenuView
         var rows = RowsOf(model, zone);
         var (label, tone) = RunSummary.Of(facts.LastRun?.Status, facts.LastRun?.Ended ?? false, facts.LastRun?.Scenario == model.Scenario, facts.RunActive);
         if (facts.PullsIn is { } left) label = $"Pull in {MathF.Ceiling(left):F0}";
+        else if (facts.ResumesIn is { } back) label = $"Back in {MathF.Ceiling(back):F0}";
+        else if (facts.Held) label = "Paused";
+        // So a run with a breather in it isn't mistaken for a full one.
+        else if (facts.WasPaused && label != "Idle") label += " (paused)";
         var restart = facts.ActiveScenario is { } active && active == model.Scenario;
         return new()
         {
@@ -103,6 +113,9 @@ public sealed record MenuView
             Start = new(facts.Waiting ? "Waiting to start..." : restart ? "Restart" : "Start", facts.StartRefusal == null, facts.StartRefusal),
             Stop = new(facts.RunLive ? "Stop" : "Leave", facts.RunLive || facts.InInstance),
             StopsRun = facts.RunLive,
+            Pause = facts.RunLive
+                ? new(facts.Held && facts.ResumesIn is null ? "Resume" : "Pause", facts.Held || facts.CanPause, "Stops the fight where it is. Resume puts you back where you were.")
+                : null,
             Solo = new(model.Scenario is { SupportsSolo: true }, !facts.RunLive, model.SoloMode,
                 facts.RunLive ? "Stop the current scenario before changing the run mode." : "Run without simulated party members or party AI."),
             GodMode = new(true, true, facts.GodMode, "Nobody goes down; what would have killed is still listed as a mistake."),
@@ -205,5 +218,5 @@ public sealed record MenuView
     public string Signature() => string.Join('|',
         Fight, FightLocked, string.Join(';', Rows.Select(row => $"{row.Label},{row.Info},{row.Depth},{row.Open}")), SelectedRow,
         string.Join(';', Options.Append(Waymarks).Select(group => group is null ? "" : $"{group.Option},{string.Join(',', group.Choices)},{group.Selected}")),
-        StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
+        StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Pause, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
 }

@@ -47,6 +47,9 @@ public sealed class ScenarioSession
     private const float CountdownEndsAfterPull = 1.5f;
     // Yalms around its waiting spot that somebody may stand.
     private const float WaitScatter = 0.8f;
+    private const float ResumeSeconds = 3f;
+    // Further than this from where the pause caught the player, they are put back.
+    private const float HeldLeeway = 0.1f;
     private static readonly EnemySpawnConfig MarkHelper = new(BNpcBaseId: MarkHelperBNpcBase, Level: 1,
         EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper);
 
@@ -78,6 +81,14 @@ public sealed class ScenarioSession
     // Set once the post-first-death freeze timer fires; Game stops ticking the sim while true.
     public bool Paused { get; private set; }
 
+    // The player's own pause, as opposed to the freeze after a death. The game itself runs on.
+    public bool Held => heldAt is not null;
+    // Seconds until a held run goes on, once told to.
+    public float? ResumesIn { get; private set; }
+    public bool WasHeld { get; private set; }
+    public bool CanHold => Mode == SessionMode.Local && !Ended && !Paused && !resultReported && !deathOccurred && PullsIn is null;
+    private Placement? heldAt;
+
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
     public bool Ended { get; private set; }
@@ -94,7 +105,7 @@ public sealed class ScenarioSession
         : SessionStatus.RunningWithMistake;
 
     // Raised once, when the timeline ran dry and stayed so with the run not failed. clean: no
-    // mistake marked either.
+    // mistake marked either, and never paused.
     public event Action<bool>? Finished;
     // Raised once, when a failed run is over: frozen after a death, or its timeline ran dry.
     public event Action? FailureSettled;
@@ -235,6 +246,47 @@ public sealed class ScenarioSession
         new AiManager(world).Move(pullsIn, () => AiMove.Create(formation.Opens.Select(spot => (Vector2?)spot).ToArray()).NaturalOrder());
     }
 
+    // Pauses, or starts the count back in; during that count it pauses again.
+    public void ToggleHold()
+    {
+        if (!Held)
+        {
+            if (!CanHold || world.Party.Player is not { } player) return;
+            heldAt = new Placement(player.BodyPosition, player.Rotation);
+            WasHeld = true;
+            DiagnosticLog.Info($"[ScenarioSession] Paused at t={elapsed:F2}.");
+            return;
+        }
+        ResumesIn = ResumesIn is null ? ResumeSeconds : null;
+        if (ResumesIn is null) return;
+        PutBack();
+        Plugin.ToastGui.ShowNormal($"Resuming in {ResumeSeconds:F0}");
+    }
+
+    // True while the run is held. In real time, whatever the event speed.
+    public bool TickHold(float deltaSeconds)
+    {
+        if (!Held) return false;
+        if (ResumesIn is not { } left) return true;
+        var next = left - deltaSeconds;
+        if (next > 0f)
+        {
+            if (MathF.Ceiling(next) < MathF.Ceiling(left)) Plugin.ToastGui.ShowNormal($"{MathF.Ceiling(next):F0}");
+            ResumesIn = next;
+            return true;
+        }
+        PutBack();
+        heldAt = null;
+        ResumesIn = null;
+        DiagnosticLog.Info($"[ScenarioSession] Resumed at t={elapsed:F2}.");
+        return false;
+    }
+
+    private void PutBack()
+    {
+        if (heldAt is { } at && world.Party.Player is { } player && Vector3.Distance(player.BodyPosition, at.Position) > HeldLeeway) player.SetPosition(at);
+    }
+
     public void Tick(float deltaSeconds)
     {
         if (Mode == SessionMode.Peer) return;
@@ -263,7 +315,8 @@ public sealed class ScenarioSession
         }
         var clean = lastMistakeElapsed is null;
         if (clean) PlayMark(MechanicSuccessActionId);
-        Finished?.Invoke(clean);
+        // A run with a pause in it doesn't count for the streak.
+        Finished?.Invoke(clean && !WasHeld);
     }
 
     // A death reported in this run, godmode or not: the first one's overlay, and the mistake mark.

@@ -23,6 +23,8 @@ public sealed class Game : IDisposable
     public IScenario? ActiveScenario => run?.Scenario;
     public bool Paused => run?.Paused ?? false;
     public float? PullsIn => run?.PullsIn;
+    public bool Held => run?.Held ?? false;
+    public void TogglePause() => run?.ToggleHold();
     public SessionStatus Status => run?.Status ?? (instance is null ? SessionStatus.Offline : SessionStatus.InZone);
     // The current run, else the one that ended last, so its result outlives a Stop.
     public ScenarioSession? LastRun => run ?? endedRun;
@@ -221,9 +223,9 @@ public sealed class Game : IDisposable
         }
         instance?.Tick(deltaSeconds);
         TickZoneLoad(deltaSeconds);
-        if (instance?.CatchFall() == true && run is not null)
+        if (instance?.CatchFall() == true && run is { Held: false })
             World.Party.Player?.Die(SimCharacterDeathExtensions.Environment, "Fell off the arena");
-        if (Paused) return;
+        if (Paused || run?.TickHold(deltaSeconds) == true) return;
         World.Party.Player?.TickLink(deltaSeconds * EventTimeScale, SimulatedPing);
         Events.Tick(deltaSeconds * EventTimeScale);
         World.Tick(deltaSeconds * EventTimeScale);

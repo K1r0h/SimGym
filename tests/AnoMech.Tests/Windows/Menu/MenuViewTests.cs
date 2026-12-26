@@ -28,6 +28,20 @@ public class MenuViewTests
         => new() { Status = ended ? SessionStatus.InZone : status, InInstance = true, ActiveScenario = ended ? null : scenario, LastRun = (status, ended, scenario, issues) };
 
     [Test]
+    public void PauseShowsOnlyWhileARunPlays()
+    {
+        model.Select(FullPull);
+        Assert.That(MenuView.Of(model, Inn).Pause, Is.Null);
+        var running = After(FullPull, SessionStatus.Running, ended: false) with { CanPause = true };
+        Assert.That(MenuView.Of(model, running).Pause, Is.EqualTo(MenuView.Of(model, running).Pause! with { Label = "Pause", Enabled = true }));
+        var held = running with { Held = true, WasPaused = true };
+        Assert.That(MenuView.Of(model, held).Pause!.Label, Is.EqualTo("Resume"));
+        Assert.That(MenuView.Of(model, held).StatusLine, Does.EndWith("Paused"));
+        Assert.That(MenuView.Of(model, held with { ResumesIn = 2.4f }).StatusLine, Does.EndWith("Back in 3"));
+        Assert.That(MenuView.Of(model, running with { WasPaused = true }).StatusLine, Does.EndWith("Running (paused)"));
+    }
+
+    [Test]
     public void PhasesOpenIntoTheirMechanics()
     {
         model.Select(FullPull);

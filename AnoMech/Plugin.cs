@@ -118,7 +118,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
-                HelpMessage = "Open SimGym. Subcommands: config, start, reset, leave"
+                HelpMessage = "Open SimGym. Subcommands: config, start, pause, reset, leave"
             });
             commandsRegistered = true;
 
@@ -209,6 +209,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Streak = Practice.Streak,
         Compact = compactMenu.IsCompact,
         PullsIn = Game.PullsIn,
+        CanPause = Game.LastRun is { CanHold: true },
+        Held = Game.Held,
+        ResumesIn = Game.LastRun?.ResumesIn,
+        WasPaused = Game.LastRun is { WasHeld: true },
     };
 
     private MenuActions NativeMenuActions() => new(
@@ -218,6 +222,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             if (RunSummary.IsLive(Game.Status)) Runs.Reset();
             else Runs.Leave();
         },
+        Pause: Game.TogglePause,
         GodMode: on => Game.GodMode = on,
         AutoRestart: on => Practice.AutoRestart = on,
         Waymark: SelectWaymark,
@@ -452,6 +457,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 break;
             case "start solo":
                 Runs.Start(MenuModel.Selection, solo: true);
+                break;
+            case "pause":
+                Game.TogglePause();
                 break;
             case "reset":
                 Runs.Reset();
