@@ -9,7 +9,9 @@ license, AGPL-3.0-or-later.
 **This is an early test version.** What SimGym adds:
 - Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA strats
 - a countdown before a full pull, timed like the real fight
-- bots that move more like people (Perfect, Human or Messy)
+- bots that move more like people (Perfect, Human or Messy), with random looks
+- a pause button, also as `/simgym pause`
+- working tank stances, Passage of Arms, Provoke and Shirk
 - simulated ping and real animation locks
 - big tank hits that kill you without enough mitigation
 - a menu in the game's own style
