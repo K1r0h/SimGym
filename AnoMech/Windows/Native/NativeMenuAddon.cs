@@ -323,11 +323,12 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
             compact = view.Compact;
             SetWindowSize(compact ? CompactSize : FullSize);
         }
+        // Before the hiding below: setting a text can show its node again.
+        ShowJob(view);
         foreach (var node in full) node.IsVisible = !compact;
         foreach (var node in fightTab) node.IsVisible = !compact && !showOptions;
         foreach (var node in optionsTab) node.IsVisible = !compact && showOptions;
 
-        ShowJob(view);
         fightSwitch.Selected = !showOptions;
         optionsSwitch.Selected = showOptions;
         ShowFights(view);
