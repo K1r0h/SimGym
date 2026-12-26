@@ -42,6 +42,9 @@ public interface IScenario : IWorldEventListener
     // Where the party waits out the countdown and what it runs to at zero; null leaves it where it spawned.
     PullFormation? PullFormation => null;
 
+    // Run is through and a countdown holds the clock: for what the enemies do until the pull and right after it.
+    void OnCountdown(SimWorld world, float pullsIn) { }
+
     void Run(SimWorld world, int? selectedAi);
     void Tick(float delta, float elapsed) { }
 

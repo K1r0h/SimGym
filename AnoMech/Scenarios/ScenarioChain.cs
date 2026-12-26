@@ -39,6 +39,11 @@ public abstract class ScenarioChain : IScenario
     public float? StartsAfterPull => Checkpoint == 0 ? FirstLegStartsAfterPull : 0f;
     // Retail's delay between the countdown's zero and the first leg's own zero.
     protected virtual float FirstLegStartsAfterPull => 0f;
+    public void OnCountdown(SimWorld world, float pullsIn)
+    {
+        if (Checkpoint == 0) legs[0].Scenario.OnCountdown(world, pullsIn);
+    }
+
     public PullFormation? PullFormation => Checkpoint == 0 ? FirstLegFormation : null;
     protected virtual PullFormation? FirstLegFormation => null;
     public float BgmSecondsAtStart => legs[Checkpoint].Scenario.BgmSecondsAtStart;

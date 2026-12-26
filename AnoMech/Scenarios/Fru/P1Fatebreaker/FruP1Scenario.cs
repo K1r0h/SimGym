@@ -55,6 +55,11 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         towers?.Schedule();
     }
 
+    public void OnCountdown(SimWorld world, float pullsIn)
+    {
+        if (parts.HasFlag(FruP1Parts.Opener)) stage.WaitForThePull(pullsIn);
+    }
+
     public void OnActionResolved(ActionResolved resolved) => towers?.OnActionResolved(resolved);
 
     public void OnStatusLost(StatusLost lost) => stage.OnStatusLost(lost);

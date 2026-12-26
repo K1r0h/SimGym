@@ -88,6 +88,29 @@ public class PullCountdownTests
     }
 
     [Test]
+    public void TheBossWaitsNorthAndRunsInAsHeIsPulled()
+    {
+        List<Placement> seen = [];
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 4f,
+            Configure = c => c.PullCountdownSeconds = Seconds,
+            Probe = p =>
+            {
+                var boss = p.World.Children.OfType<SimEnemy>().First(e => e.BNpcBaseId == BNpcBaseId.Fatebreaker);
+                if (seen.Count == 0 || p.Crossed(-2.1f) || p.Crossed(0.5f)) seen.Add(boss.Placement());
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen, Has.Count.EqualTo(3));
+            Assert.That(seen.Take(2).Select(at => Vector3.Distance(at.Position, new Vector3(0, 0, -10f))), Has.All.LessThan(0.1f), "until the pull");
+            Assert.That(seen[2].Position.Length(), Is.LessThan(0.1f), "in the middle 2.5s after it");
+            Assert.That(MathF.Cos(seen[2].Rotation), Is.EqualTo(-1f).Within(0.05f), "facing north");
+        });
+    }
+
+    [Test]
     public void OffStartsAtOnce()
     {
         var seen = Play(0);

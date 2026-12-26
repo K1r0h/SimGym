@@ -211,6 +211,7 @@ public sealed class ScenarioSession
         elapsed = -(seconds + after);
         world.Events.HoldStart(seconds + after);
         world.Party.SetInCombat(false);
+        Scenario.OnCountdown(world, seconds);
         if (Scenario.PullFormation is { } formation) LineUpForThePull(formation, seconds);
         world.Events.Add(Judging.None, seconds - CombatBeforePull, () =>
         {
