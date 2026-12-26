@@ -10,6 +10,8 @@ license, AGPL-3.0-or-later.
 - Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA strats
 - a countdown before a full pull, timed like the real fight
 - bots that move more like people (Perfect, Human or Messy), with random looks
+- bots that face the boss, carry weapons and play their job's rotation
+- bosses with HP, and enrages that wipe you when the damage falls short (you can turn this off)
 - a pause button, also as `/simgym pause`
 - working tank stances, Passage of Arms, Provoke and Shirk
 - simulated ping and real animation locks
