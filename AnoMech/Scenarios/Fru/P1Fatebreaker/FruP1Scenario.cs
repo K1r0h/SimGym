@@ -30,16 +30,16 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt)];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP1FatebreakerSettingsWindow settingsWindow = new(parts);
+    public ScenarioSettings Settings => new(FruP1FatebreakerSettings.Describe(overrides, parts));
+    public object SettingsOverrides => overrides;
+    private readonly FruP1FatebreakerStateOverrides overrides = new();
 
     private FruP1Stage stage = null!;
     private FruP1Towers? towers;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP1FatebreakerState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
+        var state = new FruP1FatebreakerState(world.Rng, overrides, world.Party.PlayerRole);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP1FatebreakerState>)AiStrats[idx]).Run(state, world);
 

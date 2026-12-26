@@ -60,6 +60,22 @@ public abstract class ScenarioChain : IScenario
     }
 
     public object SettingsOverrides => settings;
+
+    // A page per leg; null when a leg only draws its own.
+    public ScenarioSettings? Settings
+    {
+        get
+        {
+            var pages = new List<SettingsPage>();
+            foreach (var leg in legs)
+            {
+                if (leg.Scenario.Settings is not { Pages: [var page] }) return null;
+                pages.Add(page with { Name = leg.Name });
+            }
+            return new(pages);
+        }
+    }
+
     public IReadOnlyList<string> SettingsConflicts => legs.Skip(Checkpoint).SelectMany(leg => leg.Scenario.SettingsConflicts).ToList();
 
     public void DrawSettings()
@@ -70,7 +86,8 @@ public abstract class ScenarioChain : IScenario
         if (ImGui.Combo("Start from##chaincheckpoint", ref checkpoint, names, names.Length)) Checkpoint = checkpoint;
         foreach (var leg in legs)
         {
-            if (!ImGui.TreeNode($"{leg.Name}##chainleg")) continue;
+            var forced = leg.Scenario.Settings is { ForcedCount: > 0 and var count } ? $" ({count} forced)" : "";
+            if (!ImGui.TreeNode($"{leg.Name}{forced}###chainleg{leg.Name}")) continue;
             leg.Scenario.DrawSettings();
             ImGui.TreePop();
         }

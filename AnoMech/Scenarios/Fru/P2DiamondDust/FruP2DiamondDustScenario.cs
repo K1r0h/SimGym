@@ -14,15 +14,15 @@ public sealed class FruP2DiamondDustScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2DiamondDustAi(), new FruP2DiamondDustJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP2DiamondDustSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP2DiamondDustSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP2DiamondDustStateOverrides overrides = new();
 
     private FruP2DiamondDust diamondDust = null!;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP2DiamondDustState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP2DiamondDustState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP2DiamondDustState>)AiStrats[idx]).Run(state, world);
 

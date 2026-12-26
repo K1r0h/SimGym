@@ -97,7 +97,9 @@ communicate that with user and try to verify first.
   scenarios in `ScenarioCatalog`. A family folder (`Scenarios/Top/`) holds `<Family>Zone.cs`,
   `<Family>Constants.cs` (IDs) and `<Family>Actions.cs` (`EnemyAction` definitions). Each scenario
   folder holds `*Scenario` (timeline, spawns, casts), `*Ai` (party strats), `*State` (per-run
-  rolls) and `*StateOverrides` + `*SettingsWindow` (user-forced rolls).
+  rolls) and `*StateOverrides` (user-forced rolls). What the player may force is described in
+  `*Settings` as `ScenarioSetting`s (`IScenario.Settings`), which both the game-style window and the
+  ImGui panel show; fights not moved over yet draw their own in a `*SettingsWindow`.
 - **Strats live only in `*Ai`.** `*Scenario` and `*State` describe what the fight does, the same
   for every strat, and never branch on which strat is selected. The one allowed exception is a
   simplification that depends on the strat, e.g. skipping something the selected strat makes

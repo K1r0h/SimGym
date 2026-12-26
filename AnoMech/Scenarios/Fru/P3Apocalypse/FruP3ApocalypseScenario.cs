@@ -15,13 +15,13 @@ public sealed class FruP3ApocalypseScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP3ApocalypseAi(), new FruP3ApocalypseJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP3ApocalypseSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP3ApocalypseSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP3ApocalypseStateOverrides overrides = new();
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP3ApocalypseState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP3ApocalypseState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP3ApocalypseState>)AiStrats[idx]).Run(state, world);
 

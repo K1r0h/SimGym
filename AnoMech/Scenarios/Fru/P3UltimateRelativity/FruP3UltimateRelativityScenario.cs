@@ -15,13 +15,13 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP3UltimateRelativityAi(), new FruP3UltimateRelativityJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP3UltimateRelativitySettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP3UltimateRelativitySettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP3UltimateRelativityStateOverrides overrides = new();
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP3UltimateRelativityState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP3UltimateRelativityState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP3UltimateRelativityState>)AiStrats[idx]).Run(state, world);
 

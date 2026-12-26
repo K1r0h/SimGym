@@ -5,7 +5,6 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru;
 
@@ -33,12 +32,7 @@ internal static class FruP4AkhMorn
             : stage.OracleHold.Tank;
     }
 
-    public static bool? DrawChoice(bool? sixTwo)
-    {
-        SettingsGrid.Row("Akh Morn:");
-        if (ImGui.RadioButton("6-2 (both tanks on C)##akhmorn", sixTwo != false)) sixTwo = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("7-1##akhmorn", sixTwo == false)) sixTwo = false;
-        return sixTwo;
-    }
+    // Not a roll: the first choice is what nearly everyone plays.
+    public static ScenarioSetting Setting(Func<bool?> get, Action<bool?> set)
+        => new("Akh Morn", ["6-2 (both tanks on C)", "7-1"], () => get() == false ? 1 : 0, index => set(index == 1 ? false : null));
 }

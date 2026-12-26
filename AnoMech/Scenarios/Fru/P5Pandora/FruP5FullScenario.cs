@@ -20,15 +20,15 @@ public sealed class FruP5FullScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
     private readonly IReadOnlyList<IScenarioAi> strats = [FruP5Ai.Na(), FruP5Ai.Jp()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP5SettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP5Settings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP5StateOverrides overrides = new();
 
     private FruP5ParadiseRegained? paradise;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP5State(world.Rng, settingsWindow.Overrides);
+        var state = new FruP5State(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count) ((FruP5Ai)AiStrats[idx]).Run(state, world);
 
         paradise = null;

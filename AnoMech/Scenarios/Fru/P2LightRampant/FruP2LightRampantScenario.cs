@@ -14,18 +14,19 @@ public sealed class FruP2LightRampantScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2LightRampantAi(), new FruP2LightRampantJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
-    private readonly FruP2LightRampantSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP2LightRampantSettings.Describe(overrides));
+    public void DrawPerPlayerSettings() => (seats ??= new(overrides)).Draw();
+    private FruP2LightRampantSeats? seats;
+    public object SettingsOverrides => overrides;
+    public IReadOnlyList<string> SettingsConflicts => overrides.Validate().Problems;
+    private readonly FruP2LightRampantStateOverrides overrides = new();
 
     private FruP2LightRampant lightRampant = null!;
 
     public void Run(SimWorld world, int? selectedAi)
     {
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP2LightRampantState>)AiStrats[idx] : null;
-        var state = new FruP2LightRampantState(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides, (ai as IFruP2LightRampantChainRing)?.ClockwiseRing);
+        var state = new FruP2LightRampantState(world.Rng, world.Party.PlayerRole, overrides, (ai as IFruP2LightRampantChainRing)?.ClockwiseRing);
         ai?.Run(state, world);
 
         var stage = new FruP2Stage(world);

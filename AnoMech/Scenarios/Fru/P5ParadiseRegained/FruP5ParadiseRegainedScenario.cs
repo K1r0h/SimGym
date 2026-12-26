@@ -13,9 +13,9 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5ParadiseRegainedAi(), new FruP5ParadiseRegainedJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP5ParadiseRegainedSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP5ParadiseRegainedSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP5ParadiseRegainedStateOverrides overrides = new();
 
     private const float PolarizingStrikesAt = 30.35f;
 
@@ -23,7 +23,7 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP5ParadiseRegainedState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP5ParadiseRegainedState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP5ParadiseRegainedState>)AiStrats[idx]).Run(state, world);
 

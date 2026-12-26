@@ -18,10 +18,10 @@ public sealed class FruP2FullScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [FruP2Ai.Na(), FruP2Ai.Jp()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.LightRampant.Validate().Problems;
-    private readonly FruP2SettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP2Settings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    public IReadOnlyList<string> SettingsConflicts => overrides.LightRampant.Validate().Problems;
+    private readonly FruP2StateOverrides overrides = new();
 
     private FruP2DiamondDust? diamondDust;
     private FruP2LightRampant? lightRampant;
@@ -33,7 +33,7 @@ public sealed class FruP2FullScenario : IScenario
         lightRampant = null;
         intermission = null;
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (FruP2Ai)AiStrats[idx] : null;
-        var state = new FruP2State(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides, ai?.ChainRing);
+        var state = new FruP2State(world.Rng, world.Party.PlayerRole, overrides, ai?.ChainRing);
         ai?.Run(state, world);
 
         var stage = new FruP2Stage(world, puller: PartyRole.OffTank);

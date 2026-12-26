@@ -16,13 +16,13 @@ public sealed class FruP3FullScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [FruP3Ai.Na(), FruP3Ai.Jp()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP3SettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP3Settings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP3StateOverrides overrides = new();
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP3State(world.Rng, settingsWindow.Overrides);
+        var state = new FruP3State(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count) ((FruP3Ai)AiStrats[idx]).Run(state, world);
 
         var stage = new FruP3Stage(world);

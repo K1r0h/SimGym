@@ -17,9 +17,9 @@ public sealed class FruP4FullScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
     private readonly IReadOnlyList<IScenarioAi> strats = [FruP4Ai.Na(), FruP4Ai.NaPlayerTakesSomberDance(), FruP4Ai.Jp()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP4SettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP4Settings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP4StateOverrides overrides = new();
 
     private FruP4Interludes? interludes;
     private FruP4DarklitDragonsong? darklit;
@@ -27,7 +27,7 @@ public sealed class FruP4FullScenario : IScenario
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP4State(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
+        var state = new FruP4State(world.Rng, world.Party.PlayerRole, overrides);
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (FruP4Ai)AiStrats[idx] : null;
         ai?.Run(state, world);
 
