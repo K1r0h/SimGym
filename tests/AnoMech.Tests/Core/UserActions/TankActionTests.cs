@@ -163,7 +163,7 @@ public class TankActionTests
         Wait(17.5f);
         Assert.That(Holding);
         Assert.That(ClientShows(JobActions.PassageOfArmsStatus));
-        Assert.That(fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == JobActions.PassageOfArmsStatus).Param, Is.EqualTo(1444));
+        Assert.That(fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == JobActions.PassageOfArmsStatus).Param, Is.EqualTo(0x1444));
         Wait(1f);
         Assert.That(Holding, Is.False);
     }

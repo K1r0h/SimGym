@@ -540,7 +540,7 @@ internal static unsafe class JobActions
         [22]    = [Status(77, 10f)],                         // Bulwark
         [3540]  = [TargetStatus(1362, 30f)],                 // Divine Veil
         [7382]  = [TargetStatus(1174, 8f)],                  // Intervention
-        [PassageOfArms] = [Status(PassageOfArmsStatus, 18f, 1444)],   // param = the wings; ends and covers the party in PassageOfArmsHandler
+        [PassageOfArms] = [Status(PassageOfArmsStatus, 18f, 0x1444)],   // param = the wings; ends and covers the party in PassageOfArmsHandler
         [3542]  = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
         [25746] = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Holy Sheltron
 
