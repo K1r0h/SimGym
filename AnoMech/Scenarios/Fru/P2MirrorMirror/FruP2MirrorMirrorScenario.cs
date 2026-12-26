@@ -14,13 +14,13 @@ public sealed class FruP2MirrorMirrorScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2MirrorMirrorAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP2MirrorMirrorSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP2MirrorMirrorSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP2MirrorMirrorStateOverrides overrides = new();
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP2MirrorMirrorState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP2MirrorMirrorState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP2MirrorMirrorState>)AiStrats[idx]).Run(state, world);
 

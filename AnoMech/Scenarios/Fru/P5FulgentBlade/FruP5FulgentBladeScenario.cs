@@ -14,13 +14,13 @@ public sealed class FruP5FulgentBladeScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5FulgentBladeAi(), new FruP5FulgentBladeJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP5FulgentBladeSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP5FulgentBladeSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP5FulgentBladeStateOverrides overrides = new();
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP5FulgentBladeState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP5FulgentBladeState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP5FulgentBladeState>)AiStrats[idx]).Run(state, world);
 

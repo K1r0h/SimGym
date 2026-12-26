@@ -15,15 +15,15 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false), new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true), new FruP4DarklitDragonsongJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP4DarklitDragonsongSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new([.. FruP4DarklitDragonsongSettings.Describe(overrides), FruP4AkhMorn.Setting(() => overrides.SixTwoAkhMorn, v => overrides.SixTwoAkhMorn = v)]);
+    public object SettingsOverrides => overrides;
+    private readonly FruP4DarklitDragonsongStateOverrides overrides = new();
 
     private FruP4DarklitDragonsong? darklit;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP4DarklitDragonsongState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP4DarklitDragonsongState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP4DarklitDragonsongState>)AiStrats[idx]).Run(state, world);
 

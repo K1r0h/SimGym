@@ -14,15 +14,15 @@ public sealed class FruP2IntermissionScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2IntermissionAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP2IntermissionSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new(FruP2IntermissionSettings.Describe(overrides));
+    public object SettingsOverrides => overrides;
+    private readonly FruP2IntermissionStateOverrides overrides = new();
 
     private FruP2Intermission intermission = null!;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP2IntermissionState(world.Rng, settingsWindow.Overrides);
+        var state = new FruP2IntermissionState(world.Rng, overrides);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<FruP2IntermissionState>)AiStrats[idx]).Run(state, world);
 

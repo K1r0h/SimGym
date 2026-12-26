@@ -1,24 +1,23 @@
 using System;
-using AnoMech.Core.Game.Party;
 using System.Linq;
 using System.Numerics;
-using AnoMech.Core.Game.Ai;
 using AnoMech.Multiplayer;
+using AnoMech.Windows.Menu;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
-using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Windows;
 
-public class ConfigWindow : Window, IDisposable
+public class ConfigWindow : Window, IDisposable, IClassicWindow
 {
     private readonly Configuration configuration;
+    private readonly PluginSettings settings;
     private string customRelayUrl;
     private string relayPassword;
     private bool askedForLocations;
 
-    public ConfigWindow(Plugin plugin) : base("SimGym Settings###SimGymConfig")
+    public ConfigWindow(PluginSettings settings) : base("SimGym Settings###SimGymConfig")
     {
         Flags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar |
                 ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.AlwaysAutoResize;
@@ -28,6 +27,7 @@ public class ConfigWindow : Window, IDisposable
         var width = 380 * ImGuiHelpers.GlobalScale;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(width, 0), MaximumSize = new Vector2(width, float.MaxValue) };
 
+        this.settings = settings;
         configuration = Plugin.Config;
         customRelayUrl = configuration.RelayServerUrl;
         relayPassword = configuration.TokenForRelay(configuration.ActiveRelayUrl());
@@ -37,147 +37,22 @@ public class ConfigWindow : Window, IDisposable
 
     public override void Draw()
     {
-        var onInn = configuration.OpenSimMenuOnInn;
-        if (ImGui.Checkbox("Open Sim Menu when entering Inn", ref onInn))
+        foreach (var group in settings.Groups)
         {
-            configuration.OpenSimMenuOnInn = onInn;
-            configuration.Save();
-        }
-
-        var gameStyle = configuration.GameStyleMenu;
-        if (ImGui.Checkbox("Game-style menu", ref gameStyle))
-        {
-            configuration.GameStyleMenu = gameStyle;
-            configuration.Save();
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("On: the main menu looks like the game's own windows.\nOff: the old menu. It also takes over by itself if the game-style one has a problem;\nturn this off and on again to give that another try.");
-
-        // The old menu has this in its title bar.
-        var smallMenu = configuration.SmallMenuInSim;
-        if (ImGui.Checkbox("Small game-style menu in the sim", ref smallMenu))
-        {
-            configuration.SmallMenuInSim = smallMenu;
-            configuration.Save();
-        }
-
-        var autoCollapse = configuration.AutoCollapseWhileRunning;
-        if (ImGui.Checkbox("Shrink the old menu while running", ref autoCollapse))
-        {
-            configuration.AutoCollapseWhileRunning = autoCollapse;
-            configuration.Save();
-        }
-
-        var suppressBgm = configuration.SuppressBgm;
-        if (ImGui.Checkbox("Suppress scenario BGM", ref suppressBgm))
-        {
-            configuration.SuppressBgm = suppressBgm;
-            configuration.Save();
-        }
-
-        var autoDisable = configuration.AutoDisableAutoRestart;
-        if (ImGui.Checkbox("Disable auto-restart on failure", ref autoDisable))
-        {
-            configuration.AutoDisableAutoRestart = autoDisable;
-            configuration.Save();
-            Plugin.Practice.AutoDisableAutoRestart = autoDisable;
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("On: a failed run turns auto-restart off.\nOff: auto-restart stays on and restarts after a failed run too.");
-
-        var resultMarks = configuration.EnableMechanicResultMarks;
-        if (ImGui.Checkbox("Show mechanic success/failure marks", ref resultMarks))
-        {
-            configuration.EnableMechanicResultMarks = resultMarks;
-            configuration.Save();
-        }
-
-        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("Bot looks", LookLabel(configuration.BotLooks)))
-        {
-            foreach (var look in Enum.GetValues<BotLookChoice>())
-                if (ImGui.Selectable(LookLabel(look), look == configuration.BotLooks))
-                {
-                    configuration.BotLooks = look;
-                    configuration.Save();
-                }
-            ImGui.EndCombo();
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("What the bots look like. They get new looks each time you enter the sim,\nand keep them until you leave.");
-
-        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("Bot movement", configuration.BotMovement.ToString()))
-        {
-            foreach (var level in Enum.GetValues<BotMovement>())
-                if (ImGui.Selectable(level.ToString(), level == configuration.BotMovement))
-                {
-                    configuration.BotMovement = level;
-                    configuration.Save();
-                }
-            ImGui.EndCombo();
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Perfect: bots move exactly as the strat says.\n" +
-                             "Human: they react late and stand a little off, but should still survive.\n" +
-                             "Messy: sloppier, and now and then someone makes a real mistake.\n" +
-                             "Applies from the next start. In multiplayer the host's choice counts.");
-
-        DrawPing();
-
-        var userActions = configuration.EnableUserActions;
-        if (ImGui.Checkbox("Resolve your own actions", ref userActions))
-        {
-            configuration.EnableUserActions = userActions;
-            configuration.Save();
-            if (userActions) Natives.UserActions.Enable();
-            else Natives.UserActions.Disable();
-        }
-
-        if (configuration.EnableUserActions)
-        {
-            var threshold = configuration.CastInterruptThreshold;
-            ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
-            if (ImGui.InputFloat("Slidecast window (s)", ref threshold, 0.05f, 0.1f, "%.2f"))
+            ImGui.TextDisabled(group.Title);
+            foreach (var setting in group.Settings.Where(setting => setting.IsShown()))
             {
-                configuration.CastInterruptThreshold = Math.Clamp(threshold, 0f, 5f);
-                configuration.Save();
+                ImGui.BeginDisabled(!setting.IsEnabled());
+                Draw(setting);
+                ImGui.EndDisabled();
+                if (setting.Tooltip.Length > 0 && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(setting.Tooltip);
             }
-
-            var tankMitigation = configuration.EnableTankMitigation;
-            if (ImGui.Checkbox("Require tank mitigation", ref tankMitigation))
-            {
-                configuration.EnableTankMitigation = tankMitigation;
-                configuration.Save();
-            }
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Some tankbusters (depending on scenario support) will check your mitigation.");
+            ImGui.Spacing();
         }
-
-        ImGui.Separator();
-
-        var logging = configuration.EnableEventLogging;
-        if (ImGui.Checkbox("Enable event logging", ref logging))
-        {
-            configuration.EnableEventLogging = logging;
-            configuration.Save();
-            if (logging) Plugin.LogManager.Open();
-            else Plugin.LogManager.Close();
-        }
-        ImGui.SameLine();
-        if (ImGui.Button("Open logs folder"))
-            Plugin.LogManager.OpenLogsFolder();
 
 #if DEBUG
         ImGui.Separator();
         DrawMultiplayerServer();
-#endif
-
-        if (ImGui.Button("Open bug report folder")) Core.DiagnosticLog.OpenFolder();
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Something broke? Send the newest files in here along with what happened.\nLeave the sim first, so the run is saved.");
-
-#if DEBUG
         ImGui.Separator();
 
         var safeMode = configuration.SafeMode;
@@ -200,45 +75,29 @@ public class ConfigWindow : Window, IDisposable
 #endif
     }
 
-    private void DrawPing()
+    private static void Draw(PluginSetting setting)
     {
-        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("Ping", PingLabel(configuration.Ping)))
+        switch (setting)
         {
-            foreach (var setting in Enum.GetValues<PingSetting>())
-                if (ImGui.Selectable(PingLabel(setting), setting == configuration.Ping))
-                {
-                    configuration.Ping = setting;
-                    configuration.Save();
-                }
-            ImGui.EndCombo();
+            case CheckSetting check:
+                var on = check.Get();
+                if (ImGui.Checkbox(check.Label, ref on)) check.Set(on);
+                break;
+            case ChoiceSetting choice:
+                var picked = choice.Get();
+                ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+                if (ImGui.Combo(choice.Label, ref picked, choice.Choices.ToArray(), choice.Choices.Count)) choice.Set(picked);
+                break;
+            case NumberSetting number:
+                var value = number.Get();
+                ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+                if (ImGui.InputInt(number.Label, ref value, number.Range.Step, number.Range.Step * 5)) number.Set(value);
+                break;
+            case ButtonSetting button:
+                if (ImGui.Button(button.Label)) button.Click();
+                break;
         }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Off: hits check exactly where you stand, and your actions count at once.\n" +
-                             "Otherwise hits check where the server would still have you, and your\n" +
-                             "mitigation, Sprint and knockback immunity count late, as in the real fight.\n" +
-                             "Applies at once. Not used in multiplayer, which has a real delay.");
-        if (configuration.Ping != PingSetting.Custom) return;
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(110 * ImGuiHelpers.GlobalScale);
-        var ms = configuration.CustomPingMs;
-        if (ImGui.SliderInt("##customPing", ref ms, 0, Configuration.MaxPingMs, "%d ms")) configuration.CustomPingMs = Math.Clamp(ms, 0, Configuration.MaxPingMs);
-        if (ImGui.IsItemDeactivatedAfterEdit()) configuration.Save();
     }
-
-    private static string LookLabel(BotLookChoice look) => look switch
-    {
-        BotLookChoice.Miqote => "Miqo'te",
-        BotLookChoice.AuRa => "Au Ra",
-        _ => look.ToString(),
-    };
-
-    private static string PingLabel(PingSetting setting) => setting switch
-    {
-        PingSetting.Typical => $"Typical ({Configuration.TypicalPingMs} ms)",
-        PingSetting.Custom => "Custom",
-        _ => "Off",
-    };
 
     private void DrawMultiplayerServer()
     {

@@ -48,8 +48,15 @@ public interface IScenario : IWorldEventListener
     void Run(SimWorld world, int? selectedAi);
     void Tick(float delta, float elapsed) { }
 
+    // What the player may force, described for any window to show. Null for a scenario that only
+    // draws its own (DrawSettings).
+    ScenarioSettings? Settings => null;
+
     // The fight-wide rolls only: one setting the whole sim shares.
-    void DrawSettings() { }
+    void DrawSettings()
+    {
+        if (Settings is { } settings) SettingsPanel.Draw(settings);
+    }
 
     // Mechanic roles a single player carries -- a Limit Cut number, an Accretion, a tether. Not
     // part of DrawSettings: these are per seat, and mixing them into the fight-wide panel is

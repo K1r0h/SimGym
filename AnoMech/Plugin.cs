@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AnoMech.Core;
@@ -67,7 +69,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private MenuModel MenuModel { get; init; }
     internal MenuSwitch Menu { get; private set; } = null!;
     private readonly CompactState compactMenu = new();
-    private NativeMenu? nativeMenu;
+    // Each may fail and fall back on its own, without the main menu.
+    private SettingsSwitch PluginSettingsMenu { get; init; }
+    private SettingsSwitch ScenarioSettingsMenu { get; init; }
+    private PluginSettings Settings { get; init; }
+    private ScenarioSettingsPanel ScenarioSettings { get; init; }
+    private readonly List<NativeWindow> nativeWindows = [];
     private bool nativeUiStarted;
     private FailureBanner? FailureBanner { get; init; }
 #if DEBUG
@@ -94,12 +101,17 @@ public sealed class Plugin : IAsyncDalamudPlugin
             Multiplayer = new MultiplayerManager();
             Runs = new RunController(Game, Multiplayer);
             if (Config.EnableUserActions) Natives.UserActions.Enable();
-            ConfigWindow = new ConfigWindow(this);
+            Settings = new PluginSettings(Config, Config.Save, SettingEffects());
+            ConfigWindow = new ConfigWindow(Settings);
             MenuModel = new MenuModel(Game.Catalog, Config, Config.Save);
             MenuModel.Restore();
             MainWindow = new MainWindow(this, MenuModel);
             ScenarioSettingsWindow = new ScenarioSettingsWindow(MainWindow, MenuModel);
             Menu = new MenuSwitch(MainWindow, ReadMenuConditions, OnNativeMenuFailed);
+            ScenarioSettings = new ScenarioSettingsPanel(MenuModel);
+            PluginSettingsMenu = new SettingsSwitch(ConfigWindow, () => ReadSettingsConditions(offered: true), reason => OnNativeSettingsFailed("plugin settings", reason));
+            ScenarioSettingsMenu = new SettingsSwitch(ScenarioSettingsWindow, () => ReadSettingsConditions(ScenarioSettings.Offered),
+                reason => OnNativeSettingsFailed("scenario settings", reason));
 
             windowSystem.AddWindow(ConfigWindow);
             windowSystem.AddWindow(MainWindow);
@@ -173,8 +185,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
             var logLevel = Log.MinimumLogLevel;
             await KamiToolKitLibrary.InitializeAsync(PluginInterface, "SimGym");
             Log.MinimumLogLevel = logLevel;
-            nativeMenu = new NativeMenu(MenuModel, NativeMenuActions(), ReadMenuFacts, () => compactMenu.Set(true));
-            await Framework.Run(() => Menu.NativeLoaded(nativeMenu), cancellationToken);
+            var menu = new NativeMenu(MenuModel, NativeMenuActions(), ReadMenuFacts, () => compactMenu.Set(true));
+            nativeWindows.Add(menu);
+            await Framework.Run(() =>
+            {
+                Menu.NativeLoaded(menu);
+                LoadSettings(ScenarioSettingsMenu, "SimGymScenarioSettings", ScenarioSettings.View, menu);
+                LoadSettings(PluginSettingsMenu, "SimGymSettings", Settings.View, menu);
+            }, cancellationToken);
         }
         catch (Exception e)
         {
@@ -193,6 +211,43 @@ public sealed class Plugin : IAsyncDalamudPlugin
             && (!inInstance || Natives.Zone.IsReady(mapEffects: false));
         return new(Config.GameStyleMenu, canOpen, ClientState.IsLoggedIn, inInstance, Multiplayer.InSession);
     }
+
+    private void LoadSettings(SettingsSwitch settings, string name, Func<PanelView> view, NativeWindow menu)
+    {
+        try
+        {
+            var window = new NativePanel(name, view, menu, () => nativeWindows.Where(window => window != menu));
+            nativeWindows.Add(window);
+            settings.NativeLoaded(window);
+        }
+        catch (Exception e)
+        {
+            DiagnosticLog.Warn($"[NativeMenu] Loading {name} threw: {e}");
+            settings.Break($"loading it threw {e.GetType().Name}");
+        }
+    }
+
+    private SettingsConditions ReadSettingsConditions(bool offered)
+    {
+        var menu = ReadMenuConditions();
+        return new(menu is { GameStyle: true, InSession: false } && !Menu.NativeBroken && offered, menu.GameStyle, menu.CanOpen, menu.LoggedIn);
+    }
+
+    private PluginSettingEffects SettingEffects() => new(
+        StopRestartOnFailure: on => Practice.AutoDisableAutoRestart = on,
+        ResolveActions: on =>
+        {
+            if (on) Natives.UserActions.Enable();
+            else Natives.UserActions.Disable();
+        },
+        LogEvents: on =>
+        {
+            if (on) LogManager.Open();
+            else LogManager.Close();
+        },
+        OpenLogs: LogManager.OpenLogsFolder,
+        OpenBugReports: DiagnosticLog.OpenFolder,
+        OldMenu: () => Menu.ShowClassic());
 
     private MenuFacts ReadMenuFacts() => new()
     {
@@ -227,9 +282,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         AutoRestart: on => Practice.AutoRestart = on,
         Waymark: SelectWaymark,
         Settings: ToggleConfigUi,
-        ScenarioSettings: ScenarioSettingsWindow.Toggle,
-        Multiplayer: MainWindow.OpenMultiplayer,
-        ClassicMenu: Menu.ShowClassic,
+        ScenarioSettings: ScenarioSettingsMenu.Toggle,
         Compact: compactMenu.Set);
 
     // Re-places the markers at once while a scenario is loaded.
@@ -244,6 +297,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
     {
         DiagnosticLog.Warn($"[NativeMenu] Using the old menu: {reason}.");
         ChatGui.Print("The game-style menu had a problem, so the old one is used. Details are in the log.", "SimGym");
+    }
+
+    private static void OnNativeSettingsFailed(string which, string reason)
+    {
+        DiagnosticLog.Warn($"[NativeMenu] Using the old {which}: {reason}.");
+        ChatGui.Print($"The game-style {which} had a problem, so the old window is used. Details are in the log.", "SimGym");
     }
 
     // Dalamud keeps this plugin's services and hooks until this completes, so an unload during a
@@ -273,6 +332,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (!nativeUiStarted) return;
         nativeUiStarted = false;
         Menu.Stop();
+        PluginSettingsMenu.Stop();
+        ScenarioSettingsMenu.Stop();
         try
         {
             if (ThreadSafety.IsMainThread)
@@ -282,7 +343,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
             }
             try
             {
-                if (nativeMenu != null) await nativeMenu.DisposeAsync();
+                // All at once, each whatever becomes of the others.
+                await Task.WhenAll(nativeWindows.Select(window => window.DisposeAsync().AsTask()));
             }
             finally
             {
@@ -412,6 +474,18 @@ public sealed class Plugin : IAsyncDalamudPlugin
             DiagnosticLog.Warn($"[NativeMenu] The menu's tick threw: {e}");
             Menu.Break($"its tick threw {e.GetType().Name}");
         }
+        TickSettings(PluginSettingsMenu);
+        TickSettings(ScenarioSettingsMenu);
+    }
+
+    private static void TickSettings(SettingsSwitch settings)
+    {
+        try { settings.Tick(); }
+        catch (Exception e)
+        {
+            DiagnosticLog.Warn($"[NativeMenu] A settings window's tick threw: {e}");
+            settings.Break($"its tick threw {e.GetType().Name}");
+        }
     }
 
     private void OnTerritoryChanged(uint territory)
@@ -428,6 +502,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (!isInn)
         {
             Menu.Close();
+            // The sim's own arenas are no reason to: they can be used during a run.
+            if (!Game.World.Map.IsInInstance)
+            {
+                PluginSettingsMenu.Close();
+                ScenarioSettingsMenu.Close();
+            }
             return;
         }
         if (Config.OpenSimMenuOnInn)
@@ -450,7 +530,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         switch (args.Trim())
         {
             case "config":
-                ConfigWindow.Toggle();
+                ToggleConfigUi();
                 break;
             case "start":
                 Runs.Start(MenuModel.Selection, solo: false);
@@ -473,9 +553,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         }
     }
 
-    public void ToggleConfigUi() => ConfigWindow.Toggle();
+    public void ToggleConfigUi() => PluginSettingsMenu.Toggle();
     public void ToggleMainUi() => Menu.Toggle();
 
+    // For the multiplayer server, which only the old window has.
     public void OpenSettings()
     {
         ConfigWindow.IsOpen = true;

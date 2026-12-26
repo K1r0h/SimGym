@@ -16,15 +16,15 @@ public sealed class FruP4CrystallizeTimeScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP4CrystallizeTimeAi(), new FruP4CrystallizeTimeJpAi()];
 
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly FruP4CrystallizeTimeSettingsWindow settingsWindow = new();
+    public ScenarioSettings Settings => new([.. FruP4CrystallizeTimeSettings.Describe(overrides), FruP4AkhMorn.Setting(() => overrides.SixTwoAkhMorn, v => overrides.SixTwoAkhMorn = v)]);
+    public object SettingsOverrides => overrides;
+    private readonly FruP4CrystallizeTimeStateOverrides overrides = new();
 
     private FruP4CrystallizeTime? crystallize;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP4CrystallizeTimeState(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
+        var state = new FruP4CrystallizeTimeState(world.Rng, world.Party.PlayerRole, overrides);
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP4CrystallizeTimeState>)AiStrats[idx] : null;
         ai?.Run(state, world);
 

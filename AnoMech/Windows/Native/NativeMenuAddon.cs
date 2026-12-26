@@ -22,11 +22,11 @@ namespace AnoMech.Windows.Native;
 // game's own handling of the click.
 internal sealed record MenuActions(
     Action Start, Action Stop, Action Pause, Action<bool> GodMode, Action<bool> AutoRestart, Action<int> Waymark, Action Settings,
-    Action ScenarioSettings, Action Multiplayer, Action ClassicMenu, Action<bool> Compact);
+    Action ScenarioSettings, Action<bool> Compact);
 
 // The main menu as a game window, laid out like the Duty Finder. Every node is made in OnSetup and
 // only changed after that; the game frees them with the window.
-internal sealed unsafe class NativeMenuAddon : NativeAddon
+internal sealed unsafe class NativeMenuAddon : WindowAddon
 {
     public static readonly Vector2 FullSize = new(482, 698);
     private static readonly Vector2 CompactSize = new(336, 160);
@@ -73,8 +73,8 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
     private TextNode jobName = null!;
     private SimpleImageNode roleIcon = null!;
     private TextNode roleName = null!;
-    private SwitchHalfNode fightSwitch = null!;
-    private SwitchHalfNode optionsSwitch = null!;
+    private SwitchPartNode fightSwitch = null!;
+    private SwitchPartNode optionsSwitch = null!;
     private TextNode fightName = null!;
     private ListNode<MenuRow, MenuRowNode> list = null!;
     private CheckboxNode solo = null!;
@@ -102,40 +102,22 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         Size = FullSize;
     }
 
-    // From the end of a clean OnSetup until the game frees the window.
-    public bool Ready { get; private set; }
-    public Exception? SetupError { get; private set; }
-    public bool Exists => InternalAddon is not null;
-
     // Survives closing the window.
     private bool showOptions;
 
-    protected override void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan)
+    protected override void Build()
     {
-        try
-        {
-            Forget();
-            SetupError = null;
-            compact = false;
-            SetWindowSize(FullSize);
-            BuildHeader();
-            BuildFightTab();
-            BuildOptionsTab();
-            BuildFooter();
-            LoadCoach();
-            Ready = true;
-        }
-        catch (Exception e)
-        {
-            SetupError = e;
-        }
+        compact = false;
+        SetWindowSize(FullSize);
+        BuildHeader();
+        BuildFightTab();
+        BuildOptionsTab();
+        BuildFooter();
+        LoadCoach();
     }
 
-    protected override void OnFinalize(AtkUnitBase* addon) => Forget();
-
-    private void Forget()
+    protected override void Forget()
     {
-        Ready = false;
         shownSignature = null;
         always.Clear();
         full.Clear();
@@ -181,13 +163,9 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         roleName = Add(full, Text(396, 58, 70, 26, 23, MenuColors.Heading));
         roleName.FontType = FontType.TrumpGothic;
 
-        fightSwitch = Add(full, new SwitchHalfNode("Fight", left: true) { Position = new Vector2(18, 97), Size = new Vector2(224, 24) });
-        optionsSwitch = Add(full, new SwitchHalfNode("Options", left: false) { Position = new Vector2(242, 97), Size = new Vector2(224, 24) });
-        Add(full, new SimpleNineGridNode
-        {
-            Position = new Vector2(16, 94), Size = new Vector2(453, 29), TexturePath = "ui/uld/ToggleButton.tex", TextureCoordinates = new Vector2(124, 40),
-            TextureSize = new Vector2(24, 26), TopOffset = 8, BottomOffset = 8, LeftOffset = 8, RightOffset = 8,
-        });
+        fightSwitch = Add(full, new SwitchPartNode { Text = "Fight", Part = SwitchPart.Left, Position = new Vector2(18, 97), Size = new Vector2(224, 24) });
+        optionsSwitch = Add(full, new SwitchPartNode { Text = "Options", Part = SwitchPart.Right, Position = new Vector2(242, 97), Size = new Vector2(224, 24) });
+        Add(full, new SwitchFrameNode { Position = new Vector2(16, 94), Size = new Vector2(453, 29) });
         fightSwitch.OnClick = () => queue(() => ShowTab(options: false));
         optionsSwitch.OnClick = () => queue(() => ShowTab(options: true));
     }
@@ -231,23 +209,12 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         autoRestart = AddCheckbox("Auto-restart", x, 200, actions.AutoRestart);
         streak = Add(optionsTab, Text(260, 200, 200, 20, 14, MenuColors.Text));
         AddOptions(MenuOption.Waymarks, 4);
-        Add(optionsTab, new HorizontalLineNode { Position = new Vector2(Left, 278), Size = new Vector2(ContentWidth, 4) });
-        Add(optionsTab, Text(Left, 286, 300, 16, 12, MenuColors.Heading)).String = "More Windows";
-        AddButton("Scenario settings", x, 308, actions.ScenarioSettings, "This scenario's own settings: which rolls to force, and more.");
-        AddButton("Plugin settings", x + 212, 308, actions.Settings, "Everything else, this menu's look included.");
-        AddButton("Old menu", x, 344, actions.ClassicMenu, "Shows the old menu until you close it.");
     }
 
     private CheckboxNode AddCheckbox(string label, float x, float y, Action<bool> set)
         => Add(optionsTab, new CheckboxNode
         {
             Position = new Vector2(x, y), Size = new Vector2(200, 20), String = label, OnChecked = on => queue(() => set(on)),
-        });
-
-    private TextButtonNode AddButton(string label, float x, float y, Action click, string tooltip)
-        => Add(optionsTab, new TextButtonNode
-        {
-            Position = new Vector2(x, y), Size = new Vector2(200, 28), String = label, TextTooltip = tooltip, OnClick = () => queue(click),
         });
 
     private void BuildFooter()
@@ -260,8 +227,8 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         notes.LineSpacing = (uint)NoteLineHeight;
         coach = Add(full, new ImGuiImageNode { Size = new Vector2(CoachSize, CoachSize), WrapMode = WrapMode.Stretch, Alpha = 0 });
 
-        AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings");
-        AddRound(full, CircleButtonIcon.Edit, 44, actions.ScenarioSettings, "Scenario settings");
+        AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings: bots, ping, music, this menu");
+        AddRound(full, CircleButtonIcon.Edit, 44, actions.ScenarioSettings, "Scenario settings: what to force instead of leaving it to chance");
         compactButton = AddRound(always, CircleButtonIcon.UpArrow, 74, () => actions.Compact(!compact), "Shrink or grow this window");
         pause = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Pause) });
         stop = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Stop) });
@@ -434,9 +401,9 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         }
 
         var waymarks = options[MenuOption.Waymarks];
-        if (!compact && showOptions && view.Waymarks is { } presets) waymarks.Show(presets, new Vector2(Left, 232));
+        if (!compact && showOptions && view.Waymarks is { } presets) waymarks.Show(presets, new Vector2(Left, AutoRestartTop(view) + 32));
         else waymarks.Hide();
-        return y;
+        return showOptions ? AutoRestartTop(view) + (view.Waymarks is null ? 28 : 76) : y;
     }
 
     private void ShowOptions(MenuView view)
@@ -446,12 +413,14 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
         ShowCheck(autoRestart, view.AutoRestart);
         streak.String = view.Streak;
         streak.IsVisible = !compact && showOptions;
-        // No gap where Solo would be.
-        var top = view.Solo.Visible ? 176 : 152;
-        godMode.Position = new Vector2(26, top);
-        autoRestart.Position = new Vector2(26, top + 24);
-        streak.Position = new Vector2(260, top + 24);
+        var top = AutoRestartTop(view);
+        godMode.Position = new Vector2(26, top - 24);
+        autoRestart.Position = new Vector2(26, top);
+        streak.Position = new Vector2(260, top);
     }
+
+    // No gap where Solo would be.
+    private static float AutoRestartTop(MenuView view) => view.Solo.Visible ? 200 : 176;
 
     private void ShowCheck(CheckboxNode node, MenuCheck check)
     {
@@ -496,7 +465,6 @@ internal sealed unsafe class NativeMenuAddon : NativeAddon
             return;
         }
 
-        if (showOptions) top = 390;
         var height = BodyBottom - top;
         noteBox.Position = new Vector2(Left, top);
         noteBox.Size = new Vector2(ContentWidth, height);

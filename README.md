@@ -48,7 +48,7 @@ Like every plugin, this is a third-party tool that the game's terms of service d
 
 ## Something broke?
 
-Leave the sim, then open **Options > Plugin settings > Open bug report folder**. Send the newest file with what happened, your
+Leave the sim, then open the **plugin settings** (the gear at the bottom left of the menu) and press **Open bug report folder**. Send the newest file with what happened, your
 job and role, and the phase, in an [issue](https://github.com/K1r0h/SimGym/issues) or to whoever gave you the link.
 
 ## Beta: Advanced Simulation Resolution
