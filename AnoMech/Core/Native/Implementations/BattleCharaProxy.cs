@@ -417,6 +417,12 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
 
     // ── Statuses ─────────────────────────────────────────────────────────────
 
+    public bool HasStatus(ushort statusId)
+    {
+        var obj = Ptr;
+        return obj != null && obj->StatusManager.HasStatus(statusId);
+    }
+
     // Party members and enemies alike get the Double list retail sends to players; the handler
     // doesn't care which kind of character it is.
     // Retail sends party members the double list and everyone else the single one.

@@ -253,11 +253,13 @@ internal static unsafe class JobActions
         new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
-    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533;
+    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, PassageOfArms = 7385;
+    public const ushort PassageOfArmsStatus = 1175;
     public const ushort SprintStatus = 50;
 
     // Resolved even with the module off: they change how a mechanic plays out, not just a rotation.
-    private static readonly HashSet<uint> AlwaysResolved = [Sprint, ArmsLength, Surecast, Provoke];
+    private static readonly HashSet<uint> AlwaysResolved =
+        [Sprint, ArmsLength, Surecast, Provoke, .. TankStances.All.SelectMany(stance => new[] { stance.Action, stance.Release })];
 
     private static readonly Dictionary<uint, IActionEffect[]> Actions = new()
     {
@@ -538,7 +540,7 @@ internal static unsafe class JobActions
         [22]    = [Status(77, 10f)],                         // Bulwark
         [3540]  = [TargetStatus(1362, 30f)],                 // Divine Veil
         [7382]  = [TargetStatus(1174, 8f)],                  // Intervention
-        [7385]  = [Status(1175, 18f)],                       // Passage of Arms
+        [PassageOfArms] = [Status(PassageOfArmsStatus, 18f, 1444)],   // param = the wings; ends and covers the party in PassageOfArmsHandler
         [3542]  = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
         [25746] = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Holy Sheltron
 
@@ -737,6 +739,15 @@ internal static unsafe class JobActions
         [110]  = [AnyWeaponskill()],   // Perfect Balance: one stack per weaponskill
         [3688] = [AnyGcd()],           // Hyperphantasia: one stack per pictomancy GCD
     };
+
+    static JobActions()
+    {
+        foreach (var (action, release, status) in TankStances.All)
+        {
+            Actions[action] = [new StanceEffect(status)];
+            Actions[release] = [new StanceEffect(status, release: true)];
+        }
+    }
 
     public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 

@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 
 namespace AnoMech.Core.Game;
@@ -52,6 +53,8 @@ public sealed class InstanceSession
                   ?? (Natives.BattleCharas.LocalPlayer.Exists ? null : "no local player");
         if (refusal is not null) return null;
         
+        // Before the zone load: the client may drop its statuses with the inn.
+        world.Party.PlayerStance = TankStances.HeldBy(Natives.BattleCharas.LocalPlayer);
         var init = zone.DutyInitData;
         if (!Natives.Zone.IsActive) // defensive check, should always be true
         {

@@ -73,11 +73,17 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Set by whoever seats or spawns the character in a world.
     internal SimEvents? SimEvents { get; set; }
 
-    private void EndStatuses(StatusLossReason? reason)
+    private void EndStatuses(StatusLossReason? reason, ushort? except = null)
     {
-        foreach (var status in statusList) status.End(reason);
+        foreach (var status in statusList)
+            if (status.StatusId != except) status.End(reason);
+        var kept = statusList.Where(s => s.IsActive && s.StatusId == except).ToList();
         statusList.Clear();
+        foreach (var status in kept) statusList.Add(status);
     }
+
+    // The one status that is the character's own rather than the run's.
+    private protected virtual ushort? OwnStatus => null;
 
     // -------------------------
     // Location Subsystem
@@ -312,7 +318,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         unannouncedGains.Clear();
     }
 
-    private void SendStatusList(uint health, uint mana)
+    private protected void SendStatusList(uint health, uint mana)
     {
         statusListChanged = false;
         if (Proxy is not { } chara) return;
@@ -429,7 +435,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // A party member outlives the run: back on its feet at full HP, with nothing the run put on it.
     internal virtual void ClearRunState()
     {
-        EndStatuses(null);
+        EndStatuses(null, except: OwnStatus);
+        if (OwnStatus is { } own && !HasStatus(own)) AddStatusFromSpawn(own, 0);
         designations.Clear();
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;

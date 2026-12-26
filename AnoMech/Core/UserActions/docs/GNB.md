@@ -10,7 +10,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Brutal Shell | 16139 | ✅ | Resets Gnashing route step; barrier is mitigation. |
 | Camouflage | 16140 | ➖ | Mitigation. |
 | Demon Slice | 16141 | ✅ | Resets Gnashing route step. |
-| Royal Guard | 16142 | ➖ | Tank stance. |
+| Royal Guard | 16142 | ✅ | Tank stance (1833), kept through deaths and restarts; Release Royal Guard (32068) ends it. |
 | Lightning Shot | 16143 | ➖ | |
 | Danger Zone | 16144 | ➖ | |
 | Solid Barrel | 16145 | ✅ | +1 cartridge (combo finish). |
@@ -49,7 +49,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Cartridge Charge II | ⚠️ | Baseline cartridge cap 3 modelled; Bloodfest's temporary →6 window is not. |
 
 ## Role actions
-Rampart, Low Blow, Provoke, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
 
 ## Not simulated
 - **Bloodfest cartridge cap→6.** `GnbCartridge.Max` is fixed at 3; the 30s window that raises the cap to 6 isn't modelled. Bloodfest grants exactly +3, so only banking above 3 inside the window is lost.

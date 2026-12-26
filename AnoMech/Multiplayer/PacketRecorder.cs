@@ -379,6 +379,7 @@ internal sealed class PacketRecorder
         public uint MaxMana => inner.MaxMana;
         public byte TargetableStatus => inner.TargetableStatus;
         public ushort GetTetherId(byte slot) => inner.GetTetherId(slot);
+        public bool HasStatus(ushort statusId) => inner.HasStatus(statusId);
         public string DescribeDrawState() => inner.DescribeDrawState();
         public string DescribeActionTimeline() => inner.DescribeActionTimeline();
         public string DescribeTimelineSlotIds() => inner.DescribeTimelineSlotIds();

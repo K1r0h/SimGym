@@ -8,8 +8,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Hard Slash | 3617 | ➖ | Linear combo state handled generically. |
 | Syphon Strike | 3623 | ➖ | MP restore not a job gauge. |
 | Unleash | 3621 | ➖ | AoE combo starter. |
-| Grit | 3629 | ➖ | Tank stance. |
-| Release Grit | 32068 | ➖ | |
+| Grit | 3629 | ✅ | Tank stance (743), kept through deaths and restarts. |
+| Release Grit | 32067 | ✅ | Ends the stance. |
 | Unmend | 3624 | ➖ | |
 | Souleater | 3632 | ✅ | +20 Blood (combo). |
 | Flood of Darkness | 16466 | ✅ | Darkside (751). |
@@ -47,7 +47,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Blackblood | ❌ | +10 Blood per weaponskill/spell while Blood Weapon (742) is up — never generated in-sim. |
 
 ## Role actions
-Rampart, Low Blow, Provoke, Interject, Reprisal, Arm's Length, Shirk — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it. Rampart, Low Blow, Interject, Reprisal, Arm's Length, Shirk — all ➖.
 
 ## Not simulated
 - **Blood Weapon blood generation.** While Blood Weapon (742) is up, each weaponskill/spell should add +10 Blood (Enhanced Blackblood); only the stack is decremented, so ~30 Blood per Delirium window is never generated.

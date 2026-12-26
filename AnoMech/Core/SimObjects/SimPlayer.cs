@@ -20,6 +20,18 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     internal PlayerLink Link => motion.Link;
 
+    // The tank stance, which outlives a death and a restart. The real one, held on entering the zone,
+    // is shown again on leaving: the server never heard of any change to it.
+    internal ushort? Stance { get; set; }
+    private ushort? realStance;
+    private protected override ushort? OwnStatus => Stance;
+
+    internal void EnterWithStance(ushort? stance)
+    {
+        realStance = Stance = stance;
+        if (stance is { } status) AddStatusFromSpawn(status, 0);
+    }
+
     // ping: the simulated round trip, 0 for none.
     internal void TickLink(float deltaSeconds, float ping) => motion.TickLink(deltaSeconds, ping);
 
@@ -80,7 +92,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     public override void Despawn()
     {
         base.Despawn();
-        Revive();
+        if (realStance is { } stance) AddStatusFromSpawn(stance, 0);
+        if (Dead) Revive();
+        else SendStatusList(Proxy.Health, Proxy.Mana);
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })
             Natives.PlayerConditions.SetAfflictions(false, false);
     }

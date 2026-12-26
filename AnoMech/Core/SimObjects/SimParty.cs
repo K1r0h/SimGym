@@ -75,6 +75,9 @@ public sealed class SimParty : ISimObject
     private readonly PartySlot?[] seated = new PartySlot?[8];
     private SimPlayer? player;
 
+    // The tank stance the player came into the zone with.
+    internal ushort? PlayerStance { get; set; }
+
     // A kept bot goes back to its spawn-ring spot; puppets stay where their owners stand.
     internal void Apply(IReadOnlyList<PartySlot?> roster, SimWorld world)
     {
@@ -96,7 +99,11 @@ public sealed class SimParty : ISimObject
             seated[i] = slot;
             if (slot is PlayerSlot)
             {
-                player ??= new SimPlayer(world.Coordinates, world.Obstacles);
+                if (player is null)
+                {
+                    player = new SimPlayer(world.Coordinates, world.Obstacles);
+                    player.EnterWithStance(PlayerStance);
+                }
                 SetSlot(role, player);
             }
             else if (slot is not null && PartyCreator.Spawn(slot, world, role, placement) is { } member)
