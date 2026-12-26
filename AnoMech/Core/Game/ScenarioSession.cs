@@ -64,6 +64,8 @@ public sealed class ScenarioSession
     private bool countingDown;
     private float? finishedElapsed;
     private bool resultReported;
+    // The result stands: whatever happens to the party after it is no part of the run.
+    public bool Over => resultReported;
     private bool firstDeathShown;
     private bool freezeScheduled;
     // Godmode deaths never set deathOccurred, so this is the only mistake signal spanning both modes.
@@ -342,6 +344,7 @@ public sealed class ScenarioSession
     // A death reported in this run, godmode or not: the first one's overlay, and the mistake mark.
     public void OnDeathReported(string describedTarget, string cause)
     {
+        if (Over) return;
         issues.Add(new RunIssue(elapsed, $"{describedTarget} died: {cause}"));
         if (!firstDeathShown)
         {
@@ -353,6 +356,7 @@ public sealed class ScenarioSession
 
     private void OnMechanicFailed(string reason, bool freeze)
     {
+        if (Over) return;
         mechanicFailed = true;
         issues.Add(new RunIssue(elapsed, reason));
         DiagnosticLog.Warn($"[ScenarioSession] Mechanic failed at t={elapsed:F2}: {reason}");
@@ -385,6 +389,7 @@ public sealed class ScenarioSession
     // A death that took a member down; the first one freezes the run 5s later.
     public void OnKilled()
     {
+        if (Over) return;
         deathOccurred = true;
         ScheduleFreeze();
     }
