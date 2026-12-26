@@ -13,9 +13,18 @@ namespace AnoMech.Core.UserActions;
 // sees actual, once-per-execution calls.
 internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 {
+    // The action whose cast bar runs, for the lock it leaves once done.
+    private uint castAction;
+
+    public void OnCastStart(ActionType actionType, uint actionId) => castAction = actionType == ActionType.Action ? actionId : 0;
+    public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
+    public void OnScenarioStart() => castAction = 0;
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
+        var hardCast = castAction == actionId;
+        castAction = 0;
         var role = PlayerCombo.RoleOf(actionId);
 
         var player = BattleCharaProxy.LocalPlayer;
@@ -24,14 +33,25 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (am == null) return;
         // SourceSequence makes the client treat it as that action resolving.
         var target = DeliveryTarget(player);
-        player.ReceiveActionEffect(new ActionEffectData(
-            actionId, ActionType.Action, 0f, (ushort)actionId, 0, 0, player.Rotation, player.Position,
+        // The client holds the next action until the lock in here runs out, counted from when it
+        // arrives: the round trip adds to it, which is why a third weave clips.
+        var effect = new ActionEffectData(
+            actionId, ActionType.Action, ActionLocks.Of(actionId, hardCast), (ushort)actionId, 0, 0, player.Rotation, player.Position,
             AnimationTarget: target,
             // Every action lands so its hit plays on the target; a combo step also carries its marker.
             Targets: [role == ComboRole.None
                 ? new ActionEffectTarget(target)
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
-            SourceSequence: am->LastUsedActionSequence));
+            SourceSequence: am->LastUsedActionSequence);
+        if (Plugin.Game?.Player?.Link is not { Ping: > 0f } link)
+        {
+            player.ReceiveActionEffect(effect);
+            return;
+        }
+        link.AfterOneWay(() => link.AfterOneWay(() =>
+        {
+            if (BattleCharaProxy.LocalPlayer is { Exists: true } receiver) receiver.ReceiveActionEffect(effect);
+        }));
     }
 
     // The player's target, as the server delivers it; the player itself when the target isn't a
