@@ -84,7 +84,7 @@ public sealed class ScenarioSession
     // Set once the post-first-death freeze timer fires; Game stops ticking the sim while true.
     public bool Paused { get; private set; }
 
-    // The player's own pause, as opposed to the freeze after a death. The game itself runs on.
+    // The player's own pause, as opposed to the freeze after a death. Their client runs on, but for their actions.
     public bool Held => heldAt is not null;
     // Seconds until a held run goes on, once told to.
     public float? ResumesIn { get; private set; }
@@ -93,6 +93,8 @@ public sealed class ScenarioSession
     private Placement? heldAt;
     // What is left of a forced move the pause caught the player in: their client carries them on through it.
     private float carriedFor;
+    private const float StatusesEvery = 0.5f;
+    private float statusesIn;
 
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
@@ -270,6 +272,8 @@ public sealed class ScenarioSession
             heldAt = new Placement(player.BodyPosition, player.Rotation);
             carriedFor = player.ForcedMoveLeft;
             WasHeld = true;
+            statusesIn = StatusesEvery;
+            Natives.PlayerInput.FreezeActions = true;
             world.BotAttacks.Interrupt();
             DiagnosticLog.Info($"[ScenarioSession] Paused at t={elapsed:F2}.");
             return;
@@ -284,6 +288,12 @@ public sealed class ScenarioSession
     public bool TickHold(float deltaSeconds)
     {
         if (!Held) return false;
+        statusesIn -= deltaSeconds;
+        if (statusesIn <= 0f)
+        {
+            statusesIn = StatusesEvery;
+            ResendStatuses();
+        }
         if (carriedFor > 0f && world.Party.Player is { } carried)
         {
             carriedFor -= deltaSeconds;
@@ -300,8 +310,16 @@ public sealed class ScenarioSession
         PutBack();
         heldAt = null;
         ResumesIn = null;
+        Natives.PlayerInput.FreezeActions = false;
+        ResendStatuses();
         DiagnosticLog.Info($"[ScenarioSession] Resumed at t={elapsed:F2}.");
         return false;
+    }
+
+    private void ResendStatuses()
+    {
+        foreach (var member in world.Party.ActiveMembers()) member.ResendStatuses();
+        foreach (var enemy in world.Children.OfType<SimEnemy>()) enemy.ResendStatuses();
     }
 
     private void PutBack()
@@ -414,6 +432,7 @@ public sealed class ScenarioSession
         Ended = true;
         heldAt = null;
         ResumesIn = null;
+        Natives.PlayerInput.FreezeActions = false;
         if (countingDown) Natives.Countdown.Stop();
         world.Failed -= OnMechanicFailed;
         world.Damage.Decided -= checks.Add;

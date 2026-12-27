@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
@@ -143,5 +144,30 @@ public class PauseTests
             StopAt = 5.1f,
         });
         Assert.That((counting, left), Is.EqualTo(((float?)3f, (float?)null)));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ThePlayersActionsStandStillUntilItGoesOnOrEnds(bool leaves)
+    {
+        var frozen = new List<bool>();
+        var paused = false;
+        ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 6f,
+            Probe = p =>
+            {
+                Assert.That(Natives.PlayerInput.FreezeActions, Is.EqualTo(p.Game.Held), $"{p.Time:F2}");
+                if (paused || p.Time < 5f) return;
+                paused = true;
+                p.Game.TogglePause();
+                frozen.Add(Natives.PlayerInput.FreezeActions);
+                p.Game.TogglePause();
+                frozen.Add(Natives.PlayerInput.FreezeActions);
+                if (leaves) p.Game.LeaveNow();
+            },
+        });
+        frozen.Add(Natives.PlayerInput.FreezeActions);
+        Assert.That(frozen, Is.EqualTo(new[] { true, true, false }), "also while it counts back in");
     }
 }

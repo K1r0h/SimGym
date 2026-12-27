@@ -31,6 +31,9 @@ public interface ILocalPlayerInput : IDisposable
     // Roots the player where they stand; actions stay free.
     bool HoldMovement { get; set; }
 
+    // A paused run: recasts, the combo and the animation lock stand still, and no action goes off.
+    bool FreezeActions { get; set; }
+
     // Asked whenever the client settles which action a button is, how long a spell casts and why an
     // action can't be used, to stand in for state the firewall keeps from it; null keeps the game's
     // own answer. AdjustActionStatus is asked only about a refusal, and 0 lifts it; its flag says

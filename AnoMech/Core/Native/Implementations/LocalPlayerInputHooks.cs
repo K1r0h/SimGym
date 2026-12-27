@@ -214,6 +214,9 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     public bool HoldMovement { get; set; }
 
+    // Never outside the sim zone, whatever was left set.
+    public bool FreezeActions { get => field && Plugin.Game?.World.Map.IsInInstance == true; set; }
+
     public void Steer(Vector2? direction, float speed)
         => steerDirection = direction is { } d && d.LengthSquared() > 0f ? Vector2.Normalize(d) : null;
     private void RMIWalkDetour(void* self, float* sumLeft, float* sumForward, float* sumTurnLeft, byte* haveBackwardOrStrafe, byte* a6, byte bAdditiveUnk)
@@ -249,12 +252,14 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     private void UpdateDetour(ActionManager* self)
     {
-        updateHook.Original(self);
+        // It runs down the recasts, the combo and the animation lock, and lets a queued press go.
+        if (!FreezeActions) updateHook.Original(self);
         ScanAndLogActiveStatuses();
     }
 
     private bool UseActionDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, uint extraParam, ActionManager.UseActionMode mode, uint comboRouteId, bool* outOptAreaTargeted)
     {
+        if (FreezeActions) return false;
         RecordRecentAction(actionId, actionType);
         // The hotbar presses the button's own id; what runs is what the button is adjusted to, which
         // the action itself can change (enchanted melee spending the mana its swap depends on).
@@ -277,6 +282,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     private bool UseActionLocationDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, Vector3* location, uint extraParam, byte a7)
     {
+        if (FreezeActions) return false;
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
         var result = useActionLocationHook.Original(self, actionType, actionId, targetId, location, extraParam, a7);
         if (result)

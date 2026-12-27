@@ -318,6 +318,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
         unannouncedGains.Clear();
     }
 
+    // The client runs its timers down through a pause; this puts them back to the run's.
+    internal void ResendStatuses()
+    {
+        if (!Dead) SendStatusList(Proxy?.Health ?? 0, Proxy?.Mana ?? 0);
+    }
+
     private protected void SendStatusList(uint health, uint mana)
     {
         statusListChanged = false;
