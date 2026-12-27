@@ -1,3 +1,4 @@
+using System;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -24,6 +25,9 @@ internal sealed class CastTimeHandler : IUserActionHandler
 {
     private const ushort SwiftcastStatus = 167, DualcastStatus = 1393, TriplecastStatus = 1211;
     private const ushort Acceleration = 1238, Firestarter = 165, Thunderhead = 3870;
+    // The client ignores this one too. In ms.
+    private const ushort LightspeedStatus = 841;
+    private const int LightspeedCuts = 2500;
     private const uint SwiftcastAction = 7561, TriplecastAction = 7421, Foul = 7422;
 
     // The hard cast in progress (0 = none), and whether resolving it grants Dualcast.
@@ -41,8 +45,14 @@ internal sealed class CastTimeHandler : IUserActionHandler
     public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
 
     public int? AdjustCastTime(ActionType actionType, uint actionId)
-        => actionType == ActionType.Action && Plugin.Game?.Player is { } player && player.HasStatus(DualcastStatus)
-           && IsCastTimeSpell(actionId) ? 0 : null;
+    {
+        if (actionType != ActionType.Action || Plugin.Game?.Player is not { } player) return null;
+        if (player.HasStatus(DualcastStatus) && IsCastTimeSpell(actionId)) return 0;
+        return player.HasStatus(LightspeedStatus) && IsCastTimeSpell(actionId) ? Math.Max(0, SheetCastTime(actionId) - LightspeedCuts) : null;
+    }
+
+    private static int SheetCastTime(uint actionId)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow(actionId).Cast100ms * 100;
 
     private static bool IsCastTimeSpell(uint actionId)
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var row)

@@ -8,7 +8,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Malefic | 3596 | ➖ | |
 | Benefic | 3594 | ✅ | 15% chance to grant Enhanced Benefic II (815). |
 | Combust | 3599 | ➖ | |
-| Lightspeed | 3606 | ✅ | |
+| Lightspeed | 3606 | ✅ | Cast times cut by 2.5s through AdjustCastTime. |
 | Helios | 3600 | ➖ | |
 | Ascend | 3603 | ➖ | |
 | Essential Dignity | 3614 | ➖ | |
