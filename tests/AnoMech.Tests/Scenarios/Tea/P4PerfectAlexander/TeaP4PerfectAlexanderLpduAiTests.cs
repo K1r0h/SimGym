@@ -90,6 +90,7 @@ public class TeaP4PerfectAlexanderLpduAiTests
         var jailed = new List<PartyRole>();
         var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), Lpdu, 5, new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Overrides = o => ((TeaP4PerfectAlexanderStateOverrides)o).Practice = P4Practice.TemporalPrison,
             Probe = p =>
             {

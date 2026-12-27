@@ -441,6 +441,7 @@ public class TeaP4PerfectAlexanderScenarioTests
         var jailed = new List<PartyRole>();
         var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), 0, 5, new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Overrides = o =>
             {
                 var overrides = (TeaP4PerfectAlexanderStateOverrides)o;
@@ -456,7 +457,7 @@ public class TeaP4PerfectAlexanderScenarioTests
         Assert.That(jailed, Is.EqualTo(TeaP4PerfectAlexanderAi.Prisoners.Take(6)));
     }
 
-    // Its HP stays full until it dies, at the slowest real kill.
+    // Without damage checks its HP stays full until it dies, at the slowest real kill.
     [Test]
     public void PerfectAlexanderDiesAtFullHpAtTheSlowestKill()
     {
@@ -464,6 +465,7 @@ public class TeaP4PerfectAlexanderScenarioTests
         float? diedAt = null;
         var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), 0, 3, new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Overrides = o => ((TeaP4PerfectAlexanderStateOverrides)o).Practice = P4Practice.TemporalPrison,
             Probe = p =>
             {
@@ -708,7 +710,7 @@ public class TeaP4PerfectAlexanderScenarioTests
         }
     }
 
-    // Perfect Alexander keeps his HP on the client until he falls at the slowest kill; only the
+    // Without damage checks Perfect Alexander keeps his HP on the client until he falls at the slowest kill; only the
     // projections show any loss before.
     [Test]
     public void OnlyTheProjectionsLoseHpBeforePerfectAlexanderFalls()
@@ -716,6 +718,7 @@ public class TeaP4PerfectAlexanderScenarioTests
         var dropped = new Dictionary<uint, float>();
         var shown = ShownRun.Execute(typeof(TeaP4PerfectAlexanderScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 var client = (FakeBattleCharas)Natives.BattleCharas;

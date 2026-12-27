@@ -12,10 +12,39 @@ internal static class TeaDamageChecks
     // Only Living Liquid has to die; Hand of Pain allows Liquid Hand this much more.
     public const float LiquidHandLeft = 0.049f;
 
-    // UNVERIFIED: no party that saw this enrage was found. Its cast began about now going by how the casts before it are spaced.
+    // UNVERIFIED: how soon after its cast it kills.
     public const float P1EnrageAt = 137.0f;
     public const float P1EnrageLandsAfter = 4.3f;
 
     public static readonly PhaseCheck P1 = new("Phase 1", ActionId.CascadeEnrage, 1.6f,
         [2844, 2844, 2993, 2789, 4900, 4380, 3795, 4186]);
+
+    public const double RobotHealth = 2_168_926;
+
+    // UNVERIFIED: both robots' enrages as the sim has them; parties beat them before. Retail also starts one robot's a second
+    // after the other falls, which the sim leaves out, as the two fall together.
+    public const float P2EnrageLandsAfter = 7.97f;
+
+    public static readonly PhaseCheck P2 = new("Phase 2", ActionId.FinalSentenceEnrage, 0.6f,
+        [2730, 2526, 2734, 2266, 4857, 4379, 4051, 4419]);
+
+    public const double AlexanderPrimeHealth = 3_180_181;
+    // As they come back beside Alexander Prime.
+    public const double SummonedRobotHealth = 433_785;
+    // The party goes for Cruise Chaser and barely touches Brute Justice meanwhile.
+    public const float CruiseChaserFirst = 0.9f;
+    // What an average party leaves Inception with.
+    public const float AlexanderPrimeAtWormhole = 0.72f;
+
+    public static readonly PhaseCheck P3 = new("Phase 3", ActionId.DivineJudgmentEnrage, 10.75f,
+        [2995, 2755, 2435, 2009, 5257, 4545, 4183, 4820]);
+
+    public const double PerfectAlexanderHealth = 7_535_109;
+    // What an average party has left before Temporal Interference.
+    public const float PerfectAlexanderAtPrison = 0.12f;
+    // What the jails cost the party by the enrage, as seconds of everybody's damage.
+    public const float JailsCost = 12f;
+
+    public static readonly PhaseCheck P4 = new("Phase 4", ActionId.TemporalPrison, 13.1f,
+        [2644, 2425, 2405, 2096, 4787, 4103, 3793, 4259]);
 }

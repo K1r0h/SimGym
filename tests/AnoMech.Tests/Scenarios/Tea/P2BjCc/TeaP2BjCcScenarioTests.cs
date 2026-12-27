@@ -142,7 +142,7 @@ public class TeaP2BjCcScenarioTests
     // Every run reaches the last Super Jump, which lands on the phys ranged out east, and Apocalyptic
     // Ray; Brute Justice walks back to the MT, Cruise Chaser's Whirlwinds follow at 167.57 and
     // 175.69, and both robots go down at 195.87, just before their enrage casts go off, never off
-    // full HP.
+    // full HP without damage checks.
     [TestCase(0)]
     [TestCase(1)]
     public void EveryRunPlaysToTheSlowestKill(int strat)
@@ -154,6 +154,7 @@ public class TeaP2BjCcScenarioTests
         var leftAt = new float?[2];
         var run = ScenarioRun.Execute(typeof(TeaP2BjCcScenario), strat, Random.Shared.Next(), new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             PlayerRole = MeleeDpsB,
             Probe = p =>
             {
@@ -716,13 +717,14 @@ public class TeaP2BjCcScenarioTests
         }
     }
 
-    // Brute Justice and Cruise Chaser never lose HP on the client; only the Plasma Shield does.
+    // Without damage checks Brute Justice and Cruise Chaser never lose HP on the client; only the Plasma Shield does.
     [Test]
     public void OnlyThePlasmaShieldLosesHp()
     {
         var dropped = new HashSet<uint>();
         var shown = ShownRun.Execute(typeof(TeaP2BjCcScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 var client = (FakeBattleCharas)Natives.BattleCharas;

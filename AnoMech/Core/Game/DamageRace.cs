@@ -16,21 +16,23 @@ namespace AnoMech.Core.Game;
 // Draws nothing from the run's Rng.
 public sealed class DamageRace(SimWorld world)
 {
-    private const ushort Weakness = 43, BrinkOfDeath = 44, DamageDown = 2911;
+    private const ushort Weakness = 43, BrinkOfDeath = 44, DamageDown = 2911, Invincibility = 775, TemporalPrison = 2165;
     private const float ComboSeconds = 30f;
 
     private enum Stage { Fighting, Deciding, Missed }
 
-    private sealed class Foe(SimEnemy enemy, double maxHealth, float floor, double damagePerHealth)
+    private sealed class Foe(SimEnemy enemy, double maxHealth, float floor, double damagePerHealth, float lead = 0f)
     {
         public SimEnemy Enemy => enemy;
         public double MaxHealth { get; } = maxHealth;
-        public double Health { get; private set; } = maxHealth;
+        public double Health { get; set; } = maxHealth;
         public float Floor { get; private set; } = floor;
         private double cost = damagePerHealth;
 
         public bool Beaten => Health <= MaxHealth * Floor;
-        public bool CanBeHit => enemy is { IsActive: true, Dead: false, Targetable: true };
+        public bool CanBeHit => enemy is { IsActive: true, Dead: false, Targetable: true } && !enemy.HasStatus(Invincibility);
+        // How far it is from beaten, as the party sees it.
+        public double Left => Health / MaxHealth - Floor + (Beaten ? 0 : lead);
 
         public void Lower(float to)
         {
@@ -82,6 +84,7 @@ public sealed class DamageRace(SimWorld world)
     private readonly List<Foe> foes = [];
     private readonly List<Ticking> ticking = [];
     private readonly List<Action> waiting = [];
+    private readonly List<(Foe Foe, Action Action)> falls = [];
     private PhaseCheck? check;
     private Stage stage;
     private bool counts;
@@ -126,6 +129,7 @@ public sealed class DamageRace(SimWorld world)
         stage = Stage.Fighting;
         foes.Clear();
         ticking.Clear();
+        falls.Clear();
         waiting.Clear();
         finish = null;
         round++;
@@ -142,19 +146,21 @@ public sealed class DamageRace(SimWorld world)
         comboAction = 0;
         foes.Clear();
         ticking.Clear();
+        falls.Clear();
         finish = null;
         round++;
     }
 
     // floor: the share of its HP it has to be brought down to; it stays there until the phase moves on.
     // owed: damage the party still has to do on top, spread over the way down to the floor.
-    public void Track(SimEnemy? enemy, double maxHealth, float floor = 0f, double owed = 0)
+    // share: what it has left as it is met. lead: the party keeps it this share of its HP further down than the others.
+    public void Track(SimEnemy? enemy, double maxHealth, float floor = 0f, double owed = 0, float share = 1f, float lead = 0f)
     {
         if (check is null || enemy is null) return;
         var toFloor = maxHealth * (1 - floor);
-        foes.Add(new Foe(enemy, maxHealth, floor, (toFloor + owed) / toFloor));
+        foes.Add(new Foe(enemy, maxHealth, floor, (toFloor + owed) / toFloor, lead) { Health = maxHealth * share });
         // What is owed was counted when its first bearer was tracked.
-        needed += toFloor;
+        needed += toFloor - maxHealth * (1 - share);
         if (engaged) CatchUp();
     }
 
@@ -173,6 +179,20 @@ public sealed class DamageRace(SimWorld world)
         foes.Remove(gone);
         ticking.RemoveAll(dot => dot.Foe == gone);
         return Math.Max(0, gone.Health - gone.MaxHealth * gone.Floor);
+    }
+
+    // As its HP runs out, though the phase goes on; at once for one no check follows.
+    public void WhenBeaten(SimEnemy? enemy, Action action)
+    {
+        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is { Beaten: false } foe) falls.Add((foe, action));
+        else action();
+    }
+
+    // It has an enrage of its own, which goes off now.
+    public void MustBeBeaten(SimEnemy? enemy, uint enrageActionId, float killsAfter)
+    {
+        if (check is null || stage != Stage.Fighting) return;
+        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is { Beaten: false } foe) Settle(false, [foe], enrageActionId, killsAfter);
     }
 
     // The enrage's word on it: beaten now, or within the seconds the cast still has. lastFloor: what they have to be
@@ -212,9 +232,10 @@ public sealed class DamageRace(SimWorld world)
         else waiting.Add(action);
     }
 
-    private void Settle(bool met)
+    private void Settle(bool met) => Settle(met, foes.Where(foe => !foe.Beaten).ToList(), check!.EnrageActionId, check.KillsAfter);
+
+    private void Settle(bool met, IReadOnlyList<Foe> left, uint enrageActionId, float killsAfter)
     {
-        var left = foes.Where(foe => !foe.Beaten).ToList();
         var player = world.Party.Player;
         var result = new CheckResult(check!.Name, met,
             (float)(100 * spare / needed),
@@ -229,10 +250,10 @@ public sealed class DamageRace(SimWorld world)
         }
         stage = Stage.Missed;
         var asked = round;
-        world.Events.Add(Judging.None, check.KillsAfter, () =>
+        world.Events.Add(Judging.None, killsAfter, () =>
         {
             if (asked != round) return;
-            world.Party.WipeAllPlayers(check.EnrageActionId, $"Enrage: {result.Left}");
+            world.Party.WipeAllPlayers(enrageActionId, $"Enrage: {result.Left}");
             // In godmode everybody is still up, and the fight goes on.
             if (world.Party.IsAlive) GoOn();
         });
@@ -285,6 +306,11 @@ public sealed class DamageRace(SimWorld world)
         foreach (var dot in ticking)
             if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit) Hit(dot.Foe, damage, isPlayer: true);
         ticking.RemoveAll(dot => dot.Left == 0);
+        foreach (var fall in falls.Where(fall => fall.Foe.Beaten).ToList())
+        {
+            falls.Remove(fall);
+            fall.Action();
+        }
         if (stage == Stage.Deciding && foes.All(foe => foe.Beaten)) Settle(met: true);
         else if (stage == Stage.Fighting && finish is { } end && foes.Count > 0 && foes.All(foe => foe.Beaten))
         {
@@ -297,8 +323,8 @@ public sealed class DamageRace(SimWorld world)
         }
     }
 
-    // The party keeps several bosses level.
-    private static Foe? MostLeft(IEnumerable<Foe> among) => among.MaxBy(foe => foe.Health / foe.MaxHealth - foe.Floor);
+    // The party keeps several bosses level, but for their leads.
+    private static Foe? MostLeft(IEnumerable<Foe> among) => among.MaxBy(foe => foe.Left);
 
     private void Hit(Foe foe, double damage, bool isPlayer)
     {
@@ -309,7 +335,7 @@ public sealed class DamageRace(SimWorld world)
 
     private static float Strength(SimCharacter member)
     {
-        if (!member.IsAlive()) return 0f;
+        if (!member.IsAlive() || member.HasStatus(TemporalPrison)) return 0f;
         var strength = member.HasStatus(BrinkOfDeath) ? 0.44f : member.HasStatus(Weakness) ? 0.70f : 1f;
         return member.HasStatus(DamageDown) ? strength * 0.09f : strength;
     }

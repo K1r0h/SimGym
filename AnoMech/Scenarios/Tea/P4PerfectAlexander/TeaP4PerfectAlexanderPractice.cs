@@ -49,11 +49,11 @@ public static class TeaP4PerfectAlexanderPractice
         return mechanic;
     }
 
-    // Where a run of `practice` stops: the next mechanic's start, or Perfect Alexander's death.
+    // Where a run of `practice` stops: the next mechanic's start, or Temporal Prison's end.
     public static float RunEnd(P4Practice practice)
     {
-        if (practice is P4Practice.WholePhase or P4Practice.TemporalPrison) return TeaP4PerfectAlexanderState.KillAt;
-        return System.MathF.Min(TeaP4PerfectAlexanderState.KillAt, All[(int)practice + 1].Start);
+        if (practice is P4Practice.WholePhase or P4Practice.TemporalPrison) return TeaP4PerfectAlexanderState.EnrageAt;
+        return All[(int)practice + 1].Start;
     }
 
     // Whether a timeline moment is part of the run.
