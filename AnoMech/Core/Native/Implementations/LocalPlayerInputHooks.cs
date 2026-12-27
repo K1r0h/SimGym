@@ -104,6 +104,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     [Signature("E8 ?? ?? ?? ?? 80 7B 3E 00 48 8D 3D")]
     private Hook<RMIWalkDelegate> rmiWalkHook = null!;
 
+    private readonly ActorFreeze actorFreeze;
     private readonly Hook<ActionManager.Delegates.Update> updateHook;
     private readonly Hook<ActionManager.Delegates.UseAction> useActionHook;
     private readonly Hook<ActionManager.Delegates.UseActionLocation> useActionLocationHook;
@@ -119,6 +120,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     public LocalPlayerInputHooks(IGameInteropProvider hook)
     {
         hook.InitializeFromAttributes(this);
+        actorFreeze = new ActorFreeze(hook);
 
         updateHook = hook.HookFromAddress<ActionManager.Delegates.Update>(
             ActionManager.Addresses.Update.Value, UpdateDetour);
@@ -147,6 +149,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     public void Dispose()
     {
+        actorFreeze.Dispose();
         rmiWalkHook?.Dispose();
         updateHook?.Dispose();
         useActionHook?.Dispose();

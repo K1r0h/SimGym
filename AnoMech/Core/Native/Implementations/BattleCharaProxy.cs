@@ -468,6 +468,20 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         ActLogBridge.StatusList(((GameObject*)obj)->EntityId, statuses);
     }
 
+    public void HoldStill()
+    {
+        var obj = Ptr;
+        if (obj != null) ActorFreeze.Hold(obj);
+    }
+
+    public void HoldStatusTime(int slot, ushort statusId, float remaining)
+    {
+        var obj = Ptr;
+        if (obj == null || slot < 0 || slot >= obj->StatusManager.Status.Length) return;
+        ref var status = ref obj->StatusManager.Status[slot];
+        if (status.StatusId == statusId) status.RemainingTime = remaining;
+    }
+
     private static void ReceiveSingleStatusList(BattleChara* obj, IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         var packet = new StatusEffectListPacket

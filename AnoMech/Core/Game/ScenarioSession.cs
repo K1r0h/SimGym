@@ -93,8 +93,6 @@ public sealed class ScenarioSession
     private Placement? heldAt;
     // What is left of a forced move the pause caught the player in: their client carries them on through it.
     private float carriedFor;
-    private const float StatusesEvery = 0.5f;
-    private float statusesIn;
 
     // Deaths (godmode's too) and failed mechanics, in the order they happened.
     public IReadOnlyList<RunIssue> Issues => issues;
@@ -272,7 +270,6 @@ public sealed class ScenarioSession
             heldAt = new Placement(player.BodyPosition, player.Rotation);
             carriedFor = player.ForcedMoveLeft;
             WasHeld = true;
-            statusesIn = StatusesEvery;
             Natives.PlayerInput.FreezeActions = true;
             world.BotAttacks.Interrupt();
             DiagnosticLog.Info($"[ScenarioSession] Paused at t={elapsed:F2}.");
@@ -288,12 +285,7 @@ public sealed class ScenarioSession
     public bool TickHold(float deltaSeconds)
     {
         if (!Held) return false;
-        statusesIn -= deltaSeconds;
-        if (statusesIn <= 0f)
-        {
-            statusesIn = StatusesEvery;
-            ResendStatuses();
-        }
+        HoldEverybody();
         if (carriedFor > 0f && world.Party.Player is { } carried)
         {
             carriedFor -= deltaSeconds;
@@ -311,15 +303,18 @@ public sealed class ScenarioSession
         heldAt = null;
         ResumesIn = null;
         Natives.PlayerInput.FreezeActions = false;
-        ResendStatuses();
         DiagnosticLog.Info($"[ScenarioSession] Resumed at t={elapsed:F2}.");
         return false;
     }
 
-    private void ResendStatuses()
+    private void HoldEverybody()
     {
-        foreach (var member in world.Party.ActiveMembers()) member.ResendStatuses();
-        foreach (var enemy in world.Children.OfType<SimEnemy>()) enemy.ResendStatuses();
+        foreach (var who in world.Party.ActiveMembers().Concat(world.Children.OfType<SimEnemy>()))
+        {
+            who.HoldStatusTimes();
+            // The player may look around; UserActions holds their cast.
+            if (who != world.Party.Player) who.Proxy?.HoldStill();
+        }
     }
 
     private void PutBack()

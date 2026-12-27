@@ -103,6 +103,12 @@ public interface IBattleCharaProxy
     // overlay on the HP bar, target bar and nameplate.
     void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield);
 
+    // Puts a slot's timer back while it still holds that status, against the client counting it down in a pause.
+    void HoldStatusTime(int slot, ushort statusId, float remaining);
+
+    // Stops its animation, attached effects and cast bar for this frame; called on every frame of a pause.
+    void HoldStill();
+
     // ── Effects ──────────────────────────────────────────────────────────────
 
     ushort GetTetherId(byte slot);
