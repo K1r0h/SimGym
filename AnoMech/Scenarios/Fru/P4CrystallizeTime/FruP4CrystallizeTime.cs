@@ -49,14 +49,14 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
     private readonly float[] dragonReadyAt = new float[2];
     private readonly PartyRole?[] lastCatcher = new PartyRole?[2];
     private readonly List<SimTether> speedTethers = [];
+    private bool timeStopped;
     private readonly Dictionary<PartyRole, (float DroppedAt, SimEventObject? Visual)> puddles = new();
     private readonly Dictionary<PartyRole, Vector3> returns = new();
 
     public void Schedule()
     {
         Array.Fill(dragonReadyAt, DragonsMoveAt + DragonHitCooldown);
-        world.Events.Add(Judging.Shown, 0.9f, () => world.Map.SetWeather(WeatherId.TimeStop, 0f));
-        world.Events.Add(Judging.Shown, 0.9f, () => world.Map.AddEffect(MapEffect.FreezeFloor, MapEffect.OracleStage));
+        world.Events.Add(Judging.Shown, 0.9f, StopTime);
         world.Events.Add(Judging.Shown, 0.9f, () => stage.BattleTalk(oracle, 0xE, BNpcNameId.Oracle));
         world.Events.Add(0.9f, () => stage.UsurperHold.Target());
         world.Events.Add(0.9f, () => stage.OracleHold.Target());
@@ -124,9 +124,7 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
         world.Events.Add(58.1f, () => PositionUsurperForWaves(second: true));
         world.Events.Add(58.3f, () => usurper?.Cast(Actions.HallowedWingsKnockback));
         world.Events.Add(60.7f, PunishHungryHeads);
-        world.Events.Add(Judging.Shown, 62.5f, () => world.Map.SetWeather(WeatherId.Oracle, 0f));
-        world.Events.Add(Judging.Shown, 62.5f, () => world.Map.AddEffect(MapEffect.ThawFloor, MapEffect.OracleStage));
-        world.Events.Add(Judging.Shown, 62.5f, () => SetHourglassScenery(MapEffect.HourglassHide, 0, 1, 2, 3, 4, 5));
+        world.Events.Add(Judging.Shown, 62.5f, LetTimeRunOn);
         world.Events.Add(62.7f, RemoveHourglasses);
         world.Events.Add(62.7f, () => TurnToward(usurper, new Vector3(-3.55f, 0, 0)));
         world.Events.Add(62.7f, () => TurnToward(oracle, new Vector3(3.53f, 0, 0)));
@@ -143,6 +141,27 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
         world.Events.Add(Judging.Shown, 64f, () => oracle?.Cast(ActionId.AkhMornOracle, animationLock: 4.1f));
         for (var hit = 0; hit < 4; hit++)
             world.Events.Add(69f + 1.05f * hit, AkhMorn);
+    }
+
+    private void StopTime()
+    {
+        timeStopped = true;
+        world.Map.SetWeather(WeatherId.TimeStop, 0f);
+        world.Map.AddEffect(MapEffect.FreezeFloor, MapEffect.OracleStage);
+    }
+
+    private void LetTimeRunOn()
+    {
+        timeStopped = false;
+        world.Map.SetWeather(WeatherId.Oracle, 0f);
+        world.Map.AddEffect(MapEffect.ThawFloor, MapEffect.OracleStage);
+        SetHourglassScenery(MapEffect.HourglassHide, 0, 1, 2, 3, 4, 5);
+    }
+
+    // The bosses fall in the middle of it.
+    public void CallOff()
+    {
+        if (timeStopped) LetTimeRunOn();
     }
 
     // Retail's two instances come from two of its helpers; any two distinct sources keep them apart.

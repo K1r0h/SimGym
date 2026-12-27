@@ -193,12 +193,24 @@ internal sealed class FruP4DarklitDragonsong(FruP4Stage stage, FruP4DarklitDrago
         }
     }
 
+    private void HideTowers()
+    {
+        for (var i = 0; i < towers.Count; i++) world.Map.AddEffect(MapEffect.TowerHide, (byte)(MapEffect.DarklitFirstTower + i));
+        towers.Clear();
+    }
+
+    // The bosses fall in the middle of it.
+    public void CallOff()
+    {
+        links.Clear();
+        HideTowers();
+    }
+
     private void BrightHunger()
     {
-        towers.Clear();
+        HideTowers();
         for (var i = 0; i < 2; i++)
         {
-            world.Map.AddEffect(MapEffect.TowerHide, (byte)(MapEffect.DarklitFirstTower + i));
             usurper?.CastFromHelper(Actions.BrightHungerDarklit, Tower(i), at: new Placement(Tower(i), 0f));
         }
     }

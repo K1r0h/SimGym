@@ -92,7 +92,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     private const float DivineJudgmentSuccess = 289.52f;
     private const float BruteJusticeDownAt = BruteJusticeDown - StasisToStart;
     private const float CruiseChaserDownAt = 197.92f + (BruteJusticeDownAt - 197.92f) * CruiseChaserShare;
-    private const float AlexanderPrimeDownAt = DivineJudgmentSuccess - StasisToStart - SuccessAfterDown;
+    internal const float AlexanderPrimeDownAt = DivineJudgmentSuccess - StasisToStart - SuccessAfterDown;
 
     private static readonly Vector3[] OrbSpawns = [new(-19.10f, 0f, 10.08f), new(-20.63f, 0f, 6.38f), new(19.10f, 0f, -10.08f), new(20.63f, 0f, -6.38f)];
 
@@ -138,6 +138,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     private readonly List<(Vector3 At, SimCharacter SetOffBy)> orbBursts = [];
     private readonly List<(Vector3 At, float Until)> orbZones = [];
     private bool electromagneticBurst;
+    private bool over;
     private readonly List<(Vector3 At, SimCharacter By)> crystalDrops = [];
     private readonly List<(SimEnemy Crystal, TeaDotPuddles.Puddle Voidzone, SimCharacter Dropper)> crystals = [];
     private readonly TeaDotPuddles puddles = new();
@@ -178,7 +179,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         Array.Clear(orbsPopped);
         orbBursts.Clear();
         orbZones.Clear();
-        electromagneticBurst = false;
+        electromagneticBurst = over = false;
         crystalDrops.Clear();
         crystals.Clear();
         puddles.Start(world, settingsWindow.Overrides.TickClock);
@@ -388,6 +389,8 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
             world.Damage.Track(bruteJustice, TeaDamageChecks.SummonedRobotHealth);
             world.Damage.WhenBeaten(cruiseChaser, CruiseChaserGoesDown);
             world.Damage.WhenBeaten(bruteJustice, BruteJusticeGoesDown);
+            world.Damage.LetDie(alexanderPrime);
+            if (ReachesTheEnd) world.Damage.EndsWhenBeaten(AlexanderPrimeDownAt - Clock, DivineJudgmentEnds - Clock, CallOff);
         });
         At(198.01f, DivineJudgmentAndEternalDarkness);
         At(198.92f, () =>
@@ -415,7 +418,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
 
     public void Tick(float delta, float elapsed)
     {
-        if (state is null) return;
+        if (state is null || over) return;
         PopOrbsOnContact();
         puddles.Tick();
         SlowInOrbZones();
@@ -483,7 +486,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         {
             world.Damage.Begin(TeaDamageChecks.P3);
             world.Damage.Track(alexanderPrime, TeaDamageChecks.AlexanderPrimeHealth,
-                share: state.Practice == P3Practice.Wormhole ? TeaDamageChecks.AlexanderPrimeAtWormhole : 1f);
+                share: state.Practice == P3Practice.Wormhole ? TeaDamageChecks.AlexanderPrimeAtWormhole : 1f, lowest: TeaDamageChecks.AlexanderPrimeHolds);
         }
         if (alexanderPrime is not null) alexanderPrime.Provoked += TurnOnProvoke;
     }
@@ -1253,14 +1256,13 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
             return;
         }
         const float success = AlexanderPrimeDownAt + SuccessAfterDown;
-        At(AlexanderPrimeDownAt, () => world.Damage.Decide(within: DivineJudgmentEnds - AlexanderPrimeDownAt));
-        AfterCheckAt(AlexanderPrimeDownAt, AlexanderPrimeGoesDown);
-        AfterCheckAt(success, () => alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess));
-        AfterCheckAt(success + EndAfterSuccess, AlexanderPrimeVanishes);
-        AfterCheckAt(success + 0.75f, () => countdown?.Cast(TeaActions.DivineJudgmentCountdown, Vector3.Zero));
+        AfterPhaseAt(AlexanderPrimeDownAt, AlexanderPrimeGoesDown);
+        AfterPhaseAt(success, () => alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess));
+        AfterPhaseAt(success + EndAfterSuccess, AlexanderPrimeVanishes);
+        AfterPhaseAt(success + 0.75f, () => countdown?.Cast(TeaActions.DivineJudgmentCountdown, Vector3.Zero));
         foreach (var (after, line, ms) in CountdownLines)
-            AfterCheckAt(success + after, () => world.Map.BattleTalk(BNpcNameId.AlexanderCountdown, line, ms));
-        AfterCheckAt(success + RaidwideAfterSuccess, () => alexander?.Cast(TeaActions.DivineJudgmentRaidwide));
+            AfterPhaseAt(success + after, () => world.Map.BattleTalk(BNpcNameId.AlexanderCountdown, line, ms));
+        AfterPhaseAt(success + RaidwideAfterSuccess, () => alexander?.Cast(TeaActions.DivineJudgmentRaidwide));
         At(DivineJudgmentEnds + 0.25f, () =>
         {
             if (!world.Damage.Missed) return;
@@ -1269,8 +1271,16 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         });
     }
 
-    private void AfterCheckAt(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(time, () => world.Damage.AfterCheck(action), file, line);
+    private void AfterPhaseAt(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        if (TeaP3AlexanderPrimePractice.Covers(state.Practice, time)) world.Damage.AfterPhase(Judging.Unknown, time, action, file, line);
+    }
+
+    private void CallOff()
+    {
+        over = true;
+        world.CallOffMechanics(alexanderPrime, alexander, countdown);
+    }
 
     private static readonly (float After, uint Line, uint Ms)[] CountdownLines =
     [

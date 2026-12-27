@@ -38,6 +38,7 @@ public class FruP4FullScenarioTests
         var run = ScenarioRun.Execute(typeof(FruP4FullScenario), strat, 1, new ScenarioRunOptions
         {
             Overrides = o => ((FruP4StateOverrides)o).SixTwoAkhMorn = sixTwo,
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 foreach (var boss in new[] { BNpcBaseId.UsurperP4, BNpcBaseId.OracleP4 })
@@ -141,7 +142,7 @@ public class FruP4FullScenarioTests
 
     private static void FullPhaseProbe(Action<FruP4StateOverrides> tweak, float? stopAt, Action<ScenarioProbe> probe)
     {
-        var run = ScenarioRun.Execute(typeof(FruP4FullScenario), 0, 1, new ScenarioRunOptions { StopAt = stopAt, Overrides = o => tweak((FruP4StateOverrides)o), Probe = probe });
+        var run = ScenarioRun.Execute(typeof(FruP4FullScenario), 0, 1, new ScenarioRunOptions { StopAt = stopAt, Configure = c => c.DamageChecks = false, Overrides = o => tweak((FruP4StateOverrides)o), Probe = probe });
         Assert.That(run.Passed, Is.True, run.ToString);
     }
 

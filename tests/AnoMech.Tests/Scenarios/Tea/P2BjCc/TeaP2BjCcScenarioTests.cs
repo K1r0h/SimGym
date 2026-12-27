@@ -70,6 +70,7 @@ public class TeaP2BjCcScenarioTests
                 Pin((TeaP2BjCcStateOverrides)o);
                 also?.Invoke((TeaP2BjCcStateOverrides)o);
             },
+            Configure = c => c.DamageChecks = false,
             Takeovers = takeovers ?? [],
             Probe = probe,
         });

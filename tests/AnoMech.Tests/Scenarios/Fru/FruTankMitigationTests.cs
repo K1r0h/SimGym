@@ -278,6 +278,8 @@ public class FruTankMitigationTests
             PlayerRole = tank,
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
+            // The plan goes by phases of full length.
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 foreach (var press in plan)

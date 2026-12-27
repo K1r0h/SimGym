@@ -34,7 +34,14 @@ public sealed class FruP4FullScenario : IScenario
         darklit = null;
         crystallize = null;
         var stage = new FruP4Stage(world);
-        interludes = new FruP4Interludes(stage, state);
+        interludes = new FruP4Interludes(stage, state, callOff: () =>
+        {
+            darklit?.CallOff();
+            crystallize?.CallOff();
+            darklit = null;
+            crystallize = null;
+            world.CallOffMechanics(stage.Usurper, stage.Oracle, stage.Wyrm, stage.Fragment, stage.Gaia, stage.Ryne);
+        });
         interludes.Schedule();
         world.Events.Add(Judging.None, FruP4DarklitDragonsong.PhaseStart, () =>
         {

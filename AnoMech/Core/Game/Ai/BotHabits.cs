@@ -233,6 +233,27 @@ public sealed class BotHabits(SimWorld world)
             bots[i] = style is null ? null : new Bot(world.Rng.Fork($"bot-habits-{i}"), world.Rng.Fork($"bot-fidgets-{i}"), (PartyRole)i, style);
     }
 
+    // No order counts any more: everybody is where they want to be until the next one.
+    internal void LetGo()
+    {
+        ToTheLetter = false;
+        Array.Fill(walksAt, float.NegativeInfinity);
+        if (style is null) return;
+        for (var i = 0; i < bots.Length; i++)
+        {
+            if (bots[i] is not { } bot || world.Party.Get(i) is not SimPartyNpc member) continue;
+            bot.Asked = bot.GoingTo = bot.Stand = member.Position;
+            bot.LeaveWhen = null;
+            bot.Shadow = null;
+            bot.Early = null;
+            bot.Foreseen = null;
+            bot.Ahead = false;
+            bot.SetsOffAt = float.NegativeInfinity;
+            bot.Home = new Home(member.Position, style.Late, style.HitLate, AiManager.RunSpeed);
+            bot.FidgetAt = world.Events.Elapsed + Pause(bot);
+        }
+    }
+
     internal WalkOrder Follow(SimPartyNpc member, WalkOrder order)
     {
         if (style is null || bots[(int)member.Role] is not { } bot) return order;

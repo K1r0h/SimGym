@@ -129,6 +129,18 @@ public sealed class SimParty : ISimObject
         handler.Start(action, target, 0);
     }
 
+    // Its part of SimWorld.CallOffMechanics.
+    internal void CallOffMechanics()
+    {
+        foreach (var handler in actionHandlers.Values) handler.Drop();
+        ClearMarks();
+        foreach (var member in AllMembers())
+        {
+            member.RemoveAilments();
+            if (IsBotDriven(member)) member.StopMoving();
+        }
+    }
+
     internal void ForEachActive(Action<SimCharacter> action)
     {
         for (int i = 0; i < slots.Length; i++)

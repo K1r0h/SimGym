@@ -69,7 +69,7 @@ public class TeaDamageCheckTests
 
     [TestCase(typeof(TeaP1LivingLiquidScenario), "Phase 1", 10f, 30f)]
     [TestCase(typeof(TeaP2BjCcScenario), "Phase 2", 15f, 28f)]
-    [TestCase(typeof(TeaP3AlexanderPrimeScenario), "Phase 3", 12f, 25f)]
+    [TestCase(typeof(TeaP3AlexanderPrimeScenario), "Phase 3", 10f, 25f)]
     [TestCase(typeof(TeaP4PerfectAlexanderScenario), "Phase 4", 3f, 8f)]
     public void AnAveragePartyMeetsEveryCheck(Type scenario, string phase, float least, float most)
     {
@@ -323,7 +323,7 @@ public class TeaDamageCheckTests
         Assert.That(lost, Is.EqualTo(3 * rates[(int)PartyRole.CasterDps]).Within(150));
     }
 
-    [TestCase(typeof(TeaP2BjCcScenario), 195.8f)]
+    [TestCase(typeof(TeaP2BjCcScenario), 160f)]
     // The summoned robots go down as they are beaten.
     [TestCase(typeof(TeaP3AlexanderPrimeScenario), 213f)]
     [TestCase(typeof(TeaP4PerfectAlexanderScenario), 318f)]

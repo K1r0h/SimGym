@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -12,21 +13,25 @@ namespace AnoMech.Core.Game;
 
 // The party's damage against a phase's enrage. A scenario opens a check (Begin), says who has to be brought down
 // how far (Track) and when that is judged (Decide); what only happens once the bosses are beaten goes through
-// AfterCheck. A scenario that opens none plays as if there were no damage at all.
+// AfterCheck. A phase that is over as they die says so instead (EndsWhenBeaten, AfterPhase). A scenario that opens
+// none plays as if there were no damage at all.
 // Draws nothing from the run's Rng.
 public sealed class DamageRace(SimWorld world)
 {
     private const ushort Weakness = 43, BrinkOfDeath = 44, DamageDown = 2911, Invincibility = 775, TemporalPrison = 2165;
     private const float ComboSeconds = 30f;
+    private const float SameMoment = 0.05f;
 
     private enum Stage { Fighting, Deciding, Missed }
 
-    private sealed class Foe(SimEnemy enemy, double maxHealth, float floor, double damagePerHealth, float lead = 0f)
+    private sealed class Foe(SimEnemy enemy, double maxHealth, float floor, double damagePerHealth, float lead = 0f, float? lowest = null)
     {
         public SimEnemy Enemy => enemy;
         public double MaxHealth { get; } = maxHealth;
         public double Health { get; set; } = maxHealth;
         public float Floor { get; private set; } = floor;
+        // Its HP goes no further down than this share, whatever it is hit with.
+        public float Lowest { get; set; } = lowest ?? floor;
         private double cost = damagePerHealth;
 
         public bool Beaten => Health <= MaxHealth * Floor;
@@ -36,21 +41,23 @@ public sealed class DamageRace(SimWorld world)
 
         public void Lower(float to)
         {
-            Floor = to;
+            Floor = Lowest = to;
             cost = 1;
         }
 
         // What of it was more than it took to beat it.
         public double Take(double damage)
         {
-            var room = Math.Max(0, Health - MaxHealth * Floor) * cost;
+            var stop = MaxHealth * Math.Max(Floor, Lowest);
+            var room = Math.Max(0, Health - stop) * cost;
             if (damage < room)
             {
                 Health -= damage / cost;
                 return 0;
             }
-            Health = Math.Min(Health, MaxHealth * Floor);
-            return damage - room;
+            var over = damage - room;
+            Health = Math.Max(Math.Min(Health, stop) - (Lowest < Floor ? over : 0), MaxHealth * Lowest);
+            return over;
         }
 
         // Half of what it has left goes to `other`, of the same full HP.
@@ -60,8 +67,7 @@ public sealed class DamageRace(SimWorld world)
             return new Foe(other, MaxHealth, itsFloor, cost) { Health = Health };
         }
 
-        // Never 0 while it stands.
-        public void Show() => enemy.SetHealth((uint)Math.Max(1, Math.Round(Health)), (uint)MaxHealth);
+        public void Show() => enemy.SetHealth((uint)Math.Max(Beaten && Floor <= 0f ? 0 : 1, Math.Round(Health)), (uint)MaxHealth);
     }
 
     private sealed class Ticking(Foe foe, uint actionId, DamageOverTime dot, float strength)
@@ -83,7 +89,8 @@ public sealed class DamageRace(SimWorld world)
 
     private readonly List<Foe> foes = [];
     private readonly List<Ticking> ticking = [];
-    private readonly List<Action> waiting = [];
+    // With when it was due.
+    private readonly List<(float Due, Judging Judging, Action Action)> waiting = [];
     private readonly List<(Foe Foe, Action Action)> falls = [];
     private PhaseCheck? check;
     private Stage stage;
@@ -98,6 +105,8 @@ public sealed class DamageRace(SimWorld world)
     private int round;
     // The fight ends as they are beaten, not at the enrage: what happens then, and when the enrage would have come.
     private (Action Down, float EnrageAt)? finish;
+    // The phase ends as they are beaten: when it does on the timeline, when the enrage lands, and what else happens.
+    private (float At, float EnrageAt, Action Over)? end;
 
     // A check was opened in this run.
     public bool Racing => check is not null;
@@ -132,6 +141,7 @@ public sealed class DamageRace(SimWorld world)
         falls.Clear();
         waiting.Clear();
         finish = null;
+        end = null;
         round++;
     }
 
@@ -148,17 +158,20 @@ public sealed class DamageRace(SimWorld world)
         ticking.Clear();
         falls.Clear();
         finish = null;
+        end = null;
         round++;
     }
 
-    // floor: the share of its HP it has to be brought down to; it stays there until the phase moves on.
+    // floor: the share of its HP it has to be brought down to.
+    // lowest: the share its HP stops at, the floor unless said otherwise.
     // owed: damage the party still has to do on top, spread over the way down to the floor.
     // share: what it has left as it is met. lead: the party keeps it this share of its HP further down than the others.
-    public void Track(SimEnemy? enemy, double maxHealth, float floor = 0f, double owed = 0, float share = 1f, float lead = 0f)
+    public void Track(SimEnemy? enemy, double maxHealth, float floor = 0f, double owed = 0, float share = 1f, float lead = 0f,
+        float? lowest = null)
     {
         if (check is null || enemy is null) return;
         var toFloor = maxHealth * (1 - floor);
-        foes.Add(new Foe(enemy, maxHealth, floor, (toFloor + owed) / toFloor, lead) { Health = maxHealth * share });
+        foes.Add(new Foe(enemy, maxHealth, floor, (toFloor + owed) / toFloor, lead, lowest) { Health = maxHealth * share });
         // What is owed was counted when its first bearer was tracked.
         needed += toFloor - maxHealth * (1 - share);
         if (engaged) CatchUp();
@@ -181,6 +194,12 @@ public sealed class DamageRace(SimWorld world)
         return Math.Max(0, gone.Health - gone.MaxHealth * gone.Floor);
     }
 
+    // Its HP may run out from now on.
+    public void LetDie(SimEnemy? enemy)
+    {
+        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is { } foe) foe.Lowest = foe.Floor;
+    }
+
     // As its HP runs out, though the phase goes on; at once for one no check follows.
     public void WhenBeaten(SimEnemy? enemy, Action action)
     {
@@ -192,7 +211,7 @@ public sealed class DamageRace(SimWorld world)
     public void MustBeBeaten(SimEnemy? enemy, uint enrageActionId, float killsAfter)
     {
         if (check is null || stage != Stage.Fighting) return;
-        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is { Beaten: false } foe) Settle(false, [foe], enrageActionId, killsAfter);
+        if (foes.FirstOrDefault(foe => foe.Enemy == enemy) is { Beaten: false } foe) Settle(false, [foe], enrageActionId, killsAfter, phaseOver: false);
     }
 
     // The enrage's word on it: beaten now, or within the seconds the cast still has. lastFloor: what they have to be
@@ -225,16 +244,41 @@ public sealed class DamageRace(SimWorld world)
         if (check is not null) finish = (down, world.Events.Elapsed + enrageIn);
     }
 
+    // A phase that is over as they are beaten. What it still had coming then never comes, `over` clears the field, and
+    // what follows (AfterPhase) moves to that moment. at: when it is over on its timeline, which a party that needs
+    // longer has until the enrage lands to do.
+    public void EndsWhenBeaten(float at, float enrageAt, Action over)
+    {
+        if (check is null) return;
+        end = (world.Events.Elapsed + at, world.Events.Elapsed + enrageAt, over);
+        world.Events.Add(Judging.None, at, DecideTheEnd);
+    }
+
+    private void DecideTheEnd()
+    {
+        if (end is { } due) Decide(due.EnrageAt - world.Events.Elapsed);
+    }
+
+    // What comes once the phase is over: the bosses going down, the phases after it. offset: from now, as the timeline has it.
+    public void AfterPhase(Judging judging, float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => world.Events.AddAfterPhase(judging, offset, () =>
+        {
+            // The arena of a phase already under way may come in through here too: that is not its end.
+            if (stage == Stage.Fighting && world.Events.Elapsed >= end?.At - SameMoment) DecideTheEnd();
+            if (check is null || stage == Stage.Fighting) action();
+            else waiting.Add((world.Events.Elapsed, judging, action));
+        }, file, line);
+
     // At once unless a check is undecided, else when it is met; never when it is missed.
     public void AfterCheck(Action action)
     {
         if (check is null || stage == Stage.Fighting) action();
-        else waiting.Add(action);
+        else waiting.Add((world.Events.Elapsed, Judging.None, action));
     }
 
-    private void Settle(bool met) => Settle(met, foes.Where(foe => !foe.Beaten).ToList(), check!.EnrageActionId, check.KillsAfter);
+    private void Settle(bool met) => Settle(met, foes.Where(foe => !foe.Beaten).ToList(), check!.EnrageActionId, check.KillsAfter, phaseOver: true);
 
-    private void Settle(bool met, IReadOnlyList<Foe> left, uint enrageActionId, float killsAfter)
+    private void Settle(bool met, IReadOnlyList<Foe> left, uint enrageActionId, float killsAfter, bool phaseOver)
     {
         var player = world.Party.Player;
         var result = new CheckResult(check!.Name, met,
@@ -245,7 +289,7 @@ public sealed class DamageRace(SimWorld world)
         Decided?.Invoke(result);
         if (met)
         {
-            GoOn();
+            GoOn(phaseOver);
             return;
         }
         stage = Stage.Missed;
@@ -255,7 +299,7 @@ public sealed class DamageRace(SimWorld world)
             if (asked != round) return;
             world.Party.WipeAllPlayers(enrageActionId, $"Enrage: {result.Left}");
             // In godmode everybody is still up, and the fight goes on.
-            if (world.Party.IsAlive) GoOn();
+            if (world.Party.IsAlive) GoOn(phaseOver);
         });
     }
 
@@ -268,12 +312,30 @@ public sealed class DamageRace(SimWorld world)
             : (FormattableString)$"{foe.Enemy.DisplayName} had {health:F1}% left");
     }
 
-    private void GoOn()
+    private void GoOn(bool phaseOver)
     {
         stage = Stage.Fighting;
-        var due = waiting.ToList();
+        var held = waiting.ToList();
         waiting.Clear();
-        due.ForEach(action => action());
+        if (!phaseOver || end is not { } was)
+        {
+            held.ForEach(it => it.Action());
+            return;
+        }
+        end = null;
+        falls.Clear();
+        var late = world.Events.Elapsed - was.At;
+        DiagnosticLog.Info($"[DamageRace] t={world.Events.Elapsed:F2} {check!.Name} is over, {MathF.Abs(late):F1}s {(late < 0f ? "ahead of" : "behind")} its timeline.");
+        world.Events.EndPhase(late);
+        was.Over();
+        foreach (var (due, judging, action) in held) world.Events.Add(judging, due - was.At, action);
+    }
+
+    // What the party would still have done by the enrage, at its pace so far.
+    private void CountUntil(float enrageAt)
+    {
+        var fought = world.Events.Elapsed - beganAt;
+        if (fought > 0f) spare += dealt / fought * Math.Max(0f, enrageAt - world.Events.Elapsed);
     }
 
     // The part of the phase's opening the run left out, at the average party's pace.
@@ -311,15 +373,19 @@ public sealed class DamageRace(SimWorld world)
             falls.Remove(fall);
             fall.Action();
         }
-        if (stage == Stage.Deciding && foes.All(foe => foe.Beaten)) Settle(met: true);
-        else if (stage == Stage.Fighting && finish is { } end && foes.Count > 0 && foes.All(foe => foe.Beaten))
+        if (foes.Count == 0 || !foes.All(foe => foe.Beaten)) return;
+        if (end is { } phase)
+        {
+            CountUntil(phase.EnrageAt);
+            Settle(met: true);
+        }
+        else if (stage == Stage.Deciding) Settle(met: true);
+        else if (finish is { } last)
         {
             finish = null;
-            // What the party would still have done by the enrage, at its pace so far.
-            var fought = world.Events.Elapsed - beganAt;
-            if (fought > 0f) spare += dealt / fought * Math.Max(0f, end.EnrageAt - world.Events.Elapsed);
+            CountUntil(last.EnrageAt);
             Settle(met: true);
-            end.Down();
+            last.Down();
         }
     }
 

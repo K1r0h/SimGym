@@ -11,15 +11,15 @@ namespace AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 
 // What P4 does outside its two mechanics: the bosses' arrival and Materialization, both Morn Afahs,
 // the last Edge of Oblivion, the enrage, the bosses leaving, and the auto-attacks.
-internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
+internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state, Action callOff)
 {
     public const float MaterializationAt = 10f;
     public const float FirstMornAfahAt = 78.76f;
     public const float SecondMornAfahAt = 161.41f;
     public const float EnrageAt = 170.79f;
     // Retail cuts the enrage as each boss runs out of HP, anywhere from its first moment to 4.3s in, and
-    // everything after counts from the second one. Here it's always at these times, or as soon after the first
-    // as a party with damage checks on needs, before the enrage lands.
+    // everything after counts from the second one. Here it's always at these times, or as the second one runs out with
+    // damage checks on, which may be sooner: retail has both play on through the second Morn Afah, whatever their HP.
     public const float UsurperBeatenAt = 173.24f;
     public const float OracleBeatenAt = 173.87f;
     public const float BossesGoneAt = 187.03f;
@@ -71,6 +71,10 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
             world.Damage.Begin(FruDamageChecks.P4);
             world.Damage.Track(usurper, FruDamageChecks.P4BossHealth);
             world.Damage.Track(oracle, FruDamageChecks.P4BossHealth);
+            world.Damage.EndsWhenBeaten(UsurperBeatenAt - 0.08f, EnrageAt + FruDamageChecks.EnrageLandsAfter - 0.08f, callOff);
+            if (!world.Damage.Racing) return;
+            world.Damage.WhenBeaten(usurper, () => Beat(usurper, TimelineId.UsurperBeaten));
+            world.Damage.WhenBeaten(oracle, () => Beat(oracle, TimelineId.OracleHide));
         });
         world.Events.Add(Judging.Shown, 1.74f, () => stage.BattleTalk(usurper, 0x1C, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, 4.77f, () => usurper?.SetTargetable(true));
@@ -116,19 +120,18 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
 
     private void ScheduleLeaving()
     {
-        world.Events.Add(Judging.None, UsurperBeatenAt, () => world.Damage.Decide(within: EnrageAt + FruDamageChecks.EnrageLandsAfter - UsurperBeatenAt));
-        world.Events.Add(Judging.Shown, UsurperBeatenAt, () => world.Damage.AfterCheck(() => Beat(usurper, TimelineId.UsurperBeaten)));
-        world.Events.Add(Judging.Shown, OracleBeatenAt, () => world.Damage.AfterCheck(() => Beat(oracle, TimelineId.OracleHide)));
-        world.Events.Add(Judging.None, 177.17f, () => world.Damage.AfterCheck(() => usurper?.SetPosition(new Placement(UsurperBeatenSpot, 0f))));
-        world.Events.Add(Judging.None, 177.17f, () => world.Damage.AfterCheck(() => oracle?.SetPosition(new Placement(OracleBeatenSpot, 0f))));
-        world.Events.Add(Judging.Shown, 177.39f, () => world.Damage.AfterCheck(() => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd)));
-        world.Events.Add(Judging.Shown, 177.39f, () => world.Damage.AfterCheck(() => oracle?.PlayActionTimeline(TimelineId.OracleShow)));
-        world.Events.Add(Judging.Shown, 179.5f, () => world.Damage.AfterCheck(() => stage.BattleTalk(usurper, 0x36, UsurperBattleTalk)));
-        world.Events.Add(Judging.Shown, 182.62f, () => world.Damage.AfterCheck(() => usurper?.Cast(ActionId.KnockdownPose, animationLock: 2.1f)));
-        world.Events.Add(Judging.Shown, 183.52f, () => world.Damage.AfterCheck(() => usurper?.CastFromHelper(Actions.Knockdown, at: new Placement(new Vector3(0, 0, 15f), MathF.PI))));
-        world.Events.Add(Judging.None, 184.05f, () => world.Damage.AfterCheck(GatherTheKnockedDown));
-        world.Events.Add(Judging.Shown, 186.65f, () => world.Damage.AfterCheck(() => world.Map.AddEffect(MapEffect.HidePlatform, MapEffect.FragmentOfFate)));
-        world.Events.Add(Judging.None, BossesGoneAt, () => world.Damage.AfterCheck(RemoveEveryone));
+        world.Damage.AfterPhase(Judging.Shown, UsurperBeatenAt, () => Beat(usurper, TimelineId.UsurperBeaten));
+        world.Damage.AfterPhase(Judging.Shown, OracleBeatenAt, () => Beat(oracle, TimelineId.OracleHide));
+        world.Damage.AfterPhase(Judging.None, 177.17f, () => usurper?.SetPosition(new Placement(UsurperBeatenSpot, 0f)));
+        world.Damage.AfterPhase(Judging.None, 177.17f, () => oracle?.SetPosition(new Placement(OracleBeatenSpot, 0f)));
+        world.Damage.AfterPhase(Judging.Shown, 177.39f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Damage.AfterPhase(Judging.Shown, 177.39f, () => oracle?.PlayActionTimeline(TimelineId.OracleShow));
+        world.Damage.AfterPhase(Judging.Shown, 179.5f, () => stage.BattleTalk(usurper, 0x36, UsurperBattleTalk));
+        world.Damage.AfterPhase(Judging.Shown, 182.62f, () => usurper?.Cast(ActionId.KnockdownPose, animationLock: 2.1f));
+        world.Damage.AfterPhase(Judging.Shown, 183.52f, () => usurper?.CastFromHelper(Actions.Knockdown, at: new Placement(new Vector3(0, 0, 15f), MathF.PI)));
+        world.Damage.AfterPhase(Judging.None, 184.05f, GatherTheKnockedDown);
+        world.Damage.AfterPhase(Judging.Shown, 186.65f, () => world.Map.AddEffect(MapEffect.HidePlatform, MapEffect.FragmentOfFate));
+        world.Damage.AfterPhase(Judging.None, BossesGoneAt, RemoveEveryone);
     }
 
     // The knockdown drags everybody to one spot, where Phase 5 finds them.
@@ -143,7 +146,7 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state)
 
     private static void Beat(SimEnemy? boss, ushort timeline)
     {
-        if (boss is null) return;
+        if (boss is not { Targetable: true }) return;
         boss.CancelCast(CastCancelReason.Cancelled);
         boss.SetTargetable(false);
         boss.PlayActionTimeline(timeline);

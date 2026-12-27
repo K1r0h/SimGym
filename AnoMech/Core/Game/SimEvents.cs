@@ -86,6 +86,8 @@ public sealed class SimEvents
         }
     }
 
+    internal void Drop() => pending.Clear();
+
     internal void Clear()
     {
         Listener = null;

@@ -53,7 +53,7 @@ public class TeaP1LivingLiquidScenarioTests
     }
 
     private static NegativeRun<TeaP1LivingLiquidScenario> LivingLiquid(PartyRole player)
-        => Negative<TeaP1LivingLiquidScenario>(player).Overrides<TeaP1LivingLiquidStateOverrides>(Pin);
+        => Negative<TeaP1LivingLiquidScenario>(player).WithoutDamageChecks().Overrides<TeaP1LivingLiquidStateOverrides>(Pin);
 
     private static ScenarioRun Run(PartyRole player, float stopAt, Action<ScenarioProbe>? probe = null, params Takeover[] takeovers)
         => Execute(player, stopAt, probe, takeovers, writeArtifactsOnFailure: true);
@@ -68,6 +68,7 @@ public class TeaP1LivingLiquidScenarioTests
             PlayerRole = player,
             StopAt = stopAt,
             Overrides = o => Pin((TeaP1LivingLiquidStateOverrides)o),
+            Configure = c => c.DamageChecks = false,
             Takeovers = takeovers,
             Probe = probe,
             WriteArtifactsOnFailure = writeArtifactsOnFailure,
@@ -1185,6 +1186,7 @@ public class TeaP1LivingLiquidScenarioTests
             var shown = ShownRun.Execute(typeof(TeaP1LivingLiquidScenario), 0, seed, new ScenarioRunOptions
             {
                 StopAt = 125f,
+                Configure = c => c.DamageChecks = false,
                 Probe = p => hand ??= State(p).Objects.LiquidHand is { } liquidHand ? Id(liquidHand) : null,
             });
             Assert.That(shown.Run.Passed, shown.Run.ToString);

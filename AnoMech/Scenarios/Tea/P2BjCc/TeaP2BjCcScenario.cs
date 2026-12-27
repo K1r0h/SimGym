@@ -16,7 +16,8 @@ using static AnoMech.Core.EnemyActions.Targets;
 namespace AnoMech.Scenarios.Tea.P2BjCc;
 
 // Brute Justice and Cruise Chaser from J Kick to the slowest real kill, which beats their double
-// enrage by 0.08s, or to that enrage for a party short on damage; the Temporal Stasis intermission that follows is its own scenario.
+// enrage by 0.08s, or to that enrage for a party short on damage; with damage checks on each goes down as its HP runs
+// out. The Temporal Stasis intermission that follows is its own scenario.
 // Scenario time 0 is 2s before J Kick.
 public sealed class TeaP2BjCcScenario : IScenario
 {
@@ -57,6 +58,8 @@ public sealed class TeaP2BjCcScenario : IScenario
     private const float RobotsLeave = 195.87f;
     private const float EnrageAt = 187.95f;
     private const float AutoEvery = 3.03f;
+    // From one robot going down to the other's enrage.
+    private const float EnragesAloneAfter = 1.25f;
 
     private static readonly (ushort Status, uint Lockon)[] Compressed =
         [(StatusId.CompressedWater, LockonId.CompressedWater), (StatusId.CompressedLightning, LockonId.CompressedLightning)];
@@ -89,6 +92,8 @@ public sealed class TeaP2BjCcScenario : IScenario
     private SimEnemy? punisher;
     private readonly bool[] down = new bool[2];
     private bool tanksSwapped;
+    private Robot? enraged;
+    private bool over;
     private readonly List<SimEnemy> helpers = [];
     // Each Compressed's current holder; the scenario hands both out.
     private readonly SimCharacter?[] holders = new SimCharacter?[2];
@@ -122,7 +127,8 @@ public sealed class TeaP2BjCcScenario : IScenario
         LastState = state;
         bruteJustice = cruiseChaser = punisher = null;
         Array.Clear(down);
-        tanksSwapped = false;
+        tanksSwapped = over = false;
+        enraged = null;
         Array.Clear(holders);
         Array.Clear(wentOffOn);
         helpers.Clear();
@@ -256,17 +262,12 @@ public sealed class TeaP2BjCcScenario : IScenario
         world.Events.Add(175.69f, () => CastBy(Robot.CruiseChaser, TeaActions.Whirlwind));
         world.Events.Add(EnrageAt, () =>
         {
-            CastBy(Robot.BruteJustice, TeaActions.FinalSentenceEnrage);
-            CastBy(Robot.CruiseChaser, TeaActions.EternalDarknessP2);
+            foreach (var robot in Enum.GetValues<Robot>()) CastBy(robot, Enrage(robot));
         });
-        world.Events.Add(RobotsLeave, () =>
+        world.Damage.AfterPhase(Judging.Unknown, RobotsLeave, () =>
         {
-            world.Damage.Decide(within: EnrageAt + TeaDamageChecks.P2EnrageLandsAfter - RobotsLeave);
-            world.Damage.AfterCheck(() =>
-            {
-                Leave(Robot.BruteJustice);
-                Leave(Robot.CruiseChaser);
-            });
+            Leave(Robot.BruteJustice);
+            Leave(Robot.CruiseChaser);
         });
     }
 
@@ -282,7 +283,7 @@ public sealed class TeaP2BjCcScenario : IScenario
 
     public void Tick(float delta, float elapsed)
     {
-        if (state is null) return;
+        if (state is null || over) return;
         TouchNisis();
         PopMines();
         DrainShield(delta);
@@ -293,7 +294,8 @@ public sealed class TeaP2BjCcScenario : IScenario
 
     private SimEnemy? RobotOf(Robot robot) => robot == Robot.BruteJustice ? bruteJustice : cruiseChaser;
 
-    private bool Up(Robot robot) => RobotOf(robot) is { IsActive: true } && !down[(int)robot];
+    // One in an enrage of its own does nothing else any more.
+    private bool Up(Robot robot) => RobotOf(robot) is { IsActive: true } && !down[(int)robot] && enraged != robot;
 
     private void CastBy(Robot robot, EnemyAction action, CastTarget target = default)
     {
@@ -317,6 +319,12 @@ public sealed class TeaP2BjCcScenario : IScenario
         world.Damage.Begin(TeaDamageChecks.P2);
         world.Damage.Track(bruteJustice, TeaDamageChecks.RobotHealth);
         world.Damage.Track(cruiseChaser, TeaDamageChecks.RobotHealth);
+        world.Damage.EndsWhenBeaten(RobotsLeave, EnrageAt + TeaDamageChecks.P2EnrageLandsAfter, CallOff);
+        if (world.Damage.Racing)
+        {
+            world.Damage.WhenBeaten(bruteJustice, () => GoDown(Robot.BruteJustice));
+            world.Damage.WhenBeaten(cruiseChaser, () => GoDown(Robot.CruiseChaser));
+        }
         punisher = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Helper, NameId: BNpcNameId.BruteJustice, Level: Level,
             Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper,
@@ -372,6 +380,41 @@ public sealed class TeaP2BjCcScenario : IScenario
         }
     }
 
+    private static EnemyAction Enrage(Robot robot) => robot == Robot.BruteJustice ? TeaActions.FinalSentenceEnrage : TeaActions.EternalDarknessP2;
+
+    // Its HP is out. Retail has it finish an attack it has begun; here it goes at once. The other one enrages on its own,
+    // unless both are about to anyway. UNVERIFIED: that it waits for Cruise Chaser to come out of his shield.
+    private void GoDown(Robot robot)
+    {
+        if (RobotOf(robot) is not { IsActive: true } boss || down[(int)robot]) return;
+        down[(int)robot] = true;
+        boss.CallOffActions();
+        WarpOut(robot, boss);
+        var other = robot == Robot.BruteJustice ? Robot.CruiseChaser : Robot.BruteJustice;
+        if (Clock < EnrageAt - TeaDamageChecks.P2EnrageLandsAfter) world.Events.Add(EnragesAloneAfter, () => EnrageAlone(other));
+    }
+
+    private void EnrageAlone(Robot robot)
+    {
+        if (!Up(robot)) return;
+        var boss = RobotOf(robot)!;
+        if (boss.HasStatus(StatusId.Invincibility))
+        {
+            world.Events.Add(EnragesAloneAfter, () => EnrageAlone(robot));
+            return;
+        }
+        enraged = robot;
+        boss.CallOffActions();
+        boss.Cast(Enrage(robot));
+        world.Events.Add(TeaDamageChecks.P2EnrageLandsAfter, () => world.Damage.MustBeBeaten(boss, Enrage(robot).ActionId, TeaDamageChecks.P2.KillsAfter));
+    }
+
+    private void CallOff()
+    {
+        over = true;
+        world.CallOffMechanics(bruteJustice, cruiseChaser);
+    }
+
     // A cast yet to go off goes down with it; an action already going off finishes first.
     private void Leave(Robot robot)
     {
@@ -381,7 +424,7 @@ public sealed class TeaP2BjCcScenario : IScenario
         LeaveWhenFree(robot, boss);
     }
 
-    // Untargetable and warped out; the intermission brings both back.
+    // The intermission brings both back.
     private void LeaveWhenFree(Robot robot, SimEnemy boss)
     {
         if (boss.AnimationLock)
@@ -389,12 +432,17 @@ public sealed class TeaP2BjCcScenario : IScenario
             world.Events.Add(0.1f, () => LeaveWhenFree(robot, boss));
             return;
         }
+        WarpOut(robot, boss);
+    }
+
+    private void WarpOut(Robot robot, SimEnemy boss)
+    {
         boss.Follow(null);
         boss.SetTarget(null);
         boss.SetTargetable(false);
         boss.SetVisibleInEnemyList(false);
         boss.PlayActionTimeline(ActionTimelineId.WarpStart);
-        world.Events.Add(Judging.None, 2f, boss.Despawn);
+        world.Events.AddLasting(2f, boss.Despawn);
         DiagnosticLog.Info($"[TeaP2BjCc] {robot} down.");
     }
 

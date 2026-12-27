@@ -209,7 +209,7 @@ public sealed class ScenarioSession
                 DiagnosticLog.Warn($"[ScenarioSession.Start] zone/phase/scenario.Run threw -- scenario load aborted here: {e}");
                 throw;
             }
-            if (Plugin.Config.EnableMechanicResultMarks) markHelper = world.SpawnEnemy(MarkHelper);
+            if (Plugin.Config.EnableMechanicResultMarks) markHelper = world.SpawnFixture(MarkHelper);
         }
         // Both host and peer: RunInstanceEvents carries no RNG/AI/damage-check dependency.
         Scenario.RunInstanceEvents(world);
@@ -414,7 +414,7 @@ public sealed class ScenarioSession
 #if DEBUG
         AnoMech.Windows.DamageDebugWindow.Instance?.Freeze();
 #endif
-        world.Events.Add(FreezeDelaySeconds, () =>
+        world.Events.AddLasting(FreezeDelaySeconds, () =>
         {
             Paused = true;
             world.BotAttacks.Interrupt();

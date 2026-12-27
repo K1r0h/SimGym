@@ -16,6 +16,9 @@ internal static class FruDamageChecks
 
     public const float UsurperLeaves = 0.2f;
     public const float OracleLeaves = 0.2f;
+    // The script ends those phases, not the damage: they lose HP down to here until it does. UNVERIFIED: that they can't be
+    // killed; the strongest parties leave the Usurper 7%, the Oracle 9% and the veil 20%.
+    public const float Holds = 0.01f;
     // UNVERIFIED: Gaia breaks the veil once it is about this far down; above it, only its HP running out does.
     public const float VeilBreaks = 0.5f;
 

@@ -58,7 +58,7 @@ public class TeaP3AlexanderPrimeScenarioTests
     }
 
     private static NegativeRun<TeaP3AlexanderPrimeScenario> AlexanderPrime(PartyRole player)
-        => Negative<TeaP3AlexanderPrimeScenario>(player).Overrides<TeaP3AlexanderPrimeStateOverrides>(Pin);
+        => Negative<TeaP3AlexanderPrimeScenario>(player).WithoutDamageChecks().Overrides<TeaP3AlexanderPrimeStateOverrides>(Pin);
 
     private static ScenarioRun Run(PartyRole player, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool alexanderPrimeNorth = false,
         params Takeover[] takeovers)
@@ -71,6 +71,7 @@ public class TeaP3AlexanderPrimeScenarioTests
                 Pin((TeaP3AlexanderPrimeStateOverrides)o);
                 ((TeaP3AlexanderPrimeStateOverrides)o).AlexanderPrimeNorth = alexanderPrimeNorth;
             },
+            Configure = c => c.DamageChecks = false,
             Takeovers = takeovers,
             Probe = probe,
         });
@@ -1008,6 +1009,7 @@ public class TeaP3AlexanderPrimeScenarioTests
             StopAt = 290f,
             WriteArtifactsOnFailure = false,
             Overrides = o => Pin((TeaP3AlexanderPrimeStateOverrides)o),
+            Configure = c => c.DamageChecks = false,
             Takeovers = [new Takeover(274f, null)],
             Probe = p => mainTank ??= p.Member(MainTank)!.EntityId.ToString("X8"),
         });

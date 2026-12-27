@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 
 namespace AnoMech.Core.Game;
@@ -100,10 +101,21 @@ public sealed class EventScheduler
 
     // For an entry whose bearing on where people stand is known.
     public void Add(Judging judging, float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => Insert(Reach.Phase, judging, offset, action, file, line);
+
+    // What follows a phase that may end early (DamageRace.AfterPhase): it moves with that end.
+    internal void AddAfterPhase(Judging judging, float offset, Action action, string file, int line)
+        => Insert(Reach.After, judging, offset, action, file, line);
+
+    // No part of the mechanics, so it comes when it was due however the phase ends: a button's effect, a corpse fading.
+    public void AddLasting(float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => Insert(Reach.Lasting, Judging.Unknown, offset, action, file, line);
+
+    private void Insert(Reach reach, Judging judging, float offset, Action action, string file, int line)
     {
         var time = elapsed + MathF.Max(0f, offset);
         var index = entries.FindIndex(e => e.Time > time);
-        var entry = new Entry(time, action, judging, $"{Path.GetFileName(file)}:{line}");
+        var entry = new Entry(time, action, judging, $"{Path.GetFileName(file)}:{line}", reach);
         if (index < 0) entries.Add(entry);
         else entries.Insert(index, entry);
     }
@@ -142,6 +154,16 @@ public sealed class EventScheduler
     // Drops what is still to come; the run's clock goes on.
     public void Cut() => entries.Clear();
 
+    // The phase ends this many seconds after its time, or before it if negative: the rest of it never comes, and
+    // what follows it moves along.
+    internal void EndPhase(float late)
+    {
+        var kept = entries.Where(e => e.Reach != Reach.Phase)
+            .Select(e => e.Reach == Reach.After ? e with { Time = e.Time + late } : e).OrderBy(e => e.Time).ToList();
+        entries.Clear();
+        entries.AddRange(kept);
+    }
+
     public void Clear()
     {
         entries.Clear();
@@ -150,5 +172,7 @@ public sealed class EventScheduler
         LastNews = float.NegativeInfinity;
     }
 
-    private readonly record struct Entry(float Time, Action Action, Judging Judging, string Source);
+    private enum Reach { Phase, After, Lasting }
+
+    private readonly record struct Entry(float Time, Action Action, Judging Judging, string Source, Reach Reach);
 }

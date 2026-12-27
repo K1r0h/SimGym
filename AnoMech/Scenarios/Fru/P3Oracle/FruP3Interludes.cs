@@ -47,7 +47,7 @@ internal sealed class FruP3Interludes(FruP3Stage stage)
         {
             stage.SpawnOracle(new Placement(ArrivalSpot, MathF.PI), SpawnVisibility.HiddenUntilShown);
             world.Damage.Begin(FruDamageChecks.P3);
-            world.Damage.Track(stage.Oracle, FruDamageChecks.OracleHealth, FruDamageChecks.OracleLeaves);
+            world.Damage.Track(stage.Oracle, FruDamageChecks.OracleHealth, FruDamageChecks.OracleLeaves, lowest: FruDamageChecks.Holds);
         });
         world.Events.Add(Judging.Shown, 1.61f, () => stage.OracleBattleTalk(0x1A));
         // Retail makes her visible without a timeline; the Oracle of P4 comes in with this one.
