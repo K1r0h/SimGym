@@ -1,3 +1,4 @@
+using AnoMech.Core.SimObjects;
 using System.Collections.Generic;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
@@ -46,6 +47,9 @@ public interface IBattleCharaProxy
     bool IsDrawObjectVisible { get; }
 
     byte ModelState { get; }
+
+    // The look it wears now, as a spawn packet carries it.
+    NpcAppearance? Appearance { get; }
 
     // ── Casting ──────────────────────────────────────────────────────────────
 

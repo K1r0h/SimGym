@@ -9,6 +9,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P3Oracle;
 
@@ -394,7 +395,7 @@ public class BotAttacksTests
         Assert.That(shown, Is.Empty);
     }
 
-    private static IEnumerable<Type> OtherFights() => ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone is not FruZone).Select(s => s.GetType());
+    private static IEnumerable<Type> OtherFights() => ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone is not (FruZone or TeaZone)).Select(s => s.GetType());
 
     [TestCaseSource(nameof(OtherFights))]
     public void OtherFightsHaveNone(Type scenario) => Assert.That(Play(scenario, stopAt: 60f, player: PartyRole.MainTank).Shown, Is.Empty);

@@ -5,7 +5,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Tests;
 
-// Nobody at the keyboard, unless a test holds a movement key.
+// Nobody at the keyboard, unless a test holds a movement key or presses an action.
 internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted { add { } remove { } }
@@ -16,7 +16,18 @@ internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
     public bool FreezeActions { get; set; }
     public bool IsJumping => false;
     public bool IsAutoAttacking => false;
-    public bool PollActionUsed() => false;
+
+    // The player's next frame sees a press once.
+    private bool pressed;
+    public void PressAction() => pressed = true;
+
+    public bool PollActionUsed()
+    {
+        var used = pressed;
+        pressed = false;
+        return used;
+    }
+
     public bool PollCancelCast() => false;
     public IReadOnlyCollection<(uint ActionId, ActionType Type)> RecentActions => [];
 

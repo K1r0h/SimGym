@@ -20,6 +20,9 @@ internal sealed record ScenarioRunOptions
     // Called after every frame; see ScenarioProbe.
     public Action<ScenarioProbe>? Probe { get; init; }
 
+    // The fake game as the run ended, before it's torn down.
+    public Action<FakeGame>? Finished { get; init; }
+
     // Writes the artifact folder even for a passing run.
     public bool AlwaysWriteArtifacts { get; init; }
 
@@ -157,6 +160,7 @@ internal sealed record ScenarioRun(
         }
 
         var endTime = game.World.Events.Elapsed;
+        options.Finished?.Invoke(fake);
         if (options.TimelinePath is { } timelinePath)
             fake.Timeline.Write(timelinePath);
         string? artifacts = null;
@@ -232,6 +236,9 @@ internal sealed class ScenarioProbe(Game game, TraceLog log, Func<IEnumerable<Ao
 
     // The player keeps walking from now on, as far as stillness mechanics can tell.
     public void HoldMovementInput() => ((FakeLocalPlayerInput)Natives.PlayerInput).MovementInputActive = true;
+
+    // The player presses an instant action this frame.
+    public void PressAction() => ((FakeLocalPlayerInput)Natives.PlayerInput).PressAction();
 
     public void Log(string message) => log.Add("PROBE", message);
 

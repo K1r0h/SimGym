@@ -11,6 +11,7 @@ namespace AnoMech.Scenarios.Tea.I1LimitCut;
 public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
 {
     public string Name => "1256";
+    public string Group => "NA";
 
     private const float Exact = 0f;
     private const float EvenBehindCruiseChaser = 3f;
@@ -22,11 +23,16 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
 
     private TeaI1LimitCutState state = null!;
     private SimWorld world = null!;
+    private float startedAt;
+
+    // Seconds since the phase began: in a full pull it starts late.
+    private float Clock => world.Events.Elapsed - startedAt;
 
     public void Run(TeaI1LimitCutState stateParam, SimWorld worldParam)
     {
         state = stateParam;
         world = worldParam;
+        startedAt = world.Events.Elapsed;
         var ai = new AiManager(world);
 
         ai.Move(0.3f, StackInCentre);
@@ -168,7 +174,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
     private IAiMove InHalves(params Vector2?[] byNumber)
     {
         for (var number = 1; number <= 8; number++)
-            if (byNumber[number - 1] is { } spot && OddAhead(number, world.Events.Elapsed) is { } odd)
+            if (byNumber[number - 1] is { } spot && OddAhead(number, Clock) is { } odd)
                 byNumber[number - 1] = BehindPlayerOdd(odd, spot);
         var heading = float.DegreesToRadians(FirstHalfHeading());
         return AiMove.Create(byNumber).Assignments(state.Numbers).ApplyPositions(p =>

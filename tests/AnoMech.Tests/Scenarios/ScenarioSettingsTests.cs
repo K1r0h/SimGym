@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
+using AnoMech.Scenarios.Tea;
 
 namespace AnoMech.Tests;
 
@@ -39,6 +40,35 @@ public class ScenarioSettingsTests
         "FruP5FulgentBladeStateOverrides.AkhMornLeftPick", "FruP5FulgentBladeStateOverrides.AkhMornRightPick",
         "FruP5ParadiseRegainedStateOverrides.Rotation",
     ];
+
+    private static IEnumerable<TestCaseData> TeaScenarios()
+        => ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone is TeaZone).Select(s => new TestCaseData(s).SetName($"{{m}}({s.DisplayName()})"));
+
+    [TestCaseSource(nameof(TeaScenarios))]
+    public void EveryTeaChoiceSetsItsOwnOverrideAndGoesBack(IScenario scenario)
+    {
+        var clean = Read(scenario.SettingsOverrides!);
+        var covered = new HashSet<string>();
+        foreach (var setting in scenario.Settings!.Pages.SelectMany(page => page.Settings))
+        {
+            var values = new HashSet<string>();
+            string? own = null;
+            for (var i = 1; i < setting.Choices.Count; i++)
+            {
+                setting.Selected = i;
+                Assert.That(setting.Selected, Is.EqualTo(i), setting.Heading);
+                var changed = Read(scenario.SettingsOverrides!).Where(leaf => leaf.Value != clean[leaf.Key]).ToList();
+                Assert.That(changed, Has.Count.EqualTo(1), $"{setting.Heading}: {setting.Choices[i]}");
+                Assert.That(own ??= changed[0].Key, Is.EqualTo(changed[0].Key), setting.Heading);
+                Assert.That(values.Add(changed[0].Value.Value), $"{setting.Heading}: {setting.Choices[i]} is what another choice is");
+            }
+            Assert.That(covered.Add(own!), $"{setting.Heading} sets what another setting does");
+            setting.Selected = 0;
+            Assert.That(Read(scenario.SettingsOverrides!), Is.EqualTo(clean), setting.Heading);
+        }
+        // A full pull always plays its phases whole.
+        Assert.That(clean.Keys.Where(path => !covered.Contains(path) && !(scenario is TeaFullPullScenario && path.EndsWith(".Practice"))), Is.Empty);
+    }
 
     private static IEnumerable<TestCaseData> FruScenarios()
         => ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone is FruZone || s.FullName().StartsWith("Futures Rewritten"))

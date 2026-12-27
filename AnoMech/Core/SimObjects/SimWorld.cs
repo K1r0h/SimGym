@@ -100,9 +100,12 @@ public sealed class SimWorld : ISimObject, IDisposable
         => CreateTether(End.Fixed(a), End.FarthestPlayer(), tetherId, duration, debuffStatusId);
 
 
+    private bool IsTethered(SimCharacter who, ushort tetherId)
+        => children.OfType<SimTether>().Any(t => t.IsActive && t.TetherId == tetherId && (t.A == who || t.B == who));
+
     private SimTether CreateTether(ITetherEnd from, ITetherEnd to, ushort tetherId, float duration, ushort debuffStatusId)
     {
-        var tether = new SimTether(from, to, new TetherContext(Party.Find, tetherId, Rng), debuffStatusId, duration, SimEvents);
+        var tether = new SimTether(from, to, new TetherContext(Party.Find, tetherId, Rng, IsTethered), debuffStatusId, duration, SimEvents);
         children.Add(tether);
         return tether;
     }
@@ -191,6 +194,10 @@ public sealed class SimWorld : ISimObject, IDisposable
     // Plays for the rest of the run, replacing any track already playing.
     public void PlayBgm(ushort bgmId, float secondsIn = 0f)
         => children.SetSingleton(new SimBgm()).Play(bgmId, secondsIn);
+
+    // What the duty syncs everyone to; the level cap for one that doesn't.
+    public byte DutyLevel => Natives.Data.DutyLevel(Map.TerritoryId) ?? MaxLevel;
+    public const byte MaxLevel = 100;
 
     // The fight's own change of track (IBgm.Switch); nothing while music is suppressed. Each client
     // plays its own music, so it belongs in RunInstanceEvents.

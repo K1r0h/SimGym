@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.Game.Ai;
@@ -23,7 +26,52 @@ public static class JobRotations
     // Seconds the leap out and back takes; its user has to stay put for them.
     public static readonly IReadOnlyDictionary<uint, float> Leaps = new Dictionary<uint, float> { [HighJump] = 1.5f };
 
-    public static JobRotation? Of(byte classJob) => Jobs.GetValueOrDefault((JobId)classJob);
+    public static JobRotation? Of(byte classJob, byte level = SimWorld.MaxLevel)
+        => Jobs.GetValueOrDefault((JobId)classJob) is not { } rotation ? null : level >= SimWorld.MaxLevel ? rotation : AtLevel(rotation, level);
+
+    private const int MostWeaves = 2;
+
+    // What the button was before a trait turned it into this. An action with nothing before it is left out.
+    private static readonly Dictionary<uint, uint> Before = new()
+    {
+        [PrimalRuination] = FellCleave, [Expiacion] = 29, [Imperator] = 7383, [BladeOfFaith] = HolySpirit, [BladeOfTruth] = HolySpirit, [BladeOfValor] = HolySpirit,
+        [GlareIii] = 16533, [GlareIv] = 16533, [MedicaIii] = 133, [BroilIv] = 16541, [Concitation] = 186,
+        [HeavensThrust] = 84, [ChaoticSpring] = 88, [LanceBarrage] = 78, [SpiralBlow] = 87,
+        [LeapingOpo] = 53, [RisingRaptor] = 54, [PouncingCoeurl] = 56, [ElixirBurst] = 3545, [RisingPhoenix] = 25882, [PhantomRush] = 3543,
+        [HeartbreakShot] = 110, [HighThunder] = 153,
+    };
+
+    private static uint? KnownAt(uint action, byte level)
+    {
+        for (uint? known = action; known is { } id; known = Before.TryGetValue(id, out var older) ? older : null)
+            if (Natives.Data.Action(id)?.ClassJobLevel <= level) return id;
+        return null;
+    }
+
+    private static JobRotation AtLevel(JobRotation rotation, byte level) => rotation with
+    {
+        Opener = AtLevel(rotation.Opener, level),
+        Bursts = rotation.Bursts.Select(steps => AtLevel(steps, level)).Where(steps => steps.Length > 0).ToArray(),
+        Loop = rotation.Loop.Select(steps => AtLevel(steps, level)).Where(steps => steps.Length > 0).ToArray(),
+        OnTheMove = rotation.OnTheMove.Select(action => KnownAt(action, level)).OfType<uint>()
+            .Where(action => Natives.Data.Action(action)?.CastSeconds == 0f).ToArray(),
+    };
+
+    // The weaves of a round that is left out go to the one before it.
+    private static RotationStep[] AtLevel(RotationStep[] steps, byte level)
+    {
+        var known = new List<RotationStep>();
+        foreach (var step in steps)
+        {
+            var weaves = step.Weaves.Select(weave => KnownAt(weave, level)).OfType<uint>();
+            if (KnownAt(step.Action, level) is { } action)
+                // Requiescat's Holy Spirits have no cast.
+                known.Add(step with { Action = action, Weaves = weaves.ToArray(), CastSeconds = action == HolySpirit ? 0f : step.CastSeconds });
+            else if (known.Count > 0)
+                known[^1] = known[^1] with { Weaves = known[^1].Weaves.Concat(weaves).Distinct().Take(MostWeaves).ToArray() };
+        }
+        return known.ToArray();
+    }
 
     private static RotationStep Use(uint action, params uint[] weaves) => new(action, weaves);
     private static RotationStep Instantly(uint action, params uint[] weaves) => new(action, weaves) { CastSeconds = 0f };

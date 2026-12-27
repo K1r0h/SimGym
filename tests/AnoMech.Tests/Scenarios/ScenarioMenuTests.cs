@@ -1,5 +1,6 @@
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
+using AnoMech.Scenarios.Tea;
 
 namespace AnoMech.Tests;
 
@@ -10,7 +11,7 @@ public class ScenarioMenuTests
     private static IZone Fru => Catalog.Zones.Single(zone => zone == FruZone.P1.Zone);
 
     private static IEnumerable<TestCaseData> OtherFights()
-        => Catalog.Zones.Where(zone => zone != Fru).Select(zone => new TestCaseData(zone).SetArgDisplayNames(zone.Name));
+        => Catalog.Zones.Where(zone => zone is not (FruZone or TeaZone)).Select(zone => new TestCaseData(zone).SetArgDisplayNames(zone.Name));
 
     [Test]
     public void AFightWithFullPhasesIsLaidOutByPhase()
@@ -28,6 +29,20 @@ public class ScenarioMenuTests
                 Is.EqualTo(new[] { "Diamond Dust", "Mirror, Mirror", "Light Rampant", "Intermission" }));
             Assert.That(menu.Phases[2].Mechanics.Select(entry => entry.Label), Is.EqualTo(new[] { "Ultimate Relativity", "Apocalypse" }));
             Assert.That(menu.Phases[3].Mechanics.Select(entry => entry.Label), Is.EqualTo(new[] { "Darklit Dragonsong", "Crystallize Time" }));
+        });
+    }
+
+    [Test]
+    public void TheEpicOfAlexanderIsLaidOutByPhaseToo()
+    {
+        var menu = Catalog.MenuOf(TeaZone.P1.Zone);
+        Assert.Multiple(() =>
+        {
+            Assert.That(menu.Flat.Select(entry => entry.Label), Is.EqualTo(new[] { "Full pull (P1 to P4)" }));
+            Assert.That(menu.Phases.Select(phase => phase.Full?.Label ?? phase.Mechanics.Single().Label),
+                Is.EqualTo(new[] { "Phase 1", "Limit Cut", "Phase 2", "Temporal Stasis", "Phase 3", "Phase 4" }));
+            Assert.That(menu.Phases.Single(phase => phase.Title == "Phase 3").Mechanics.Select(entry => entry.Label), Is.EqualTo(new[] { "Wormhole" }));
+            Assert.That(Catalog.ListedZones, Has.None.InstanceOf<TeaZone>());
         });
     }
 

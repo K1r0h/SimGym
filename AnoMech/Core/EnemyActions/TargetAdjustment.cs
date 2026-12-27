@@ -62,6 +62,13 @@ public static class Targets
         return counted;
     });
 
+    public static ITargetAdjustment Only(SimCharacter who) => Where((_, h) => h == who);
+
+    public static ITargetAdjustment AllBut(SimCharacter who) => Where((_, h) => h != who);
+
+    // For a rule only one action has. It may add someone the area didn't catch.
+    public static ITargetAdjustment Picked(Func<EnemyActionContext, IReadOnlyList<SimCharacter>, IEnumerable<SimCharacter>> pick) => new Pick(pick);
+
     private static Pick Where(Func<EnemyActionContext, SimCharacter, bool> keep)
         => new((ctx, hits) => hits.Where(h => keep(ctx, h)));
 

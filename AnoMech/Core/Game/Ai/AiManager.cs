@@ -109,6 +109,20 @@ public sealed class AiManager
         }, file, line);
     }
 
+    // `target` is read when the press happens and a null one skips it; no `target` presses on themselves.
+    public void UseAction(float time, PartyRole role, Func<byte, uint> actionForJob, Func<SimCharacter?>? target = null,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => world.Events.Add(Judging.None, time - startsAt, () =>
+        {
+            if (world.Party.Get(role) is not ISimPartyMember member) return;
+            var at = target?.Invoke();
+            if (target is null || at is not null) member.UseAction(actionForJob(member.ClassJob), at);
+        }, file, line);
+
+    public void UseAction(float time, PartyRole role, uint actionId, Func<SimCharacter?>? target = null,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => UseAction(time, role, _ => actionId, target, file, line);
+
     public void Automarker(float time, Func<Dictionary<PartyRole, Sign>> mapping, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         world.Events.Add(Judging.None, time - startsAt, () =>

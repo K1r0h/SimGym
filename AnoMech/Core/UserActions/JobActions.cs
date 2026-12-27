@@ -285,13 +285,13 @@ internal static unsafe class JobActions
         new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
-    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, Shirk = 7537, PassageOfArms = 7385;
+    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, Shirk = 7537, PassageOfArms = 7385, WardensPaean = 3561;
     public const ushort PassageOfArmsStatus = 1175;
     public const ushort SprintStatus = 50;
 
     // Resolved even with the module off: they change how a mechanic plays out, not just a rotation.
     private static readonly HashSet<uint> AlwaysResolved =
-        [Sprint, ArmsLength, Surecast, Provoke, Shirk, .. TankStances.All.SelectMany(stance => new[] { stance.Action, stance.Release })];
+        [Sprint, ArmsLength, Surecast, Provoke, Shirk, Esuna.ActionId, WardensPaean, .. TankStances.All.SelectMany(stance => new[] { stance.Action, stance.Release })];
 
     private static readonly Dictionary<uint, IActionEffect[]> Actions = new()
     {
@@ -344,14 +344,14 @@ internal static unsafe class JobActions
         [7562] = [Status(1204, 21f)],        // Lucid Dreaming
 
         // Cleanses
-        [7568] = [Dispel()],   // Esuna
-        [3561] = [PaeanBarrier(), Dispel()],   // The Warden's Paean (that the barrier stops the next debuff is not modelled)
+        [Esuna.ActionId] = [Dispel()],   // Esuna
+        [WardensPaean] = [PaeanBarrier(), Dispel()],   // The Warden's Paean (that the barrier stops the next debuff is not modelled)
 
         // Tank LB3
-        [199]   = [TargetStatus(196, 8f)],    // Last Bastion
-        [4240]  = [TargetStatus(863, 8f)],    // Land Waker
-        [4241]  = [TargetStatus(864, 8f)],    // Dark Force
-        [17105] = [TargetStatus(1931, 8f)],   // Gunmetal Soul
+        [199]   = [LimitBreakStatus(196, 8f)],    // Last Bastion
+        [4240]  = [LimitBreakStatus(863, 8f)],    // Land Waker
+        [4241]  = [LimitBreakStatus(864, 8f)],    // Dark Force
+        [17105] = [LimitBreakStatus(1931, 8f)],   // Gunmetal Soul
 
         // WAR
         [37] = [Combo(Gauge(WarBeast, 10))],   // Maim
@@ -883,6 +883,27 @@ internal static unsafe class JobActions
         }
     }
 
+    // What a mitigation does below the level its trait upgrades it at. UNVERIFIED which of its two statuses Sheltron gives.
+    private static readonly Dictionary<uint, (byte UpgradedAt, IActionEffect[] Effects)> BeforeUpgrade = new()
+    {
+        [17] = (92, [Status(74, 15f)]),   // Sentinel
+        [3542] = (82, [Status(728, 6f)]),   // Sheltron
+        [44] = (92, [Status(89, 15f)]),   // Vengeance
+        [3551] = (82, [Status(735, 6f)]),   // Raw Intuition
+        [16464] = (82, [TargetStatus(1858, 6f)]),   // Nascent Flash
+        [3636] = (92, [Status(747, 15f)]),   // Shadow Wall
+        [16148] = (92, [Status(1834, 15f)]),   // Nebula
+        [16161] = (82, [TargetStatus(1840, 7f)]),   // Heart of Stone
+    };
+
+    private static bool TryGetEffects(uint actionId, out IActionEffect[] effects)
+    {
+        effects = [];
+        if (!Actions.TryGetValue(actionId, out var upgraded)) return false;
+        effects = BeforeUpgrade.TryGetValue(actionId, out var older) && Plugin.Game?.World.DutyLevel < older.UpgradedAt ? older.Effects : upgraded;
+        return true;
+    }
+
     public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 
     // What the action does, whoever used it.
@@ -891,7 +912,7 @@ internal static unsafe class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
-        if (!Actions.TryGetValue(actionId, out var effects)) return;
+        if (!TryGetEffects(actionId, out var effects)) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng, (caster as SimPlayer)?.Link);
         foreach (var effect in effects) effect.Apply(ctx);
     }
@@ -1009,6 +1030,7 @@ internal static unsafe class JobActions
     private static IActionEffect Gauge(ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount);
     private static IActionEffect SetGauge(ResourceGauge gauge, int value) => new SetGaugeEffect(gauge, value);
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);
+    private static IActionEffect LimitBreakStatus(ushort statusId, float duration) => new LimitBreakStatusEffect(statusId, duration);
     private static IActionEffect TargetStatus(ushort statusId, float duration, ushort? statusParam = null) => new TargetStatusEffect(statusId, duration, statusParam);
     private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null) => new EnemyStatusEffect(statusId, duration, statusParam);
     private static IActionEffect While(ushort statusId, bool spend, IActionEffect[] held, params IActionEffect[] otherwise) => new HoldingEffect(statusId, spend, held, otherwise);

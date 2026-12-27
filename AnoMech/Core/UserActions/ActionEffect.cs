@@ -125,6 +125,37 @@ internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort
     });
 }
 
+// When a staggered status lands: on the caster OnCaster seconds after the action, then on each other
+// recipient EachNext seconds after the one before.
+public readonly record struct StatusLanding(float OnCaster, float EachNext);
+
+// Leaf: a tank LB3's status, at the press unless the zone staggers it (IZone.TankLimitBreakLanding).
+internal sealed class LimitBreakStatusEffect(ushort statusId, float duration) : IActionEffect
+{
+    private readonly TargetStatusEffect atThePress = new(statusId, duration);
+
+    public void Apply(ActionContext ctx)
+    {
+        if (Plugin.Game is not { Zone.TankLimitBreakLanding: { } landing } game)
+        {
+            atThePress.Apply(ctx);
+            return;
+        }
+        ctx.OnServer(() =>
+        {
+            var members = ActionTargets.Friendly(ctx).OrderBy(m => !ReferenceEquals(m, ctx.Caster)).ToList();
+            for (var k = 0; k < members.Count; k++)
+            {
+                var member = members[k];
+                game.Events.Add(landing.OnCaster + landing.EachNext * k, () =>
+                {
+                    if (member.IsAlive()) ctx.Grant(member, statusId, duration, null);
+                });
+            }
+        });
+    }
+}
+
 // Leaf: debuff the enemies the action hits (Reprisal).
 internal sealed class EnemyStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {

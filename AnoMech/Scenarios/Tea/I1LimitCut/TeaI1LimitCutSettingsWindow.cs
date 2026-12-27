@@ -13,30 +13,6 @@ public sealed class TeaI1LimitCutSettingsWindow
     private static readonly string[] AxisLabels = ["Random", "N/S", "NE/SW", "E/W", "SE/NW"];
     private static readonly string[] NumberLabels = ["Random", "1", "2", "3", "4", "5", "6", "7", "8"];
 
-    // Solo, the player's own number sits in this panel; a host assigns seats from the Multiplayer
-    // window.
-    public void Draw()
-    {
-        var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
-        {
-            Overrides.FirstBlasterAxis = null;
-            if (solo) Overrides.Number.Mine = null;
-        }
-
-        if (SettingsGrid.Begin("##tealimitcut"))
-        {
-            SettingsGrid.Row("First Hawk Blasters:");
-            var axis = (Overrides.FirstBlasterAxis ?? -1) + 1;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##tealcaxis", ref axis, AxisLabels, AxisLabels.Length))
-                Overrides.FirstBlasterAxis = axis == 0 ? null : axis - 1;
-
-            if (solo) DrawPlayerRows();
-            SettingsGrid.End();
-        }
-    }
-
     public void DrawPerPlayer()
     {
         if (ImGui.Button("Auto")) Overrides.Number.Clear();

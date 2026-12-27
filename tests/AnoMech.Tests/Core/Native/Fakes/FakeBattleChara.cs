@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
@@ -50,6 +51,10 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public float HitboxRadius => Actor?.HitboxRadius ?? 0f;
 
     // ── Model ────────────────────────────────────────────────────────────────
+
+    private static float Float(uint bits) => BitConverter.UInt32BitsToSingle(bits);
+
+    public NpcAppearance? Appearance => Actor is null ? null : new NpcAppearance();
 
     public bool HasDrawObject => Actor?.HasDrawObject ?? false;
 
@@ -242,6 +247,12 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
                 break;
             case 0xE1: // push, p1 = heading, p2 = distance x10000, p3 = duration x10000
                 Actor?.StartPush(arg1 / (float)ushort.MaxValue * MathF.Tau - MathF.PI, arg2 / 10000f, arg3 / 10000f);
+                break;
+            case 0x602: // forced march step, p1..p3 = point, p4 = heading, p5 = speed (float bits)
+                Actor?.StartMarch(new Vector3(Float(arg1), Float(arg2), Float(arg3)), Float(arg4), Float(arg5));
+                break;
+            case 0x603: // forced march end, p1..p3 = point, p4 = heading
+                Actor?.EndMarch(new Vector3(Float(arg1), Float(arg2), Float(arg3)), Float(arg4));
                 break;
             case 0xDF: // ice slide, p1 = x<<16|y, p2 = z<<16|rotation
                 Actor?.StartSlide(

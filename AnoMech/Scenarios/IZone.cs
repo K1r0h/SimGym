@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 
 namespace AnoMech.Scenarios;
 
@@ -22,5 +23,8 @@ public interface IZone
     DutyInitData DutyInitData { get; }
 
     // Zone-wide setup, first in the cascade.
+    // When a tank LB3's status lands on the party, where the fight's timing leaves no room to have it at the press.
+    StatusLanding? TankLimitBreakLanding => null;
+
     void Run(SimWorld world) { }
 }

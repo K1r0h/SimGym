@@ -11,6 +11,8 @@ using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 using AnoMech.Scenarios.Fru.P5Pandora;
+using AnoMech.Scenarios.Tea;
+using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Scenarios.Fru.FruConstants;
 
@@ -238,7 +240,7 @@ public class FruDamageCheckTests
     }
 
     private static IEnumerable<Type> ScenariosWithoutChecks()
-        => ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone is not FruZone || s.Scope == ScenarioScope.Mechanic).Select(s => s.GetType());
+        => ScenarioCatalog.Create().Scenarios.Where(s => s is not (TeaFullPullScenario or TeaP1LivingLiquidScenario) && (s.Phase.Zone is not FruZone || s.Scope == ScenarioScope.Mechanic)).Select(s => s.GetType());
 
     [TestCaseSource(nameof(ScenariosWithoutChecks))]
     public void MechanicsAndOtherFightsHaveNone(Type scenario)

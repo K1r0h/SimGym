@@ -69,6 +69,9 @@ public static class EnemyActionEffects
     // Meaning unknown, followed by nothing; there only so the sim sends what retail sends.
     public static IEnemyActionEffect Unknown3D() => new Unknown3DEffect();
 
+    // Lethal short of an invuln, whatever `vulns` say; a death names the tank's own.
+    public static IEnemyActionEffect LethalShortOfInvuln(VulnSpec? vulns = null) => new LethalShortOfInvulnEffect(vulns ?? VulnSpec.None);
+
     // One more stack of the family's `times` status, or the death it completes. Survivors only.
     public static IEnemyActionEffect ApplyRuin(RuinSpec ruin, int times, float duration)
         => new ApplyRuinEffect(ruin, ruin.StatusId(times), times, duration);
@@ -185,6 +188,29 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
     // `cause` "" kills with no explanation of its own.
     private static string? Explain(string? reason, string cause)
         => cause.Length == 0 ? reason : reason is null ? cause : $"{reason}; {cause}";
+}
+
+internal sealed class LethalShortOfInvulnEffect(VulnSpec spec) : IEnemyActionEffect
+{
+    private static readonly ushort[] Invulns = [.. Mitigation.ByStatusId.Where(m => m.Value.Damage >= 1f).Select(m => m.Key)];
+
+    public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+    {
+        foreach (var tank in hits)
+        {
+            var own = tank is ISimPartyMember member ? OwnInvuln((JobId)member.ClassJob) : null;
+            EnemyActionEffects.Damage(Invulns.OrderBy(id => id != own).Aggregate(spec, (s, id) => s.ProtectedBy(id)), Severity.Lethal).Apply(ctx, [tank]);
+        }
+    }
+
+    private static ushort? OwnInvuln(JobId job) => job switch
+    {
+        JobId.Paladin => 82,
+        JobId.Warrior => 409,
+        JobId.DarkKnight => 810,
+        JobId.Gunbreaker => 1836,
+        _ => null,
+    };
 }
 
 internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, int amplitude, bool inActionEffect)
