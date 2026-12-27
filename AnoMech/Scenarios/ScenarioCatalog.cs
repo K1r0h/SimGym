@@ -24,6 +24,7 @@ using AnoMech.Scenarios.Top.P2PartySynergy;
 using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5Sigma;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.I1LimitCut;
 using AnoMech.Scenarios.Tea.I2TemporalStasis;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -136,6 +137,7 @@ public sealed class ScenarioCatalog
         new DsrP5DeathOfTheHeavensScenario(),
         new DsrP6WrothFlamesScenario(),
         new DsrP7ExaflaresEdgeScenario(),
+        new TeaFullPullScenario(),
         new TeaP1LivingLiquidScenario(),
         new TeaI1LimitCutScenario(),
         new TeaP2BjCcScenario(),

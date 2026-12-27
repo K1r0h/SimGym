@@ -17,6 +17,9 @@ namespace AnoMech.Scenarios.Tea.I2TemporalStasis;
 // Scenario time 0 is that robot going untargetable; Temporal Stasis' cast starts 7.55s later.
 public sealed class TeaI2TemporalStasisScenario : IScenario
 {
+    // In a full pull phase 3 brings its own bosses, as Alexander Prime returns.
+    public bool HandsOver { get; init; }
+
     // UNVERIFIED: a pair 4.93y apart lived and one 5.34y apart died.
     private const float HouseArrestWithin = 5f;
     private const float RestrainingOrderBeyond = 30f;
@@ -34,7 +37,7 @@ public sealed class TeaI2TemporalStasisScenario : IScenario
     public string Name => "Temporal Stasis";
     public IPhase Phase => TeaZone.I2;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaI2TemporalStasisAi(), new TeaI2TemporalStasisAi(tuufless: true), TeaI2TemporalStasisAi.Lpdu];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
@@ -109,7 +112,15 @@ public sealed class TeaI2TemporalStasisScenario : IScenario
         world.Events.Add(25.07f, () => bruteJustice?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(25.60f, ResumeTime);
         world.Events.Add(25.8f, DespawnHelpers);
-        world.Events.Add(26.80f, AlexanderPrimeReturns);
+        world.Events.Add(26.80f, () =>
+        {
+            if (!HandsOver)
+            {
+                AlexanderPrimeReturns();
+                return;
+            }
+            foreach (var boss in new[] { alexanderPrime, bruteJustice, cruiseChaser }) boss?.Despawn();
+        });
     }
 
     // Temporal Stasis' end brings the time-stop track; time moving again brings P3's.

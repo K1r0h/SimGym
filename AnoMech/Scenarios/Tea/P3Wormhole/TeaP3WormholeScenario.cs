@@ -26,7 +26,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
     public IPhase Phase => TeaZone.P3;
     public bool SupportsMultiplayer => true;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP3WormholeAi()];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;

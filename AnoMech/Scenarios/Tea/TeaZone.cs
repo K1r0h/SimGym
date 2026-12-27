@@ -12,6 +12,8 @@ public sealed class TeaZone : IZone
 {
     public static readonly TeaZone Instance = new();
 
+    public static readonly Phase FullPull = new(Instance, "", Weather.FairSkies, Bgm.P1);
+
     // The first intermission, Limit Cut, runs to the P1 track.
     public static readonly Phase P1 = new(Instance, "P1", Weather.FairSkies, Bgm.P1);
     public static readonly Phase I1 = new(Instance, "I1", Weather.FairSkies, Bgm.P1);
@@ -27,14 +29,20 @@ public sealed class TeaZone : IZone
 
     // The arena as Divine Judgment leaves it: the floor's map effects played as the transition plays
     // them, and the arena pieces lit.
-    public static readonly Phase P4 = new(Instance, "P4", Weather.FairSkiesP4, Bgm.P4, init: world =>
+    public static readonly Phase P4 = new(Instance, "P4", Weather.FairSkiesP4, Bgm.P4, init: ShowPerfectAlexandersArena, arrive: world =>
+    {
+        ShowPerfectAlexandersArena(world);
+        foreach (var role in PerRole.All) world.Party.Get(role)?.RemoveStatus(TeaConstants.StatusId.DownForTheCount);
+    });
+
+    private static void ShowPerfectAlexandersArena(SimWorld world)
     {
         world.Map.AddEffect(0x00080004, 2);
         world.Map.AddEffect(0x00020001, 5);
         world.Map.AddEffect(0x00020001, 3);
         world.Map.AddEffect(0x00020001, 4);
         Instance.SpawnArenaFeatures(world);
-    });
+    }
 
     private static readonly (uint LayoutId, uint GimmickId)[] ArenaFeatureLayouts =
     [
@@ -67,6 +75,8 @@ public sealed class TeaZone : IZone
     public void Run(SimWorld world)
     {
         world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
+        world.BotHabits.FaceBoss = true;
+        world.BotAttacks.Enabled = true;
         for (var i = 0; i < ArenaStates.Length; i++)
         {
             var state = ArenaStates[i];

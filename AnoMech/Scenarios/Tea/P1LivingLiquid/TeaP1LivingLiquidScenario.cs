@@ -15,10 +15,13 @@ using static AnoMech.Scenarios.Tea.TeaConstants;
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 // Living Liquid from the pull to its death at the slowest real kill, about 3.4s after the Fluid Swing
-// that follows the second Hand of Parting/Prayer. Scenario time 0 is the pull. The enrage, whose cast
-// would begin about then, is left out.
+// that follows the second Hand of Parting/Prayer. Scenario time 0 is the pull. A party short on damage gets
+// the enrage instead.
 public sealed class TeaP1LivingLiquidScenario : IScenario
 {
+    // How long after the last Fluid Swing the slowest real kill came.
+    private const float DiesAt = 136.35f;
+
     private const float LivingLiquidSpeed = 8.7f;
     private const float LiquidHandSpeed = 9.1f;
     private const float JagdDollSpeed = 8.3f;
@@ -47,7 +50,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     public IPhase Phase => TeaZone.P1;
     public ScenarioScope Scope => ScenarioScope.FullPhase;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP1LivingLiquidAi(), new TeaP1LivingLiquidAi(tuufless: true), TeaP1LivingLiquidAi.Lpdu];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides);
     public object SettingsOverrides => settingsWindow.Overrides;
 
     private readonly TeaP1LivingLiquidSettingsWindow settingsWindow = new();
@@ -214,6 +217,15 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         // UNVERIFIED: both keep their 3.03s auto cadence until Living Liquid dies.
         world.Events.Add(133.41f, LivingLiquidAttack);
         world.Events.Add(133.47f, LiquidHandAttack);
+        world.Events.Add(Judging.None, DiesAt, () =>
+        {
+            world.Damage.Decide(within: TeaDamageChecks.P1EnrageAt + TeaDamageChecks.P1EnrageLandsAfter - DiesAt);
+            world.Damage.AfterCheck(LivingLiquidDies);
+        });
+        world.Events.Add(Judging.None, TeaDamageChecks.P1EnrageAt, () =>
+        {
+            if (state.Objects.LivingLiquid is { Dead: false } boss) boss.Cast(TeaActions.CascadeEnrage);
+        });
         // The run ends as Living Liquid dies; the second set and the orbs go as the first set went at the
         // second Cascade.
         world.Events.Add(136.40f, FadeOutLastHazards);
@@ -239,6 +251,17 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         SoakPuddles();
     }
 
+    // Liquid Hand goes with it.
+    private void LivingLiquidDies()
+    {
+        if (state.Objects.LivingLiquid is { IsActive: true } boss)
+        {
+            boss.CancelCast(CastCancelReason.Cancelled);
+            boss.Defeat(corpseFadeDelay: 2f);
+        }
+        if (state.Objects.LiquidHand is { IsActive: true } hand) hand.FadeOut();
+    }
+
     private void SpawnLivingLiquidAndHelpers()
     {
         state.Objects.LivingLiquid = world.SpawnEnemy(new EnemySpawnConfig(
@@ -247,6 +270,8 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             Placement: new Placement(new Vector3(0f, 0f, -15f), 0f)));
         if (state.Objects.LivingLiquid is { } livingLiquid)
         {
+            world.Damage.Begin(TeaDamageChecks.P1);
+            world.Damage.Track(livingLiquid, TeaDamageChecks.LivingLiquidHealth);
             livingLiquid.SetTarget(party.Get(livingLiquidTank), follow: false);
             livingLiquid.Provoked += by => TurnOnProvoke(by, LivingLiquidProvoked);
         }
@@ -264,6 +289,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             BNpcBaseId: BNpcBaseId.LiquidHand, NameId: BNpcNameId.LiquidHand, Level: Level,
             Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible,
             Placement: new Placement(Vector3.Zero, 0f)));
+        if (state.Objects is { LivingLiquid: { } whole, LiquidHand: { } half }) world.Damage.Split(whole, half, TeaDamageChecks.LiquidHandLeft);
         if (state.Objects.LiquidHand is { } hand) hand.Provoked += by => TurnOnProvoke(by, LiquidHandProvoked);
         SpawnTornadoes(state.FirstTornadoes, firstRages, firstVoidzones, EObjId.FirstVoidzonesEntityId);
     }

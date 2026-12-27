@@ -21,61 +21,6 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
     private static readonly string[] NumberLabels = ["Random", "1", "2", "3", "4", "5", "6", "7", "8"];
     private static readonly string[] YesNoLabels = ["Random", "Yes", "No"];
 
-    // Solo, the player's own rows sit in this panel; a host assigns seats from the Multiplayer window.
-    public void Draw()
-    {
-        var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
-        {
-            Overrides.RestrainingOrderTank = null;
-            Overrides.AlexanderPrimeNorth = null;
-            Overrides.SacramentSpot = null;
-            Overrides.BruteJusticeNorthWest = null;
-            Overrides.PuddlesMirrored = null;
-            if (solo)
-            {
-                Overrides.Orb.Mine = null;
-                Overrides.Debuff.Mine = null;
-                Overrides.Number.Mine = null;
-                Overrides.Enumeration.Mine = null;
-            }
-        }
-
-        if (!SettingsGrid.Begin("##teap3")) return;
-        SettingsGrid.Row("Restraining Order tank:");
-        var tank = Overrides.RestrainingOrderTank switch { PartyRole.MainTank => 1, PartyRole.OffTank => 2, _ => 0 };
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3rotank", ref tank, TankLabels, TankLabels.Length))
-            Overrides.RestrainingOrderTank = tank switch { 1 => PartyRole.MainTank, 2 => PartyRole.OffTank, _ => null };
-
-        SettingsGrid.Row("Inception Alexander Prime:");
-        var edge = Overrides.AlexanderPrimeNorth is { } north ? north ? 2 : 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3edge", ref edge, EdgeLabels, EdgeLabels.Length))
-            Overrides.AlexanderPrimeNorth = edge == 0 ? null : edge == 2;
-
-        SettingsGrid.Row("Inception Sacrament:");
-        var spot = (Overrides.SacramentSpot ?? -1) + 1;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3spot", ref spot, SpotLabels, SpotLabels.Length))
-            Overrides.SacramentSpot = spot == 0 ? null : spot - 1;
-
-        SettingsGrid.Row("Wormhole Brute Justice:");
-        var side = Overrides.BruteJusticeNorthWest is { } northWest ? northWest ? 1 : 2 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3bj", ref side, BruteJusticeLabels, BruteJusticeLabels.Length))
-            Overrides.BruteJusticeNorthWest = side == 0 ? null : side == 1;
-
-        SettingsGrid.Row("Wormholes:");
-        var puddles = Overrides.PuddlesMirrored is { } mirrored ? mirrored ? 2 : 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3puddles", ref puddles, PuddleLabels, PuddleLabels.Length))
-            Overrides.PuddlesMirrored = puddles == 0 ? null : puddles == 2;
-
-        if (solo) DrawPlayerRows();
-        SettingsGrid.End();
-    }
-
     public void DrawPerPlayer()
     {
         if (ImGui.Button("Auto"))

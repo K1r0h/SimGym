@@ -62,9 +62,10 @@ public sealed class TeaP2BjCcScenario : IScenario
 
     public string Name => "BJ/CC";
     public IPhase Phase => TeaZone.P2;
+    public ScenarioScope Scope => ScenarioScope.FullPhase;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP2BjCcAi(lightningThreeToOffTank: false), new TeaP2BjCcAi(lightningThreeToOffTank: true),
         new TeaP2BjCcTollgateAi(), TeaP2BjCcAi.Lpdu];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
@@ -385,6 +386,7 @@ public sealed class TeaP2BjCcScenario : IScenario
         boss.SetTargetable(false);
         boss.SetVisibleInEnemyList(false);
         boss.PlayActionTimeline(ActionTimelineId.WarpStart);
+        world.Events.Add(Judging.None, 2f, boss.Despawn);
         DiagnosticLog.Info($"[TeaP2BjCc] {robot} down.");
     }
 

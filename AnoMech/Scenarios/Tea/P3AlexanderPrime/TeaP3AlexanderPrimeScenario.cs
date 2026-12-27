@@ -21,6 +21,9 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 // scenarios. Scenario time 0 is 2s before he turns targetable.
 public sealed class TeaP3AlexanderPrimeScenario : IScenario
 {
+    // Always the whole phase then.
+    public bool InFullPull { get; init; }
+
     // The fight's own clock counts from Temporal Stasis' cast start.
     private const float StasisToStart = 17.25f;
     // A provoked boss turns to its new tank 1.1-1.6s after the press.
@@ -93,8 +96,9 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
 
     public string Name => "Alexander Prime";
     public IPhase Phase => TeaZone.P3;
+    public ScenarioScope Scope => ScenarioScope.FullPhase;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP3AlexanderPrimeAi(), new TeaP3AlexanderPrimeAi(tuufless: true), TeaP3AlexanderPrimeAi.Lpdu];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides, InFullPull);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;

@@ -1301,9 +1301,8 @@ public class TeaP1LivingLiquidScenarioTests
         });
     }
 
-    // Living Liquid and the Hand never lose HP on the client; only the dolls do.
     [Test]
-    public void OnlyTheDollsLoseHp()
+    public void OnlyTheDollsAndTheTwoBossesLoseHp()
     {
         var dropped = new HashSet<uint>();
         var shown = ShownRun.Execute(typeof(TeaP1LivingLiquidScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
@@ -1317,6 +1316,6 @@ public class TeaP1LivingLiquidScenarioTests
             },
         });
         Assert.That(shown.Run.Passed, shown.Run.ToString);
-        Assert.That(dropped, Is.SubsetOf(new[] { BNpcBaseId.JagdDoll }));
+        Assert.That(dropped, Is.EquivalentTo(new[] { BNpcBaseId.JagdDoll, BNpcBaseId.LivingLiquid, BNpcBaseId.LiquidHand }));
     }
 }

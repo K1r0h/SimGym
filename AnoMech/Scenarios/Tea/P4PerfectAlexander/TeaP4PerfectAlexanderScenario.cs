@@ -19,6 +19,9 @@ namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 // The Final Word.
 public sealed class TeaP4PerfectAlexanderScenario : IScenario
 {
+    // Always the whole phase then.
+    public bool InFullPull { get; init; }
+
     // The engine builds a spawned actor up to ~0.3s later and drops an instant cast made before then.
     private const float HelperLead = 1f;
     private const float HelperLinger = 1.5f;
@@ -121,8 +124,9 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
     public string Name => "Perfect Alexander";
     public IPhase Phase => TeaZone.P4;
+    public ScenarioScope Scope => ScenarioScope.FullPhase;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP4PerfectAlexanderAi(), new TeaP4PerfectAlexanderAi(tuufless: true), TeaP4PerfectAlexanderAi.Lpdu];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides, InFullPull);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;

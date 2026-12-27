@@ -104,7 +104,7 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
 
         if (state.Practice == P3Practice.Wormhole)
             world.Events.Add(TeaP3AlexanderPrimePractice.Of(P3Practice.Wormhole).Start, () => PlaceBotsOn(SecondSetSpot));
-        At(0.3f, () => GoAll(OpenerSpot));
+        At(0.3f, TakeOpenerSpotsOnceTimeRuns);
         Use(3.3f, OffTank, JobActions.Provoke, () => state.Objects.AlexanderPrime);
         Use(20.9f, MainTank, JobActions.Provoke, () => state.Objects.AlexanderPrime);
         At(22.4f, () =>
@@ -155,6 +155,12 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
         }));
         At(199.0f, () => WhenRobotLeaves(() => state.Objects.BruteJustice, () => GoAll(role => AddStackSpot(role, AddStackAfterBruteJustice))));
         At(225f, LimitBreakForDivineJudgment);
+    }
+
+    private void TakeOpenerSpotsOnceTimeRuns()
+    {
+        if (PartyOrder.Any(role => Member(role)?.HasStatus(StatusId.TemporalDisplacement) == true)) world.Events.Add(0.1f, TakeOpenerSpotsOnceTimeRuns);
+        else GoAll(OpenerSpot);
     }
 
     private static Vector2 OpenerSpot(PartyRole role) => role switch

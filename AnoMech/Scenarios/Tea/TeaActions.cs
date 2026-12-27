@@ -57,6 +57,9 @@ public static class TeaActions
 
     public static readonly EnemyAction Cascade = Raidwide(ActionId.Cascade, 4.1f, 1.60f) with { Effects = [WaterDamage()] };
 
+    // What it does is the damage check's to say.
+    public static readonly EnemyAction CascadeEnrage = Visual(ActionId.CascadeEnrage, 4.1f);
+
     // The real damage grows with the gap between Living Liquid's and Liquid Hand's HP; both stay at 100% here.
     public static readonly EnemyAction HandOfPain = Raidwide(ActionId.HandOfPain, 2.1f, 1.27f);
 

@@ -9,7 +9,8 @@ namespace AnoMech.Scenarios;
 
 // One leg of a chain: a scenario that plays a whole phase, and when it follows on the clock of the
 // leg before it. The arena changes at ArrivesAt; the scenario's own clock starts at StartsAt.
-public sealed record ChainLeg(string Name, IScenario Scenario, float ArrivesAt = 0f, float StartsAt = 0f);
+// MusicPlaysOn: the leg before it has already put on its track.
+public sealed record ChainLeg(string Name, IScenario Scenario, float ArrivesAt = 0f, float StartsAt = 0f, bool MusicPlaysOn = false);
 
 // Whole phases back to back, from any of them on. A leg runs exactly as it does alone, only later: it
 // schedules from the moment it is run, and hears events and ticks on its own clock. To add a phase,
@@ -111,7 +112,7 @@ public abstract class ScenarioChain : IScenario
                 Begin(world, leg.Scenario, strat);
                 continue;
             }
-            world.Events.Add(Judging.None, at + leg.ArrivesAt, () => world.Damage.AfterCheck(() => ArriveIn(world, leg.Scenario.Phase)));
+            world.Events.Add(Judging.None, at + leg.ArrivesAt, () => world.Damage.AfterCheck(() => ArriveIn(world, leg)));
             at += leg.StartsAt;
             world.Events.Add(Judging.None, at, () => world.Damage.AfterCheck(() => Begin(world, leg.Scenario, strat)));
         }
@@ -120,14 +121,16 @@ public abstract class ScenarioChain : IScenario
     private void Begin(SimWorld world, IScenario scenario, int? strat)
     {
         started.Add((scenario, world.Events.Elapsed));
+        scenario.RunInstanceEvents(world);
         scenario.Run(world, strat);
     }
 
-    private static void ArriveIn(SimWorld world, IPhase phase)
+    private static void ArriveIn(SimWorld world, ChainLeg leg)
     {
+        var phase = leg.Scenario.Phase;
         phase.Arrive(world);
         if (phase.Weather is { } weather) world.Map.SetWeather(weather);
-        if (!Plugin.Config.SuppressBgm && phase.Bgm != 0) world.PlayBgm(phase.Bgm);
+        if (!leg.MusicPlaysOn && !Plugin.Config.SuppressBgm && phase.Bgm != 0) world.PlayBgm(phase.Bgm);
     }
 
     public void Tick(float delta, float elapsed)

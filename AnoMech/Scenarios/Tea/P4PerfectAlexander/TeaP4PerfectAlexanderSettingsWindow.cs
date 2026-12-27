@@ -25,58 +25,6 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
          "Light beacon", "Dark beacon"];
     private static readonly string[] YesNoLabels = ["Random", "Yes", "No"];
 
-    // Solo, the player's own rows sit in this panel; a host assigns seats from the Multiplayer window.
-    public void Draw()
-    {
-        var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
-        {
-            Overrides.FinalWordMotionFirst = null;
-            Overrides.OpticalSpreadFirst = null;
-            Overrides.AlphaSafeClone = null;
-            Overrides.AlphaFirstMotion = null;
-            Overrides.AlphaSecondMotion = null;
-            Overrides.BetaOpticalStack = null;
-            Overrides.BetaOpticalClone = null;
-            Overrides.BetaDonutClone = null;
-            if (solo)
-            {
-                Overrides.FinalWord.Mine = null;
-                Overrides.OpticalStack.Mine = null;
-                Overrides.Alpha.Mine = null;
-                Overrides.Beta.Mine = null;
-            }
-        }
-
-        if (!SettingsGrid.Begin("##teap4")) return;
-        Overrides.FinalWordMotionFirst = BoolRow("The Final Word:", "##teap4ordained", OrdainedLabels, Overrides.FinalWordMotionFirst);
-        Overrides.OpticalSpreadFirst = BoolRow("Optical Sight:", "##teap4optical", OpticalLabels, Overrides.OpticalSpreadFirst);
-
-        SettingsGrid.Row("Fate Calibration α safe:");
-        var safe = Overrides.AlphaSafeClone ?? 0;
-        SettingsGrid.ItemWidth(160);
-        if (ImGui.Combo("##teap4safe", ref safe, SafeCloneLabels, SafeCloneLabels.Length))
-            Overrides.AlphaSafeClone = safe == 0 ? null : safe;
-        Overrides.AlphaFirstMotion = BoolRow("Fate Calibration α first:", "##teap4alpha1", RequirementLabels, Overrides.AlphaFirstMotion);
-        Overrides.AlphaSecondMotion = BoolRow("Fate Calibration α second:", "##teap4alpha2", RequirementLabels, Overrides.AlphaSecondMotion);
-        Overrides.BetaOpticalStack = BoolRow("Fate Calibration β Optical:", "##teap4betaoptical", BetaOpticalLabels, Overrides.BetaOpticalStack);
-
-        SettingsGrid.Row("Fate Calibration β Optical on:");
-        var optical = Overrides.BetaOpticalClone ?? 0;
-        SettingsGrid.ItemWidth(160);
-        if (ImGui.Combo("##teap4betaclone", ref optical, SafeCloneLabels, SafeCloneLabels.Length))
-            Overrides.BetaOpticalClone = optical == 0 ? null : optical;
-
-        SettingsGrid.Row("Radiant Sacrament:");
-        var donut = Overrides.BetaDonutClone is { } clone ? System.Array.IndexOf(DonutClones, clone) + 1 : 0;
-        SettingsGrid.ItemWidth(160);
-        if (ImGui.Combo("##teap4donut", ref donut, DonutLabels, DonutLabels.Length))
-            Overrides.BetaDonutClone = donut == 0 ? null : DonutClones[donut - 1];
-
-        if (solo) DrawPlayerRows();
-        SettingsGrid.End();
-    }
-
     public void DrawPerPlayer()
     {
         if (ImGui.Button("Auto"))

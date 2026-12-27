@@ -157,6 +157,7 @@ public static class TeaConstants
         public const uint FluidSwing = 18864;
         public const uint FluidStrike = 18871;
         public const uint Cascade = 18470;
+        public const uint CascadeEnrage = 18867;
         public const uint HandOfPrayer = 18475;
         public const uint HandOfParting = 18476;
         public const uint HandOfPain = 18477;

@@ -16,11 +16,14 @@ namespace AnoMech.Scenarios.Tea.I1LimitCut;
 // targetable. Scenario time 0 is the death.
 public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
 {
+    // In a full pull phase 2 brings its own bosses, from J Kick on.
+    public bool HandsOver { get; init; }
+
     public string Name => "Limit Cut";
     public IPhase Phase => TeaZone.I1;
     public bool SupportsMultiplayer => true;
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaI1LimitCutAi(), new TeaI1LimitCutPathAi(tuufless1211: true), new TeaI1LimitCutPathAi(tuufless1211: false)];
-    public void DrawSettings() => settingsWindow.Draw();
+    public ScenarioSettings Settings => TeaSettings.Of(settingsWindow.Overrides);
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
@@ -79,6 +82,15 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
         limitCut.HitAt(29.05f, number: 8);
 
         limitCut.EndAt(31.09f);
+        if (HandsOver)
+        {
+            world.Events.Add(32.2f, () =>
+            {
+                state.Objects.CruiseChaser?.Despawn();
+                bruteJustice?.Despawn();
+            });
+            return;
+        }
         world.Events.Add(32.14f, () =>
         {
             bruteJustice?.BattleTalk(BattleTalkId.BruteJusticeArrives, 4000);
@@ -105,7 +117,7 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
     // P2's music starts with J Kick.
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
-        instanceWorld.Events.Add(32.26f, () => instanceWorld.SwitchBgm(Bgm.P2));
+        if (!HandsOver) instanceWorld.Events.Add(32.26f, () => instanceWorld.SwitchBgm(Bgm.P2));
     }
 
     public MpMessage? BuildReplayStateMessage()
