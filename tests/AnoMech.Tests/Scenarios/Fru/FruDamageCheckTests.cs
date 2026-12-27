@@ -202,7 +202,7 @@ public class FruDamageCheckTests
     }
 
     [Test]
-    public void ABossBeatenEarlyWaitsForItsTime()
+    public void TheOracleLeavesAtHerTimeHoweverLowSheIs()
     {
         double? waitedAt = null;
         float? left = null;
@@ -215,7 +215,7 @@ public class FruDamageCheckTests
         });
         Assert.Multiple(() =>
         {
-            Assert.That(waitedAt, Is.EqualTo(0.2).Within(0.0001));
+            Assert.That(waitedAt, Is.EqualTo(0.01).Within(0.0001));
             Assert.That(left, Is.EqualTo(166.3f).Within(0.05f));
             Assert.That(played.Checks.Single(), Has.Property(nameof(CheckResult.Met)).True.And.Property(nameof(CheckResult.Percent)).GreaterThan(20f));
         });
@@ -257,11 +257,11 @@ public class FruDamageCheckTests
         });
     }
 
-    [TestCase(typeof(FruP1FullScenario), 157.2f)]
-    [TestCase(typeof(FruP2FullScenario), 277f)]
+    // Until an average party beats the first of them.
+    [TestCase(typeof(FruP1FullScenario), 155f)]
+    [TestCase(typeof(FruP2FullScenario), 228f)]
     [TestCase(typeof(FruP3FullScenario), 179f)]
-    [TestCase(typeof(FruP4FullScenario), 173.2f)]
-    // Beaten a little later, she goes down.
+    [TestCase(typeof(FruP4FullScenario), 168f)]
     [TestCase(typeof(FruP5FullScenario), 262f)]
     public void TheMechanicsAreTheSameWithAndWithout(Type scenario, float until)
     {

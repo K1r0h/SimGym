@@ -12,12 +12,16 @@ public class ScenarioChainTests
     private const float PhaseTwoZero = 162.74f;
     private const float FirstSlapInPhaseTwo = 5f;
 
+    // The phases last as long as they can; BossDeathTests has them cut short.
+    private static readonly Action<Configuration> WholeTimelines = c => c.DamageChecks = false;
+
     private static (ScenarioRun Run, List<(uint Boss, float At)> FirstSeen, float? FirstSlap) Play(int checkpoint, float stopAt)
     {
         var seen = new List<(uint, float)>();
         float? slap = null;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = stopAt,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = checkpoint,
             Probe = p =>
@@ -51,6 +55,7 @@ public class ScenarioChainTests
         float? lastSeen = null;
         ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = 175f,
             Probe = p =>
             {
@@ -65,6 +70,7 @@ public class ScenarioChainTests
         var seen = new List<(float, HashSet<uint>)>();
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = stopAt,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 1,
             Probe = p => seen.Add((p.Time, p.World.Children.OfType<SimEnemy>()
@@ -109,6 +115,7 @@ public class ScenarioChainTests
         float? judgment = null;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = 12f,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 2,
             Probe = p =>
@@ -135,6 +142,7 @@ public class ScenarioChainTests
         var active = new HashSet<uint>();
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), strat, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 2,
             Probe = p =>
             {
@@ -159,6 +167,7 @@ public class ScenarioChainTests
         float? materialization = null;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = 14f,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
             Probe = p =>
@@ -188,6 +197,7 @@ public class ScenarioChainTests
         SessionStatus status = default;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), strat, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,
             Probe = p =>
             {
@@ -211,7 +221,7 @@ public class ScenarioChainTests
             Assert.That(appears, Is.EqualTo(PhaseFiveZero + 4.6f).Within(0.2f));
             // Retail's cutscene has her cast it at 256.2.
             Assert.That(fulgentBlade, Is.EqualTo(PhaseFiveZero + 10f).Within(0.1f));
-            Assert.That(run.Elapsed, Is.InRange(PhaseFiveZero + 276.2f, PhaseFiveZero + 279f));
+            Assert.That(run.Elapsed, Is.InRange(PhaseFiveZero + 285f, PhaseFiveZero + 288f), "her corpse is gone");
             Assert.That(status, Is.EqualTo(SessionStatus.Succeeded));
         });
     }
@@ -222,6 +232,7 @@ public class ScenarioChainTests
         float? fulgentBlade = null;
         var run = ScenarioRun.Execute(typeof(FruFullPullScenario), 1, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = 14f,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 4,
             Probe = p =>
@@ -247,6 +258,7 @@ public class ScenarioChainTests
         var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "p5-arrival.csv");
         ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
         {
+            Configure = WholeTimelines,
             StopAt = 196f,
             TimelinePath = path,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = 3,

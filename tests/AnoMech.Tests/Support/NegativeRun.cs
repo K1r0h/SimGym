@@ -41,6 +41,13 @@ internal sealed class NegativeRun<TScenario>(PartyRole role, int strat) where TS
         return this;
     }
 
+    // The bosses take no damage, so the phase plays to the end of its timeline.
+    public NegativeRun<TScenario> WithoutDamageChecks()
+    {
+        options = options with { Configure = c => c.DamageChecks = false };
+        return this;
+    }
+
     // The first player step takes the player off the AI for good; later ones move them again.
     public NegativeRun<TScenario> TeleportAt(float time, Vector2 to, float? facing = null)
         => Add(new Takeover(time, to, facing));

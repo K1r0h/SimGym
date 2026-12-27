@@ -16,11 +16,12 @@ public class TeaFullPullTests
     private static readonly uint[] Bosses =
         [BNpcBaseId.LivingLiquid, BNpcBaseId.LiquidHand, BNpcBaseId.CruiseChaser, BNpcBaseId.BruteJustice, BNpcBaseId.AlexanderPrime];
 
-    private static ScenarioRun Pull(int strat, int from, Action<ScenarioProbe>? probe = null, float? stopAt = null)
+    private static ScenarioRun Pull(int strat, int from, Action<ScenarioProbe>? probe = null, float? stopAt = null, bool checks = true)
         => ScenarioRun.Execute(typeof(TeaFullPullScenario), strat, 7, new ScenarioRunOptions
         {
             StopAt = stopAt,
             Overrides = o => ((ScenarioChainSettings)o).Checkpoint = from,
+            Configure = c => c.DamageChecks = checks,
             Probe = probe,
         });
 
@@ -47,7 +48,7 @@ public class TeaFullPullTests
     public void EveryCheckpointPlaysOnIntoTheNextPhase([Values(1, 2, 3, 4, 5)] int from)
     {
         float[] lengths = [136.35f, 30.26f, 195.98f, 24.8f, 295f];
-        var run = Pull(0, from, stopAt: from < lengths.Length ? lengths[from] + 15f : 60f);
+        var run = Pull(0, from, stopAt: from < lengths.Length ? lengths[from] + 15f : 60f, checks: false);
         Assert.That(run.Passed, run.ToString);
     }
 
@@ -58,7 +59,7 @@ public class TeaFullPullTests
         Pull(0, from: 0, p =>
         {
             if (p.World.Children.OfType<SimEnemy>().Any(e => e.BNpcBaseId is BNpcBaseId.LivingLiquid or BNpcBaseId.LiquidHand && e is { IsActive: true, Dead: false, FadingOut: false })) last = p.Time;
-        }, stopAt: 150f);
+        }, stopAt: 150f, checks: false);
         Assert.That(last, Is.EqualTo(136.35f).Within(0.1f));
     }
 
