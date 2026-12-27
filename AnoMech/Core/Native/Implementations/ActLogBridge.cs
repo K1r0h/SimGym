@@ -64,6 +64,31 @@ internal static class ActLogBridge
         }
     }
 
+    private static ICallGateSubscriber<bool, bool>? simulatorRunning;
+    private static DateTime nextReport = DateTime.MinValue;
+    private const double ReportEverySeconds = 5;
+
+    // IINACT keeps the lines of a stay in a log of their own, so they never end up in an upload of real pulls.
+    // Repeated during the stay: IINACT may be reloaded meanwhile, and drops a report that stops coming.
+    public static void ReportStay(bool inside)
+    {
+        nextReport = DateTime.UtcNow.AddSeconds(ReportEverySeconds);
+        try
+        {
+            simulatorRunning ??= Plugin.PluginInterface.GetIpcSubscriber<bool, bool>("IINACT.SetSimulatorRunning");
+            simulatorRunning.InvokeFunc(inside);
+        }
+        catch (Exception)
+        {
+            // IINACT missing or without the split.
+        }
+    }
+
+    public static void TickStay()
+    {
+        if (DateTime.UtcNow >= nextReport) ReportStay(true);
+    }
+
     // The director's wipe line (ActorControl 4000000F). Cactbot only resets its per-pull data on entering
     // combat, and a wipe line seen in combat only ends it; the sim restarts without leaving combat, so the
     // second line is what resets it.

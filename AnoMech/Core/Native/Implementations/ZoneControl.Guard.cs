@@ -92,6 +92,7 @@ public sealed unsafe partial class ZoneControl
         TickZoneChangeLatch();
         TickSessionGuard();
         TickSendHold();
+        if (IsActive) ActLogBridge.TickStay();
     }
 
     private static bool Zoning() => Plugin.Condition[ConditionFlag.BetweenAreas] || Plugin.Condition[ConditionFlag.BetweenAreas51];
