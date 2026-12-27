@@ -41,7 +41,7 @@ internal sealed class HeldActionHandler : IUserActionHandler
 
     // A step or turn still settling as the action goes off isn't a new one: under a simulated ping the
     // position trails the player's stop.
-    private const float SettleSeconds = 0.5f;
+    private const float SettleSeconds = 0.1f;
     private const float TurnTolerance = 0.1f;
     private const float StepTolerance = 0.15f;
 

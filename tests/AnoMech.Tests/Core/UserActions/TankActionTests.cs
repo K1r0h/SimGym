@@ -160,7 +160,7 @@ public class TankActionTests
     {
         Start(pingMs);
         Press(JobActions.PassageOfArms);
-        Wait(0.5f);
+        Wait(1f);
         var shown = fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == JobActions.PassageOfArmsStatus);
         Assert.That(shown.SourceEntityId, Is.EqualTo(fake.BattleCharas.Player.EntityId));
     }
@@ -171,7 +171,7 @@ public class TankActionTests
     {
         Start(ping);
         Press(JobActions.PassageOfArms);
-        Wait(17.5f);
+        Wait(18f);
         Assert.That(Holding);
         Assert.That(ClientShows(JobActions.PassageOfArmsStatus));
         Assert.That(fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == JobActions.PassageOfArmsStatus).Param, Is.EqualTo(0x1444));
@@ -198,6 +198,21 @@ public class TankActionTests
         Press(JobActions.PassageOfArms);
         Wait(2f);
         Player.SetRotation(0.5f);
+        Wait(0.1f);
+        Assert.That(Holding, Is.False);
+    }
+
+    [Test]
+    public void TheWingsComeUpOnceThePlayerHasTurned()
+    {
+        Start();
+        Press(JobActions.PassageOfArms);
+        Wait(0.5f);
+        Assert.That(Holding, Is.False);
+        Player.SetRotation(1.4f);
+        Wait(3f);
+        Assert.That(Holding);
+        Player.SetRotation(0f);
         Wait(0.1f);
         Assert.That(Holding, Is.False);
     }

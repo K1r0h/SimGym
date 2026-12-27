@@ -82,6 +82,20 @@ internal sealed class StatusEffect(ushort statusId, float duration, ushort? stat
     public void Apply(ActionContext ctx) => ctx.OnServer(() => ctx.Grant(ctx.Caster, statusId, duration, statusParam));
 }
 
+// Leaf: a status of the caster's own that the server gives some time after the action.
+internal sealed class LateStatusEffect(ushort statusId, float duration, float delay, ushort? statusParam = null) : IActionEffect
+{
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
+    {
+        void Give()
+        {
+            if (ctx.Caster.IsAlive()) ctx.Grant(ctx.Caster, statusId, duration, statusParam);
+        }
+        if (Plugin.Game is { } game) game.Events.Add(delay, Give);
+        else Give();
+    });
+}
+
 // Leaf: take up a tank stance, or drop it. Reuse ends it too.
 internal sealed class StanceEffect(ushort statusId, bool release = false) : IActionEffect
 {
