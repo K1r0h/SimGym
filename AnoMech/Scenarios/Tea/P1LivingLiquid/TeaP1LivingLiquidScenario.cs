@@ -15,8 +15,8 @@ using static AnoMech.Scenarios.Tea.TeaConstants;
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 // Living Liquid from the pull to its death at the slowest real kill, about 3.4s after the Fluid Swing
-// that follows the second Hand of Parting/Prayer. Scenario time 0 is the pull. A party short on damage gets
-// the enrage instead.
+// that follows the second Hand of Parting/Prayer; with damage checks on it dies as its HP runs out, whenever that is.
+// Scenario time 0 is the pull. A party short on damage gets the enrage instead.
 public sealed class TeaP1LivingLiquidScenario : IScenario
 {
     // How long after the last Fluid Swing the slowest real kill came.
@@ -86,6 +86,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private float bossProteanFacing;
     private bool outburst;
     private bool livingLiquidDead;
+    private bool over;
     private bool dollsFeedable;
 
     public TeaP1LivingLiquidState? LastState { get; private set; }
@@ -108,7 +109,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         liquidHandTank = PartyRole.OffTank;
         liquidHandWalks = false;
         outburst = false;
-        livingLiquidDead = false;
+        livingLiquidDead = over = false;
         dollsFeedable = false;
         DiagnosticLog.Info($"[TeaP1LivingLiquid] Roll: tornadoes open {state.FirstTornadoes.OpenSide} then {state.SecondTornadoes.OpenSide}, "
                            + $"calm {state.FirstCalmTornado}/{state.SecondCalmTornado}, Hand orb from earlier {state.FirstHandOrbFromEarlier}/{state.SecondHandOrbFromEarlier}, "
@@ -217,11 +218,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         // UNVERIFIED: both keep their 3.03s auto cadence until Living Liquid dies.
         world.Events.Add(133.41f, LivingLiquidAttack);
         world.Events.Add(133.47f, LiquidHandAttack);
-        world.Events.Add(Judging.None, DiesAt, () =>
-        {
-            world.Damage.Decide(within: TeaDamageChecks.P1EnrageAt + TeaDamageChecks.P1EnrageLandsAfter - DiesAt);
-            world.Damage.AfterCheck(LivingLiquidDies);
-        });
+        world.Damage.AfterPhase(Judging.None, DiesAt, LivingLiquidDies);
         world.Events.Add(Judging.None, TeaDamageChecks.P1EnrageAt, () =>
         {
             if (state.Objects.LivingLiquid is { Dead: false } boss) boss.Cast(TeaActions.CascadeEnrage);
@@ -245,10 +242,16 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
 
     public void Tick(float delta, float elapsed)
     {
-        if (state is null) return;
+        if (state is null || over) return;
         FeedDolls();
         MoveEmboli();
         SoakPuddles();
+    }
+
+    private void CallOff()
+    {
+        over = true;
+        world.CallOffMechanics(state.Objects.LivingLiquid, state.Objects.LiquidHand);
     }
 
     // Liquid Hand goes with it.
@@ -279,6 +282,9 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         {
             world.Damage.Begin(TeaDamageChecks.P1);
             world.Damage.Track(livingLiquid, TeaDamageChecks.LivingLiquidHealth);
+            world.Damage.EndsWhenBeaten(DiesAt, TeaDamageChecks.P1EnrageAt + TeaDamageChecks.P1EnrageLandsAfter, CallOff);
+            // Whatever Liquid Hand still has.
+            world.Damage.WhenBeaten(livingLiquid, () => world.Damage.Untrack(state.Objects.LiquidHand));
             livingLiquid.SetTarget(party.Get(livingLiquidTank), follow: false);
             livingLiquid.Provoked += by => TurnOnProvoke(by, LivingLiquidProvoked);
         }

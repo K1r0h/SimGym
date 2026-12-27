@@ -154,7 +154,8 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
             foreach (var role in PartyOrder) Go(role, AddStackSpot(role, AddStackAfterCruiseChaser));
         }));
         At(199.0f, () => WhenRobotLeaves(() => state.Objects.BruteJustice, () => GoAll(role => AddStackSpot(role, AddStackAfterBruteJustice))));
-        At(225f, LimitBreakForDivineJudgment);
+        if (TeaP3AlexanderPrimePractice.Covers(state.Practice, TeaP3AlexanderPrimeScenario.AlexanderPrimeDownAt))
+            world.Damage.AfterPhase(Judging.Unknown, TeaP3AlexanderPrimeScenario.AlexanderPrimeDownAt, LimitBreakForDivineJudgment);
     }
 
     private void TakeOpenerSpotsOnceTimeRuns()

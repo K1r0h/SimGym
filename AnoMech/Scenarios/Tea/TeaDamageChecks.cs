@@ -21,8 +21,7 @@ internal static class TeaDamageChecks
 
     public const double RobotHealth = 2_168_926;
 
-    // UNVERIFIED: both robots' enrages as the sim has them; parties beat them before. Retail also starts one robot's a second
-    // after the other falls, which the sim leaves out, as the two fall together.
+    // UNVERIFIED: both robots' enrages as the sim has them; parties beat them before.
     public const float P2EnrageLandsAfter = 7.97f;
 
     public static readonly PhaseCheck P2 = new("Phase 2", ActionId.FinalSentenceEnrage, 0.6f,
@@ -33,6 +32,8 @@ internal static class TeaDamageChecks
     public const double SummonedRobotHealth = 433_785;
     // The party goes for Cruise Chaser and barely touches Brute Justice meanwhile.
     public const float CruiseChaserFirst = 0.9f;
+    // UNVERIFIED: he can't be killed before the robots come back; the strongest parties leave him 6%.
+    public const float AlexanderPrimeHolds = 0.01f;
     // What an average party leaves Inception with.
     public const float AlexanderPrimeAtWormhole = 0.72f;
 
