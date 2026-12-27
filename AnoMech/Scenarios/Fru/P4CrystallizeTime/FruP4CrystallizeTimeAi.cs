@@ -42,6 +42,7 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
     private readonly HashSet<PartyRole> holdingClaw = [];
     private readonly HashSet<PartyRole> holdingFang = [];
     private readonly Dictionary<PartyRole, int> moveOrders = new();
+    private readonly PlayersPuddle playersPuddle = new();
     private float elapsed;
 
     public void Run(FruP4CrystallizeTimeState stateParam, SimWorld worldParam)
@@ -49,6 +50,7 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
         state = stateParam;
         world = worldParam;
         elapsed = 0f;
+        playersPuddle.Reset();
         puddleTargets.Clear();
         spreadSpots.Clear();
         knockedByAero.Clear();
@@ -96,6 +98,7 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
             ReactToFangCleansed(bot, role);
         }
         ChasePuddles();
+        playersPuddle.Tick(world, PuddleFor);
         if (elapsed is >= 45.9f and < 48.5f) SpreadAwayFromPlayerForSpiritTaker();
     }
 
@@ -211,6 +214,20 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
         CrystallizeCorner.SE => POST_SOAK_TARGET_SE,
         _ => POST_SOAK_TARGET_SW,
     };
+
+    // The one the routes send each blue to.
+    private Vector3? PuddleFor(PartyRole role)
+    {
+        CrystallizeTimeAssignment? source = assignments[role] switch
+        {
+            CrystallizeTimeAssignment.Eruption => CrystallizeTimeAssignment.IceWest,
+            CrystallizeTimeAssignment.Ice => CrystallizeTimeAssignment.AeroWest,
+            CrystallizeTimeAssignment.Darkness => CrystallizeTimeAssignment.IceEast,
+            CrystallizeTimeAssignment.Water => CrystallizeTimeAssignment.AeroEast,
+            _ => null,
+        };
+        return source is { } from && state.DragonPuddles.TryGetValue(RoleOf(from), out var puddle) ? puddle : null;
+    }
 
     private void ChasePuddles()
     {
