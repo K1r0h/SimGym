@@ -39,10 +39,10 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
     {
         if (link is not { Ping: > 0f })
         {
-            who.AddStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
+            who.AddStatus(statusId, duration, statusParam).GrantedBy(Caster);
             return;
         }
-        var status = who.AddUnseenStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
+        var status = who.AddUnseenStatus(statusId, duration, statusParam).GrantedBy(Caster);
         link.AfterOneWay(() => status.Reveal(announceGain: true));
     }
 }

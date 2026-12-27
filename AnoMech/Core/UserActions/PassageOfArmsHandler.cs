@@ -78,7 +78,7 @@ internal sealed class PassageOfArmsHandler : IUserActionHandler
     {
         foreach (var member in Plugin.Game!.World.Party.ActiveMembers())
             if (member != player && Covers(player.Placement(), member.Position))
-                member.AddStatus(ArmsUp, ArmsUpSeconds).ShownAsFrom(player);
+                member.AddStatus(ArmsUp, ArmsUpSeconds).GrantedBy(player);
     }
 
     internal static bool Covers(Placement paladin, Vector3 at)
