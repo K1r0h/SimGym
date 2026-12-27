@@ -42,7 +42,7 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
             ? who.AddUnseenStatus(statusId, duration, statusParam)
             : who.AddStatus(statusId, duration, statusParam);
         if (link is { Ping: > 0f }) link.AfterOneWay(() => status.Reveal(announceGain: true));
-        status.ShownAsFrom(Caster);
+        status.GrantedBy(Caster);
         // An earlier press's, where this one refreshed it.
         status.Broken = status.Struck = status.RanOut = null;
         status.Worth = null;

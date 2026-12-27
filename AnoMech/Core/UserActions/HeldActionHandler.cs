@@ -103,7 +103,7 @@ internal sealed class HeldActionHandler : IUserActionHandler
             case JobActions.PassageOfArmsStatus:
                 foreach (var member in Plugin.Game!.World.Party.ActiveMembers())
                     if (member != player && Covers(player.Placement(), member.Position))
-                        member.AddStatus(ArmsUp, ArmsUpSeconds).ShownAsFrom(player);
+                        member.AddStatus(ArmsUp, ArmsUpSeconds).GrantedBy(player);
                 break;
             case CollectiveUnconscious:
                 foreach (var member in ActionTargets.PartyWithin(player.Position, RegenRange)) member.AddStatus(WheelOfFortune, RegenSeconds);
