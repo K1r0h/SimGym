@@ -119,7 +119,7 @@ public sealed class SimStatus : ISimObject
         if (Slot >= 0 && !Hidden)
         {
             if (listed) target.StatusListChanged();
-            if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, SourceObject);
+            if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, ShownSource ?? SourceObject);
         }
         if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));
     }

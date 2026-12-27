@@ -155,6 +155,17 @@ public class TankActionTests
     private bool Holding => Player.HasStatus(JobActions.PassageOfArmsStatus);
 
     [TestCase(0)]
+    [TestCase(200)]
+    public void TheClientIsToldTheWingsAreThePlayersOwn(int pingMs)
+    {
+        Start(pingMs);
+        Press(JobActions.PassageOfArms);
+        Wait(0.5f);
+        var shown = fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == JobActions.PassageOfArmsStatus);
+        Assert.That(shown.SourceEntityId, Is.EqualTo(fake.BattleCharas.Player.EntityId));
+    }
+
+    [TestCase(0)]
     [TestCase(80)]
     public void PassageOfArmsLastsWhileThePlayerStandsStill(int ping)
     {
