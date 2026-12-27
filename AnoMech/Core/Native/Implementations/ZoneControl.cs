@@ -223,6 +223,7 @@ public sealed unsafe partial class ZoneControl : IZoneControl
             return false;
         }
         CaptureInnState();
+        ActLogBridge.ReportStay(true);
         try
         {
             LoadZoneInternal(territoryId, false, playerSpawn);
@@ -426,6 +427,8 @@ public sealed unsafe partial class ZoneControl : IZoneControl
         pendingWeather = null;
         RestoreOriginalWeather();
 
+        // Before the reload: the inn's zone line is where the real log goes on.
+        ActLogBridge.ReportStay(false);
         // The reload can throw; the firewall and the Occupied flag must be released regardless,
         // or the client is left unable to send anything until the plugin is unloaded.
         try
