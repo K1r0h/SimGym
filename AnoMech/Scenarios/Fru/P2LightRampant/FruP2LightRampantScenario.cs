@@ -12,7 +12,7 @@ public sealed class FruP2LightRampantScenario : IScenario
     public string Name => "Light Rampant";
     public IPhase Phase => FruZone.P2;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2LightRampantAi(), new FruP2LightRampantJpAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2LightRampantAi(), new FruP2LightRampantJpAi(), new FruP2LightRampantAi(lpdu: true)];
 
     public ScenarioSettings Settings => new(FruP2LightRampantSettings.Describe(overrides));
     public void DrawPerPlayerSettings() => (seats ??= new(overrides)).Draw();

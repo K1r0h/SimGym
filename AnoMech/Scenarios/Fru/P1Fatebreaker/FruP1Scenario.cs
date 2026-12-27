@@ -28,7 +28,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
     public ScenarioScope Scope => parts == FruP1Parts.All ? ScenarioScope.FullPhase : ScenarioScope.Mechanic;
     public float BgmSecondsAtStart => startsAt;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt)];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt), new FruP1FatebreakerAi(parts, startsAt, lpdu: true)];
 
     public ScenarioSettings Settings => new(FruP1FatebreakerSettings.Describe(overrides, parts));
     public object SettingsOverrides => overrides;

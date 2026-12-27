@@ -12,10 +12,10 @@ using static AnoMech.Scenarios.Fru.P2MirrorMirror.FruP2MirrorMirrorState;
 
 namespace AnoMech.Scenarios.Fru.P2MirrorMirror;
 
-public sealed class FruP2MirrorMirrorAi : IScenarioAi<FruP2MirrorMirrorState>
+public sealed class FruP2MirrorMirrorAi(bool lpdu = false) : IScenarioAi<FruP2MirrorMirrorState>
 {
-    public string Name => "NA · Melee Far, Ranged Near";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "NA · Melee Far, Ranged Near";
+    public string Group => lpdu ? "EU" : "NA";
 
     private const float TightJitter = 0.15f;
     private const float BaitDistance = 2.6f;
@@ -65,6 +65,39 @@ public sealed class FruP2MirrorMirrorAi : IScenarioAi<FruP2MirrorMirrorState>
         [CasterDps] = new(1.3f, -18f),
     };
 
+    private static readonly Dictionary<PartyRole, Vector2> LpduAtBlueMirror = new()
+    {
+        [RegenHealer] = FromMirror(InnerAngle),
+        [ShieldHealer] = FromMirror(-InnerAngle),
+        [PhysRangedDps] = FromMirror(OuterAngle),
+        [CasterDps] = FromMirror(-OuterAngle),
+    };
+
+    // Both given as (out between the two red mirrors, toward the melee's).
+    private static readonly Dictionary<PartyRole, Vector2> LpduPairs = new()
+    {
+        [MainTank] = new(9.1f, 6.3f),
+        [MeleeDpsB] = new(9.1f, 6.3f),
+        [OffTank] = new(4.8f, 13.7f),
+        [MeleeDpsA] = new(4.8f, 13.7f),
+        [RegenHealer] = new(1.9f, -6.6f),
+        [PhysRangedDps] = new(1.9f, -6.6f),
+        [ShieldHealer] = new(14.8f, -2.8f),
+        [CasterDps] = new(14.8f, -2.8f),
+    };
+
+    private static readonly Dictionary<PartyRole, Vector2> LpduSpreads = new()
+    {
+        [MainTank] = new(12.7f, 9.1f),
+        [OffTank] = new(7.7f, 15.8f),
+        [MeleeDpsA] = new(6.3f, 5.1f),
+        [MeleeDpsB] = new(2f, 11.6f),
+        [RegenHealer] = new(0.8f, -11f),
+        [ShieldHealer] = new(4f, -2.7f),
+        [PhysRangedDps] = new(7.2f, -17.8f),
+        [CasterDps] = new(16.1f, -4.6f),
+    };
+
     private FruP2MirrorMirrorState state = null!;
     private SimWorld world = null!;
 
@@ -78,7 +111,7 @@ public sealed class FruP2MirrorMirrorAi : IScenarioAi<FruP2MirrorMirrorState>
         ai.Move(12f, () => ByRole(role => InMeleeGroup(role) && role != MainTank ? TurnedTo(state.BlueOctant, BossSpot + AroundBoss[role]) : null));
         ai.Move(16.3f, () => ByRole(role => InMeleeGroup(role) ? UnderTheBoss(role) : null), jitter: TightJitter);
         ai.Move(FirstBaitsAt + 0.1f, () => ByRole(SecondBaitSpot), jitter: TightJitter, arrivalTime: 31f);
-        ai.Move(SecondBaitsAt + 1f, () => ByRole(role => state.Pairs ? InFrontOfOwnMirror(role, PairSpots[role]) : SpreadSpot(role)), arrivalTime: 37.8f);
+        ai.Move(SecondBaitsAt + 1f, () => ByRole(role => lpdu ? LpduBanishSpot(role) : state.Pairs ? InFrontOfOwnMirror(role, PairSpots[role]) : SpreadSpot(role)), arrivalTime: 37.8f);
     }
 
     private static bool InMeleeGroup(PartyRole role) => role is MainTank or OffTank or MeleeDpsA or MeleeDpsB;
@@ -92,15 +125,53 @@ public sealed class FruP2MirrorMirrorAi : IScenarioAi<FruP2MirrorMirrorState>
 
     private Vector3 InFrontOfOwnMirror(PartyRole role, Vector2 spot) => TurnedTo((state.BlueOctant + OffsetOf(InMeleeGroup(role))) % 8, spot);
 
-    private Vector3? InFrontOfBlue(PartyRole role) => TurnedTo(state.BlueOctant, AtBlueMirror[role]);
+    private Vector3? InFrontOfBlue(PartyRole role) => TurnedTo(state.BlueOctant, (lpdu ? LpduAtBlueMirror : AtBlueMirror)[role]);
 
     private Vector3? UnderTheBoss(PartyRole role) => BossPosition + TurnedTo(state.BlueOctant, AroundBoss[role]);
 
     private Vector3 BossPosition
         => world.Children.OfType<SimEnemy>().FirstOrDefault(e => e.BNpcBaseId == BNpcBaseId.UsurperP2)?.Position ?? TurnedTo(state.BlueOctant, BossSpot);
 
+    private float LpduSecondBaitAngle(PartyRole role)
+    {
+        var towardTheOthers = OtherGroupIsClockwise(role) ? 1 : -1;
+        return role switch
+        {
+            MainTank => towardTheOthers * OuterAngle,
+            OffTank => -towardTheOthers * OuterAngle,
+            MeleeDpsA => 0f,
+            MeleeDpsB => -towardTheOthers * InnerAngle,
+            PhysRangedDps => OuterAngle,
+            CasterDps => -OuterAngle,
+            RegenHealer => OtherGroupIsClockwise(role) ? 0f : InnerAngle,
+            _ => OtherGroupIsClockwise(role) ? -InnerAngle : 0f,
+        };
+    }
+
+    private Vector3 LpduBanishSpot(PartyRole role)
+    {
+        var melee = RedDirection(meleeGroup: true);
+        var ranged = RedDirection(meleeGroup: false);
+        var seat = !InMeleeGroup(role) && OtherGroupIsClockwise(role) ? OtherSideOf(role) : role;
+        var spot = (state.Pairs ? LpduPairs : LpduSpreads)[seat];
+        return spot.X * Vector3.Normalize(melee + ranged) + spot.Y * Vector3.Normalize(melee - ranged);
+    }
+
+    // UNVERIFIED: the guide only shows the ranged red mirror clockwise of the melee's; the other way
+    // round each side is taken to stay where it baited.
+    private static PartyRole OtherSideOf(PartyRole role) => role switch
+    {
+        RegenHealer => ShieldHealer,
+        ShieldHealer => RegenHealer,
+        PhysRangedDps => CasterDps,
+        _ => PhysRangedDps,
+    };
+
+    private Vector3 RedDirection(bool meleeGroup) => TurnedTo((state.BlueOctant + OffsetOf(meleeGroup)) % 8, new(0, -1));
+
     private Vector3? SecondBaitSpot(PartyRole role)
     {
+        if (lpdu) return InFrontOfOwnMirror(role, FromMirror(LpduSecondBaitAngle(role)));
         var clockwiseSide = role is OffTank or ShieldHealer or MeleeDpsB or CasterDps;
         var side = clockwiseSide ? 1 : -1;
         if (role is MainTank or OffTank or RegenHealer or ShieldHealer) return InFrontOfOwnMirror(role, FromMirror(side * OuterAngle));

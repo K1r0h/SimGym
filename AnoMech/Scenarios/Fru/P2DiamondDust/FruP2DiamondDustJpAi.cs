@@ -9,12 +9,14 @@ using static AnoMech.Scenarios.Fru.P2DiamondDust.FruP2DiamondDustState;
 
 namespace AnoMech.Scenarios.Fru.P2DiamondDust;
 
-public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
+public sealed class FruP2DiamondDustJpAi(bool lpdu = false) : IScenarioAi<FruP2DiamondDustState>
 {
-    public string Name => "JP · Mana";
-    public string Group => "JP";
+    public string Name => lpdu ? "EU" : "JP · Mana";
+    public string Group => lpdu ? "EU" : "JP";
 
     private static readonly int[] SpreadClocks = [0, 4, 6, 2, 5, 3, 7, 1];
+    private static readonly int[] LpduClocks = [0, 2, 6, 4, 5, 3, 7, 1];
+    private const float LpduWidestStep = 0.625f;
     private const float HolyRimRadius = 18f;
     private const float PreIceRadius = 17f;
     private const float FirstTwinSlideAt = 45.05f;
@@ -41,7 +43,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         startedAt = world.Events.Elapsed;
         puddles.Clear();
         var ai = new AiManager(world);
-        ai.Move(StartingSpreadAt, () => ByRole(PhaseOneSpread));
+        if (!lpdu) ai.Move(StartingSpreadAt, () => ByRole(PhaseOneSpread));
         ai.Move(15.3f, () => ByRole(KickSpot), arrivalTime: 20.6f, strict: true);
         ai.Move(20.7f, () => ByRole(StoneSpot), arrivalTime: 23.3f, strict: true);
         ai.Move(23.35f, () => ByRole(KnockbackSpot), jitter: 0f, arrivalTime: 27.4f);
@@ -67,7 +69,15 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
     private bool StonesWouldLandOnTheFirstCircles => (state.FirstIcicle + (state.SupportsMarked ? 1 : 0)) % 2 == 1;
 
     private int SpreadClock(PartyRole role)
-        => (SpreadClocks[(int)role] + (StonesWouldLandOnTheFirstCircles ? 1 : 0)) % 8;
+        => lpdu ? LpduSpreadClock(role) : (SpreadClocks[(int)role] + (StonesWouldLandOnTheFirstCircles ? 1 : 0)) % 8;
+
+    // UNVERIFIED: which way each role steps when the first circles land on its own clock spot.
+    private int LpduSpreadClock(PartyRole role)
+    {
+        var own = LpduClocks[(int)role];
+        var spreadsOrBaitsHere = ((own + state.FirstIcicle) % 2 == 1) == state.Marked(role);
+        return (own + (spreadsOrBaitsHere ? 0 : role.IsDps() ? 1 : 7)) % 8;
+    }
 
     private Vector3? KickSpot(PartyRole role)
         => Point(SpreadClock(role), (state.Axe ? 16 : 0) + (state.Marked(role) ? 3 : 1));
@@ -80,8 +90,10 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
 
     private int FirstCircleBetweenWestAndNortheast => state.FirstIcicle <= 1 ? state.FirstIcicle : state.FirstIcicle + 4;
 
+    private int LpduFirstCircleForGroupOne => state.FirstIcicle == 0 ? 0 : state.FirstIcicle + 4;
+
     private int KnockbackOctant(PartyRole role)
-        => (FirstCircleBetweenWestAndNortheast + (KnocksBackIntoTheWestToNortheastHalf(role) ? 0 : 4)) % 8;
+        => ((lpdu ? LpduFirstCircleForGroupOne : FirstCircleBetweenWestAndNortheast) + (KnocksBackIntoTheWestToNortheastHalf(role) ? 0 : 4)) % 8;
 
     private Vector3? KnockbackSpot(PartyRole role) => Point(NeedleSafeEdgeOctant(role), 3);
 
@@ -124,7 +136,13 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         };
 
     private Vector3 HolyDropSpot(PartyRole role, int step)
-        => Point(KnockbackOctant(role) + OctantsAroundTheRimForHoly(role) * step / (float)HolyWaves, HolyRimRadius);
+        => Point(KnockbackOctant(role) + OctantsPerPuddle(role) * step, HolyRimRadius);
+
+    private float OctantsPerPuddle(PartyRole role)
+    {
+        var even = OctantsAroundTheRimForHoly(role) / (float)HolyWaves;
+        return lpdu ? Math.Clamp(even, -LpduWidestStep, LpduWidestStep) : even;
+    }
 
     private Vector3? PreIceSpot(PartyRole role)
         => Point(KnockbackOctant(role) + OctantsAroundTheRimForHoly(role), PreIceRadius);

@@ -10,10 +10,10 @@ using static AnoMech.Scenarios.Fru.P2Usurper.FruP2IntermissionState;
 
 namespace AnoMech.Scenarios.Fru.P2Usurper;
 
-public sealed class FruP2IntermissionAi : IScenarioAi<FruP2IntermissionState>
+public sealed class FruP2IntermissionAi(bool lpdu = false) : IScenarioAi<FruP2IntermissionState>
 {
-    public string Name => "NA · Tanks and Melee on Light";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "NA · Tanks and Melee on Light";
+    public string Group => lpdu ? "EU" : "NA";
 
     private const float TightJitter = 0.15f;
     private const float StormSide = 4.2f;
