@@ -9,10 +9,14 @@ using static AnoMech.Scenarios.Fru.P3Apocalypse.FruP3ApocalypseState;
 
 namespace AnoMech.Scenarios.Fru.P3Apocalypse;
 
-public sealed class FruP3ApocalypseAi : IScenarioAi<FruP3ApocalypseState>
+// Static: whoever swapped for the Dark Water stacks still spreads on their own side. Permaswap: they stay on the other
+// side for the whole mechanic, in the spots of the one they swapped with.
+public sealed class FruP3ApocalypseAi(bool permaswap = false) : IScenarioAi<FruP3ApocalypseState>
 {
-    public string Name => "NA priority / static spreads / OT bait";
-    public string Group => "NA";
+    public const string PermaswapGroup = "NA (Apoc permaswap)";
+
+    public string Name => permaswap ? "NA priority / permaswap / OT bait" : "NA priority / static spreads / OT bait";
+    public string Group => permaswap ? PermaswapGroup : "NA";
 
     private const float Scale = 20f / 47.4f;
 
@@ -30,7 +34,7 @@ public sealed class FruP3ApocalypseAi : IScenarioAi<FruP3ApocalypseState>
         ai.Move(16.9f, () => ByRole(role => Setup(role)), arrivalTime: 20.2f);
         ai.Move(20.2f, () => ByRole(FirstStack), arrivalTime: WaterAt(1));
         ai.Move(22.85f, () => ByRole(role => Setup(role, spread: true)), arrivalTime: 24.8f);
-        ai.Move(24.85f, () => ByRole(role => Setup(role, adjusted: false, spread: true)), arrivalTime: 28f);
+        ai.Move(24.85f, () => ByRole(role => Setup(role, adjusted: permaswap, spread: true)), arrivalTime: 28f);
         ai.Move(28f, () => ByRole(Spread), arrivalTime: WaveAt(0));
         ai.Move(36.05f, () => ByRole(PostEruption));
         ai.Move(37f, () => ByRole(SecondStack), arrivalTime: WaveAt(3));
@@ -80,7 +84,7 @@ public sealed class FruP3ApocalypseAi : IScenarioAi<FruP3ApocalypseState>
 
     private Vector3? Spread(PartyRole role)
     {
-        var slot = Slot(role, adjusted: false);
+        var slot = Slot(role, adjusted: permaswap);
         var side = slot < 4 ? 1 : -1;
         var (x, z) = (slot % 4) switch
         {
@@ -94,7 +98,7 @@ public sealed class FruP3ApocalypseAi : IScenarioAi<FruP3ApocalypseState>
 
     private Vector3? PostEruption(PartyRole role)
     {
-        var slot = Slot(role, adjusted: false);
+        var slot = Slot(role, adjusted: permaswap);
         return Reference((slot < 4 ? 1 : -1) * (slot % 4 < 2 ? 10 : 33), 0, SpreadRotation);
     }
 
