@@ -150,6 +150,8 @@ The Epic of Alexander's phases, with their strategies and tests, are ported from
 AnoMech. AsuMech credits [Evernow](https://github.com/Evernow) and [AlexisLynd](https://github.com/AlexisLynd) for
 their work on that fight.
 
+The EU strategies for Futures Rewritten come from the LPDU community, ported in part from AsuMech.
+
 AnoMech leans heavily on the work of other Dalamud plugins. Huge thanks to their authors!  
 Without them, the following would not be possible:
 

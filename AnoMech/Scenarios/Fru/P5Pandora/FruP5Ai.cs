@@ -17,6 +17,7 @@ public sealed class FruP5Ai(string name, string group, Func<IScenarioAi<FruP5Ful
 {
     public static FruP5Ai Na() => new("NA · H first / M1-R1 NW / M2-R2 NE; lines T-M-R-H", "NA", () => new FruP5FulgentBladeAi(), () => new FruP5ParadiseRegainedAi());
     public static FruP5Ai Jp() => new("JP · Mana", "JP", () => new FruP5FulgentBladeJpAi(), () => new FruP5ParadiseRegainedJpAi());
+    public static FruP5Ai Lpdu() => new("EU", "EU", () => new FruP5FulgentBladeAi(lpdu: true), () => new FruP5ParadiseRegainedAi(lpdu: true));
 
     public string Name => name;
     public string Group => group;

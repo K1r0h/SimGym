@@ -18,7 +18,7 @@ public sealed class FruP3UltimateRelativityAi(bool lpdu = false) : IScenarioAi<F
     private static readonly PartyRole[] DpsPriority = [PartyRole.CasterDps, PartyRole.PhysRangedDps, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB];
     private static readonly PartyRole[] SupportPriority = [PartyRole.ShieldHealer, PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.OffTank];
 
-    // UNVERIFIED: M1 west of M2.
+    // The guide gives R M M R. UNVERIFIED: M1 west of M2.
     private static readonly PartyRole[] LpduDpsWestToEast = [PartyRole.PhysRangedDps, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.CasterDps];
     private static readonly PartyRole[] LpduSupportsWestToEast = [PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.OffTank, PartyRole.ShieldHealer];
 

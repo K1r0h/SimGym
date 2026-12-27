@@ -7,10 +7,10 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Fru.P5FulgentBlade;
 
-public sealed class FruP5FulgentBladeAi : IScenarioAi<FruP5FulgentBladeState>
+public sealed class FruP5FulgentBladeAi(bool lpdu = false) : IScenarioAi<FruP5FulgentBladeState>
 {
-    public string Name => "Standard";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "Standard";
+    public string Group => lpdu ? "EU" : "NA";
 
     private const float FruSimUnitsToYalms = 5f / 11.855f;
 
