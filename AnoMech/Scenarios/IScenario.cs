@@ -97,7 +97,8 @@ public static class ScenarioExtensions
     public static string DisplayName(this IScenario scenario)
     {
         var phase = scenario.Phase;
-        return string.IsNullOrEmpty(phase.Name) ? scenario.Name : $"{phase.Name} {scenario.Name}";
+        // An intermission ("I1") is known by its mechanic.
+        return phase.Name is "" or ['I', _] ? scenario.Name : $"{phase.Name} {scenario.Name}";
     }
 
     public static string FullName(this IScenario scenario)

@@ -39,8 +39,9 @@ public class ScenarioMenuTests
         Assert.Multiple(() =>
         {
             Assert.That(menu.Flat.Select(entry => entry.Label), Is.EqualTo(new[] { "Full pull (P1 to P4)" }));
-            Assert.That(menu.Phases.Select(phase => phase.Full?.Label ?? phase.Mechanics.Single().Label),
+            Assert.That(menu.Phases.Select(phase => phase.Full?.Label),
                 Is.EqualTo(new[] { "Phase 1", "Limit Cut", "Phase 2", "Temporal Stasis", "Phase 3", "Phase 4" }));
+            Assert.That(menu.Phases.Where(phase => phase.Mechanics.Count > 0).Select(phase => phase.Title), Is.EqualTo(new[] { "Phase 3" }));
             Assert.That(menu.Phases.Single(phase => phase.Title == "Phase 3").Mechanics.Select(entry => entry.Label), Is.EqualTo(new[] { "Wormhole" }));
             Assert.That(Catalog.ListedZones, Has.One.InstanceOf<TeaZone>());
         });
