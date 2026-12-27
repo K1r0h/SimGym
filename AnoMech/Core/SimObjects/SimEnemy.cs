@@ -263,6 +263,13 @@ public sealed class SimEnemy : SimNpc
         motion.Follow(target, speed, reach);
     }
 
+    // Make for the target's centre and stay on it.
+    public void HomeIn(SimCharacter? target, float speed)
+    {
+        if (MovementLocked && target.IsAlive()) return;
+        motion.HomeIn(target, speed);
+    }
+
     // Nothing reads it on its own: a cast aims at it only when the scenario passes it.
     public SimCharacter? Target { get; private set; }
 

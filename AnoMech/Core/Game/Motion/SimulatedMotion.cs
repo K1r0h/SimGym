@@ -123,6 +123,8 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
 
     public void Follow(SimCharacter? target, float speed, float reach) => navigator.Follow(target, speed, forced: false, reach);
 
+    public void HomeIn(SimCharacter? target, float speed) => navigator.Follow(target, speed, forced: false, toCentre: true);
+
     public void KeepFacing(SimCharacter? target) => navigator.KeepFacing(target);
 
     public override void Intercept(SimTether? tether, float margin) => navigator.Intercept(tether, margin);

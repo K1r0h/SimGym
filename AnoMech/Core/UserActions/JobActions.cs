@@ -306,10 +306,10 @@ internal static unsafe class JobActions
         [WardensPaean] = [Dispel()],   // The Warden's Paean (its barrier on an unafflicted target is not modelled)
 
         // Tank LB3
-        [199]   = [TargetStatus(196, 8f)],    // Last Bastion
-        [4240]  = [TargetStatus(863, 8f)],    // Land Waker
-        [4241]  = [TargetStatus(864, 8f)],    // Dark Force
-        [17105] = [TargetStatus(1931, 8f)],   // Gunmetal Soul
+        [199]   = [LimitBreakStatus(196, 8f)],    // Last Bastion
+        [4240]  = [LimitBreakStatus(863, 8f)],    // Land Waker
+        [4241]  = [LimitBreakStatus(864, 8f)],    // Dark Force
+        [17105] = [LimitBreakStatus(1931, 8f)],   // Gunmetal Soul
 
         // WAR
         [37] = [Combo(Gauge(WarBeast, 10))],   // Maim
@@ -851,6 +851,7 @@ internal static unsafe class JobActions
     private static IActionEffect Gauge(ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount);
     private static IActionEffect SetGauge(ResourceGauge gauge, int value) => new SetGaugeEffect(gauge, value);
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);
+    private static IActionEffect LimitBreakStatus(ushort statusId, float duration) => new LimitBreakStatusEffect(statusId, duration);
     private static IActionEffect TargetStatus(ushort statusId, float duration, ushort? statusParam = null) => new TargetStatusEffect(statusId, duration, statusParam);
     private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null) => new EnemyStatusEffect(statusId, duration, statusParam);
     private static IActionEffect Dispel() => new DispelEffect();

@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using static AnoMech.Scenarios.Tea.TeaConstants;
 
 namespace AnoMech.Scenarios.Tea;
@@ -32,6 +33,8 @@ public sealed class TeaZone : IZone
 
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
         [new WaymarkLayout("PF Trines", TeaConstants.PfTrinesWaymarks)];
+
+    public StatusLanding? TankLimitBreakLanding => new StatusLanding(1.27f, 0.145f);
 
     public DutyInitData DutyInitData => TeaReplayData.DutyInitData;
 
