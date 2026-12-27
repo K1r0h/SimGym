@@ -59,6 +59,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         var actionId = ActionIdOf(job);
         swingCooldown = WeaponDelay();
         Swing(actionId, enemy);
+        game.Player.CountAutoAttackSwing();
         enemy.NoteAttack(game.Player);
         Swung?.Invoke(actionId, (ulong)enemy.GameObjectId);
         JobActions.ApplyAutoAttack(game.Player, actionId, enemy.GameObjectId, rng);

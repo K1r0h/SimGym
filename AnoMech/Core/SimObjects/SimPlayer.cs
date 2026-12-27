@@ -23,6 +23,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     // Seconds the client goes on moving its player by itself.
     internal float ForcedMoveLeft => motion.HoldLeft;
 
+    public int AutoAttackSwings { get; private set; }
+    internal void CountAutoAttackSwing() => AutoAttackSwings++;
+
     // The tank stance, which outlives a death and a restart. The real one, held on entering the zone,
     // is shown again on leaving: the server never heard of any change to it.
     internal ushort? Stance { get; set; }

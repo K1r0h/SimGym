@@ -84,8 +84,12 @@ public sealed class SimCast : ISimObject
             animationTargetId, targets, ballistaId));
 
         remainingAnimationLock = animationLock;
+        ActionsSent++;
         return sequence;
     }
+
+    // How many actions have gone out, the shown ones aside.
+    public int ActionsSent { get; private set; }
 
     // The sim has the character do something, by the action and the seconds it takes, or 0 for its death. Raised
     // before anything goes out, so whatever is only shown (below) can clear the way.

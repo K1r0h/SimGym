@@ -25,6 +25,30 @@ public sealed class TeaZone : IZone
         world.Map.DirectorUpdate(0x40000007, 0x0, 0x1);
     });
 
+    // The arena as Divine Judgment leaves it: the floor's map effects played as the transition plays
+    // them, and the arena pieces lit.
+    public static readonly Phase P4 = new(Instance, "P4", Weather.FairSkiesP4, Bgm.P4, init: world =>
+    {
+        world.Map.AddEffect(0x00080004, 2);
+        world.Map.AddEffect(0x00020001, 5);
+        world.Map.AddEffect(0x00020001, 3);
+        world.Map.AddEffect(0x00020001, 4);
+        Instance.SpawnArenaFeatures(world);
+    });
+
+    private static readonly (uint LayoutId, uint GimmickId)[] ArenaFeatureLayouts =
+    [
+        (ArenaFeatureLayoutId.NorthEastJail, 0x7C5C3E), (ArenaFeatureLayoutId.EastJail, 0x7C5C3F),
+        (ArenaFeatureLayoutId.SouthEastJail, 0x7C5C40), (ArenaFeatureLayoutId.SouthJail, 0x7C5C41),
+        (ArenaFeatureLayoutId.SouthWestJail, 0x7C5C42), (ArenaFeatureLayoutId.WestJail, 0x7C5C43),
+        (ArenaFeatureLayoutId.NorthWestJail, 0x7C5C44), (ArenaFeatureLayoutId.WholeArena, 0x7C5C45),
+    ];
+
+    // A beat only lands once the piece's SharedGroup has attached, about 1s after the spawn.
+    private const float ArenaFeatureBeatAt = 1f;
+
+    private readonly SimEventObject?[] arenaFeatures = new SimEventObject?[8];
+
     public string Name => "The Epic of Alexander";
     public uint TerritoryId => 887;
     public Vector3 Origin => new(100f, 0f, 100f);
@@ -32,8 +56,9 @@ public sealed class TeaZone : IZone
     public ushort ItemLevel => TeaConstants.ItemLevel;
 
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
-        [new WaymarkLayout("PF Trines", TeaConstants.PfTrinesWaymarks)];
+        [new WaymarkLayout("PF Trines", TeaConstants.PfTrinesWaymarks), new WaymarkLayout("Elemental", TeaConstants.ElementalWaymarks)];
 
+    // From when players press it in logs. UNVERIFIED for other duties and level syncs.
     public StatusLanding? TankLimitBreakLanding => new StatusLanding(1.27f, 0.145f);
 
     public DutyInitData DutyInitData => TeaReplayData.DutyInitData;
@@ -57,5 +82,25 @@ public sealed class TeaZone : IZone
                 GimmickId = gimmick,
                 TimelineState = 4,
             });
+    }
+
+    // 0-6 the jails in landing order, 7 the whole arena's.
+    public SimEventObject? ArenaFeature(int index) => arenaFeatures[index];
+
+    private void SpawnArenaFeatures(SimWorld world)
+    {
+        for (var i = 0; i < ArenaFeatureLayouts.Length; i++)
+            arenaFeatures[i] = world.SpawnEventObject(new EventObjectSpawnConfig
+            {
+                EObjId = EObjId.ArenaFeature,
+                Placement = new Placement(Vector3.Zero, 0f),
+                TargetableStatus = 5,
+                LayoutId = ArenaFeatureLayouts[i].LayoutId,
+                GimmickId = ArenaFeatureLayouts[i].GimmickId,
+            });
+        world.Events.Add(ArenaFeatureBeatAt, () =>
+        {
+            foreach (var feature in arenaFeatures) feature?.PlayBeat(1, 2);
+        });
     }
 }

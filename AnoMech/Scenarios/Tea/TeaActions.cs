@@ -769,6 +769,179 @@ public static class TeaActions
         DeathExplanation = "Cruise Chaser wasn't down in time",
     };
 
+    // -- P4 --
+    public static readonly EnemyAction PerfectAlexanderAttack = AutoAttack(ActionId.PerfectAlexanderAttack, 0.53f);
+
+    // On a tank still carrying Ordained Punishment's vulnerability.
+    public static readonly EnemyAction PerfectAlexanderAttackUnswapped = PerfectAlexanderAttack with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "the tanks didn't swap after Ordained Punishment",
+    };
+
+    public static readonly EnemyAction TheFinalWord = Visual(ActionId.TheFinalWord, 3.1f);
+
+    public static readonly EnemyAction OrdainedMotion = Visual(ActionId.OrdainedMotion, 2.1f);
+
+    public static readonly EnemyAction OrdainedStillness = Visual(ActionId.OrdainedStillness, 2.1f);
+
+    public static readonly EnemyAction OrdainedMotionSuccess = Visual(ActionId.OrdainedMotionSuccess, 0.6f);
+
+    public static readonly EnemyAction OrdainedStillnessSuccess = Visual(ActionId.OrdainedStillnessSuccess, 0.6f);
+
+    public static readonly EnemyAction OrdainedMotionFail = new(ActionId.OrdainedMotionFail)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.6f },
+        DeathExplanation = "stood still through Ordained Motion",
+    };
+
+    public static readonly EnemyAction OrdainedStillnessFail = new(ActionId.OrdainedStillnessFail)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.6f },
+        DeathExplanation = "moved during Ordained Stillness",
+    };
+
+    public static readonly EnemyAction DivineRetributionLight = new(ActionId.DivineRetributionLight)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    public static readonly EnemyAction DivineRetributionDark = DivineRetributionLight with { ActionId = ActionId.DivineRetributionDark };
+
+    public static readonly EnemyAction OpticalSightSpread = Visual(ActionId.OpticalSightSpread, 2.1f);
+
+    public static readonly EnemyAction OpticalSightStack = Visual(ActionId.OpticalSightStack, 2.1f);
+
+    public static readonly EnemyAction IndividualReprobation = new(ActionId.IndividualReprobation)
+    {
+        Effects = [Damage(MagicallyVulnerable), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f)],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    // A heavy raidwide and a long Damage Down that kill most, so it wipes.
+    public static readonly EnemyAction Faithlessness = Raidwide(ActionId.Faithlessness, 0.6f, 0.6f) with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "an Optical Sight stack was taken alone",
+    };
+
+    // Taken alone it sets off Faithlessness; two in it die, though real pairs often survive the hit.
+    public static readonly EnemyAction CollectiveReprobation = new(ActionId.CollectiveReprobation)
+    {
+        Effects =
+        [
+            Damage(MagicallyVulnerable, split: Distribution.Stack(3)),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 4f),
+        ],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    public static readonly EnemyAction FateProjectionLeap = Visual(ActionId.FateProjectionLeap, 2.5f);
+
+    public static readonly EnemyAction FateProjectionAlpha = Visual(ActionId.FateProjectionAlpha, 2.1f);
+
+    public static readonly EnemyAction FateCalibrationAlpha = Visual(ActionId.FateCalibrationAlpha, 2.1f);
+
+    public static readonly EnemyAction FateProjectionBeta = Visual(ActionId.FateProjectionBeta, 2.1f);
+
+    public static readonly EnemyAction FateCalibrationBeta = Visual(ActionId.FateCalibrationBeta, 2.1f);
+
+    public static readonly EnemyAction AlphaFirstOrdainedTell = Visual(ActionId.AlphaFirstOrdainedTell, 0.6f);
+
+    public static readonly EnemyAction AlphaSecondOrdainedTell = Visual(ActionId.AlphaSecondOrdainedTell, 0.6f);
+
+    // Sacrament's cross from its clone; the future's own fx only show it.
+    public static readonly EnemyAction Sacrament = new(ActionId.Sacrament)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    // Only the defamation player may be in it.
+    public static readonly EnemyAction PlaintOfObloquy = new(ActionId.PlaintOfObloquy)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects =
+        [
+            On(OnlyCastTarget, Damage(MagicallyVulnerable), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 11f)),
+            On(ExceptCastTarget, Damage(Lethal)),
+        ],
+        Timing = new() { ImpactDelay = 0.66f },
+        DeathExplanation = "stood in the defamation",
+    };
+
+    public static readonly EnemyAction OrdainedCapitalPunishment = Visual(ActionId.OrdainedCapitalPunishment, 2.1f);
+
+    // Shared by whoever stands in it; alone, a human tank needs an invuln.
+    public static readonly EnemyAction OrdainedCapitalPunishmentHit = new(ActionId.OrdainedCapitalPunishmentHit)
+    {
+        Effects = [Damage(MagicallyVulnerable, TankBuster.MinMit(0.3f), split: Distribution.Stack(2, understacked: TankBuster.MinMit(1f)))],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    // Its target alone; the Physical Vulnerability Up it leaves makes the tanks swap. A target dead by
+    // the time it lands takes it into the void.
+    public static readonly EnemyAction OrdainedPunishment = new(ActionId.OrdainedPunishment)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { AdjustTargets = Picked((ctx, hits) => ctx.Target?.IsAlive() == true ? hits : []) },
+        Effects =
+        [
+            On(OnlyCastTarget, Damage(MagicallyVulnerable, TankBuster.MinMit(0.3f)), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 30f)),
+            On(ExceptCastTarget, Damage(Lethal)),
+        ],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    // Its bait alone.
+    public static readonly EnemyAction JJump = new(ActionId.JJump)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects =
+        [
+            On(OnlyCastTarget, Damage(PhysicallyVulnerable), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 5f)),
+            On(ExceptCastTarget, Damage(Lethal)),
+        ],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    // Safe within 8y of its clone.
+    public static readonly EnemyAction RadiantSacrament = new(ActionId.RadiantSacrament)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = 8f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    public static readonly EnemyAction AlmightyJudgment = Visual(ActionId.AlmightyJudgment, 2.1f);
+
+    public static readonly EnemyAction AlmightyJudgmentTile = Visual(ActionId.AlmightyJudgmentTile, 0.6f);
+
+    public static readonly EnemyAction AlmightyJudgmentBlast = LethalCircle(ActionId.AlmightyJudgmentBlast);
+
+    // The whole party's stack: short of all eight, everyone in it dies, though real parties of seven survive it.
+    public static readonly EnemyAction IrresistibleGrace = new(ActionId.IrresistibleGrace)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(split: Distribution.Stack(8))],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    public static readonly EnemyAction TemporalInterference = Visual(ActionId.TemporalInterference, 2.1f);
+
+    public static readonly EnemyAction TemporalPrison = new(ActionId.TemporalPrison)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.6f },
+        DeathExplanation = "Perfect Alexander still stood when Temporal Prison ended",
+    };
+
     private static EnemyAction AutoAttack(uint actionId, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = 0.1f },

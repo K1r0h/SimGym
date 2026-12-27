@@ -30,6 +30,7 @@ using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2BjCc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Tea.P3Wormhole;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Top.P6WaveCannon2;
 using AnoMech.Scenarios.Ucob.P5Exaflares;
 using AnoMech.Scenarios.Umad;
@@ -141,6 +142,7 @@ public sealed class ScenarioCatalog
         new TeaI2TemporalStasisScenario(),
         new TeaP3AlexanderPrimeScenario(),
         new TeaP3WormholeScenario(),
+        new TeaP4PerfectAlexanderScenario(),
         new UwuP3TitanGaolsScenario(),
         new UltimatePredationScenario(),
         new UltimateAnnihilationScenario(),
