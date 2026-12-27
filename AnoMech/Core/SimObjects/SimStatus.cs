@@ -72,6 +72,15 @@ public sealed class SimStatus : ISimObject
         return this;
     }
 
+    // From a party member's own action: its end names them too.
+    private bool endNamesSource;
+
+    internal SimStatus GrantedBy(SimCharacter caster)
+    {
+        endNamesSource = true;
+        return ShownAsFrom(caster);
+    }
+
     internal void Reveal(bool announceGain = false)
     {
         if (!Hidden) return;
@@ -119,7 +128,7 @@ public sealed class SimStatus : ISimObject
         if (Slot >= 0 && !Hidden)
         {
             if (listed) target.StatusListChanged();
-            if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, ShownSource ?? SourceObject);
+            if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, endNamesSource ? ShownSource ?? SourceObject : SourceObject);
         }
         if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));
     }
