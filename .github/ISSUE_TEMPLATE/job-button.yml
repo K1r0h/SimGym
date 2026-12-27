@@ -1,0 +1,40 @@
+name: A job button works wrong
+description: The job buttons are experimental. Tell us what one does differently from the real game.
+title: "[Job button] "
+body:
+  - type: input
+    id: job
+    attributes:
+      label: Your job
+      placeholder: White Mage
+    validations:
+      required: true
+  - type: input
+    id: button
+    attributes:
+      label: Which button
+      placeholder: Presence of Mind
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: Leave the sim, open the plugin settings (the gear at the bottom left of the menu) and press "Open bug report folder". Drag the newest file in here. If GitHub refuses the file, put it in a zip first. Issues are public, and so is anything in the file.
+  - type: input
+    id: version
+    attributes:
+      label: SimGym version
+      description: Shown in /xlplugins.
