@@ -1250,7 +1250,7 @@ public class TeaP3AlexanderPrimeScenarioTests
     }
 
     // Wormhole picks up at the regroup for the second Chastening Heat: Alexander Prime up in the centre
-    // at full HP, nothing of Inception left, and the robots back for Wormhole.
+    // on what an average party leaves him, nothing of Inception left, and the robots back for Wormhole.
     [Test]
     public void WormholePracticeStartsUnderAlexanderPrime()
     {
@@ -1275,7 +1275,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That(targetable, Is.True, "Alexander Prime targetable at 95s");
-            Assert.That(hp, Is.EqualTo(1f), "Alexander Prime's HP");
+            Assert.That(hp, Is.InRange(0.67f, 0.72f), "Alexander Prime's HP");
             Assert.That(leftovers, Is.Zero, "Inception's orbs, crystals or heart");
             Assert.That(robotsUp, Is.True, "Brute Justice and Cruise Chaser for Wormhole");
         });
@@ -1514,7 +1514,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         }
     }
 
-    // Alexander Prime never loses HP on the client: only the True Heart, the orbs, the crystals and the
+    // Without damage checks Alexander Prime never loses HP on the client: only the True Heart, the orbs, the crystals and the
     // robots do, in the whole phase.
     [Test]
     public void AlexanderPrimeNeverLosesHp()
@@ -1522,6 +1522,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         var dropped = new HashSet<uint>();
         var shown = ShownRun.Execute(typeof(TeaP3AlexanderPrimeScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 var client = (FakeBattleCharas)Natives.BattleCharas;
@@ -1542,6 +1543,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         var shownHp = new Dictionary<uint, List<(float At, float Hp)>>();
         var run = ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
+            Configure = c => c.DamageChecks = false,
             Probe = p =>
             {
                 var client = (FakeBattleCharas)Natives.BattleCharas;
