@@ -40,6 +40,10 @@ public sealed class TeaP1LivingLiquidAi(bool tuufless = false, bool lpdu = false
 
     private TeaP1LivingLiquidState state = null!;
     private SimWorld world = null!;
+    private float startedAt;
+
+    // Seconds since the phase began: in a full pull it starts late.
+    private float Clock => world.Events.Elapsed - startedAt;
     private AiManager ai = null!;
     private float proteanFacing;
 
@@ -52,6 +56,7 @@ public sealed class TeaP1LivingLiquidAi(bool tuufless = false, bool lpdu = false
     {
         state = stateParam;
         world = worldParam;
+        startedAt = world.Events.Elapsed;
         ai = new AiManager(world);
 
         ai.Move(0f, StandSouthOfCentre);
@@ -706,7 +711,7 @@ public sealed class TeaP1LivingLiquidAi(bool tuufless = false, bool lpdu = false
         var holding = false;
         void Look()
         {
-            var now = world.Events.Elapsed;
+            var now = Clock;
             if (now > LastDollLook || world.Party.Get(taker) is not { } member || !member.IsAlive()) return;
             var dolls = DollsOn(member);
             if (dolls.Count == 0)

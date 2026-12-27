@@ -52,6 +52,10 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
 
     private readonly TeaP1LivingLiquidSettingsWindow settingsWindow = new();
     private SimWorld world = null!;
+    private float startedAt;
+
+    // Seconds since the phase began: in a full pull it starts late.
+    private float Clock => world.Events.Elapsed - startedAt;
     private SimParty party = null!;
     private TeaP1LivingLiquidState state = null!;
     private Rng autoVariation = null!;
@@ -86,6 +90,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         world = worldParam;
+        startedAt = world.Events.Elapsed;
         party = world.Party;
         state = new TeaP1LivingLiquidState(world.Rng, settingsWindow.Overrides);
         LastState = state;
@@ -655,7 +660,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     // Dropsy lands on stepping into a tornado's water and kills once it has held long enough.
     private void SoakPuddles()
     {
-        var now = world.Events.Elapsed;
+        var now = Clock;
         var tornadoes = firstRages.Concat(secondRages).Where(r => r is { IsActive: true, FadingOut: false }).Select(r => Flat(r!.Position)).ToList();
         foreach (var member in party.ActiveMembers().Where(m => m.IsAlive()))
         {

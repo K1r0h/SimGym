@@ -116,7 +116,7 @@ public static class TeaActions
     public static readonly EnemyAction ExhaustOverload = new(ActionId.ExhaustOverload)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Area = new() { AdjustTargets = CasterFirst },
+        Area = new() { AdjustTargets = Picked((ctx, hits) => [ctx.Caster, .. hits]) },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "a second Luminous Aetheroplasm went off",
@@ -313,6 +313,187 @@ public static class TeaActions
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(split: Distribution.Stack(8))],
         Timing = new() { ImpactDelay = 1.10f },
+    };
+
+    // -- P2 --
+    public static readonly EnemyAction CruiseChaserAttack = AutoAttack(ActionId.CruiseChaserAttack, 0.53f);
+
+    public static readonly EnemyAction BruteJusticeAttack = AutoAttack(ActionId.BruteJusticeAttack, 0.80f);
+
+    public static readonly EnemyAction Whirlwind = Raidwide(ActionId.Whirlwind, 3.1f, 1.24f);
+
+    // With the Plasma Shield still standing Cruise Chaser hits with Damage Up, past anyone's HP.
+    public static readonly EnemyAction WhirlwindEmpowered = Whirlwind with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "the Plasma Shield was still up",
+    };
+
+    public static readonly EnemyAction JudgmentNisi = Visual(ActionId.JudgmentNisi, 2.1f);
+
+    public static readonly EnemyAction OpticalSight = Visual(ActionId.OpticalSight, 4.1f);
+
+    public static readonly EnemyAction Photon = Visual(ActionId.Photon, 3.1f);
+
+    public static readonly EnemyAction Verdict = Visual(ActionId.Verdict, 2.1f);
+
+    public static readonly EnemyAction LimitCutP2 = Visual(ActionId.LimitCutP2, 3.1f);
+
+    public static readonly EnemyAction Flarethrower = Visual(ActionId.Flarethrower, 0.2f);
+
+    // Sets everyone's HP to 1, which the sim has no HP to show.
+    public static readonly EnemyAction PhotonHit = new(ActionId.PhotonHit)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [Damage(Harmless)],
+        Timing = new() { ImpactDelay = 0.62f },
+    };
+
+    public static readonly EnemyAction HawkBlasterP2 = LethalCircle(ActionId.HawkBlasterP2);
+
+    // 90 degrees wide. Nobody stands in it in real clears, its bait included.
+    public static readonly EnemyAction SpinCrusher = new(ActionId.SpinCrusher)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+    };
+
+    private static readonly VulnSpec WaterTwice = VulnerableTo(StatusId.WaterResistanceDownIIP2);
+
+    private static readonly VulnSpec LightningTwice = VulnerableTo(StatusId.LightningResistanceDownII);
+
+    public static readonly EnemyAction CrashingWave = new(ActionId.CrashingWave)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(WaterTwice, split: Distribution.Stack(3))],
+        Timing = new() { ImpactDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction CrashingThunder = new(ActionId.CrashingThunder)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(LightningTwice, split: Distribution.Exactly(2))],
+        Timing = new() { ImpactDelay = 0.6f },
+    };
+
+    // Its target and anyone within 6y of them. UNVERIFIED: the animation lock.
+    public static readonly EnemyAction DrainageP2 = new(ActionId.DrainageP2)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.49f },
+        DeathExplanation = "stood too near a Liquid Rage as it woke",
+    };
+
+    // A holder gone before the stack wipes the party.
+    public static readonly EnemyAction PunishingWave = Raidwide(ActionId.PunishingWave, 1.1f, 0.6f) with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "Compressed Water's holder died before its stack",
+    };
+
+    public static readonly EnemyAction PunishingThunder = PunishingWave with
+    {
+        ActionId = ActionId.PunishingThunder,
+        DeathExplanation = "Compressed Lightning's holder died before its stack",
+    };
+
+    public static readonly EnemyAction EarthMissile = LethalCircle(ActionId.EarthMissile);
+
+    public static readonly EnemyAction HiddenMinefield = LethalCircle(ActionId.HiddenMinefield);
+
+    // The marked tank alone.
+    public static readonly EnemyAction EarthMissileIce = new(ActionId.EarthMissileIce)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [On(OnlyCastTarget, Damage()), On(ExceptCastTarget, Damage(Lethal))],
+        Timing = new() { ImpactDelay = 0.62f },
+    };
+
+    // A tank walking onto a mine takes it on mitigation: the pair comes to about 1.55x a tank's HP
+    // before it. Anyone else in reach dies.
+    public static readonly EnemyAction HiddenMine = new(ActionId.HiddenMine)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(TankBuster.MinMit(0.36f))],
+        Timing = new() { ImpactDelay = 0.31f },
+    };
+
+    // A real party mostly dies to a mine left alone, tanks aside; the sim takes everyone.
+    public static readonly EnemyAction HiddenMineShrapnel = Raidwide(ActionId.HiddenMineShrapnel, 1.1f, 0.6f) with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "a Hidden Mine nobody popped",
+    };
+
+    // UNVERIFIED: 90 degrees wide. Its bait takes Fire Resistance Down II, and anyone else in it dies.
+    public static readonly EnemyAction FlarethrowerCone = new(ActionId.FlarethrowerCone)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects =
+        [
+            On(OnlyCastTarget, Damage(VulnerableTo(StatusId.FireResistanceDownII)), ApplyStatus(StatusId.FireResistanceDownII, 6f)),
+            On(ExceptCastTarget, Damage(Lethal)),
+        ],
+        Timing = new() { ImpactDelay = 0.85f },
+    };
+
+    public static readonly EnemyAction PropellerWind = new(ActionId.PropellerWind)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.6f },
+        DeathExplanation = "Cruise Chaser could see them past the Gelid Gaol",
+    };
+
+    public static readonly EnemyAction Gavel = Raidwide(ActionId.Gavel, 2.1f, 1.32f);
+
+    // A player's own: on touching a different nisi, or for everyone once Gavel finds one wrong.
+    public static readonly EnemyAction FinalSentence = new(ActionId.FinalSentence)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    // Shared by the two tanks.
+    public static readonly EnemyAction DoubleRocketPunch = new(ActionId.DoubleRocketPunch)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(TankBuster, split: Distribution.Stack(2))],
+        Timing = new() { ImpactDelay = 1.11f },
+    };
+
+    // Its farthest player takes it; anyone it lands on beside them dies. UNVERIFIED in P2: the animation lock.
+    public static readonly EnemyAction SuperJumpLanding = new(ActionId.SuperJumpLanding)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [On(OnlyCastTarget, Damage()), On(ExceptCastTarget, Damage(Lethal))],
+        Timing = new() { ImpactDelay = 0.98f },
+    };
+
+    // UNVERIFIED: the animation lock.
+    public static readonly EnemyAction SevereContamination = Raidwide(ActionId.SevereContamination, 2.1f, 0.49f) with
+    {
+        Effects = [Damage(Lethal)],
+        DeathExplanation = "a Liquid Rage was left standing",
+    };
+
+    // The slowest real kill beats them inside the last 0.3s, so they stay cancellable until they go out.
+    public static readonly EnemyAction FinalSentenceEnrage = Visual(ActionId.FinalSentenceEnrage, 2.1f) with { Timing = AsItGoesOut };
+
+    public static readonly EnemyAction EternalDarknessP2 = Visual(ActionId.EternalDarknessP2, 2.1f) with { Timing = AsItGoesOut };
+
+    private static TimingSpec AsItGoesOut => new() { ResolveSnapshotOffset = CastSpec.ActionEffectOffset };
+
+    private static EnemyAction LethalCircle(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
     };
 
     private static EnemyAction AutoAttack(uint actionId, float impactDelay) => new(actionId)
