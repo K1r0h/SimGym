@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Native.Implementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
@@ -37,10 +38,23 @@ internal sealed unsafe class SamuraiStateHandler : IUserActionHandler
             case 36965: jgm->Samurai.SenFlags = SenFlags.None; jgm->Samurai.Kaeshi = KaeshiAction.Goken; break;      // Tendo Goken
             case 36966: jgm->Samurai.SenFlags = SenFlags.None; jgm->Samurai.Kaeshi = KaeshiAction.Setsugekka; break; // Tendo Setsugekka
             case 25781: jgm->Samurai.Kaeshi = KaeshiAction.Namikiri; break;   // Ogi Namikiri (no Sen)
-            case 7495: jgm->Samurai.SenFlags = SenFlags.None; break;          // Hagakure (converts Sen → Kenki)
+            case 7495:                                                         // Hagakure: 10 Kenki for each Sen
+                JobActions.SamKenki.Add(jgm, 10 * BitOperations.PopCount((uint)jgm->Samurai.SenFlags));
+                jgm->Samurai.SenFlags = SenFlags.None;
+                break;
             // Kaeshi mirrors consume the armed Kaeshi:
             case 16485 or 16486 or 25782 or 36967 or 36968: jgm->Samurai.Kaeshi = default; break;   // Kaeshi: Goken / Setsugekka / Namikiri, Tendo Kaeshi: Goken / Setsugekka
         }
+    }
+
+    // One tick of Meditate. UNVERIFIED: 10 Kenki a tick; the tooltip only says "gradually".
+    public static void Meditated()
+    {
+        if (PlayerJob.Current != JobId.Samurai) return;
+        using var edit = JobGaugeEdit.Begin();
+        if (edit.Gauge == null) return;
+        JobActions.SamKenki.Add(edit.Gauge, 10);
+        JobActions.SamMeditation.Add(edit.Gauge, 1);
     }
 
     private static bool Combo(uint actionId) => PlayerCombo.IsActiveContinuation(actionId);

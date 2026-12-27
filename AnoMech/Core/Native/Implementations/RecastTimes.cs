@@ -29,6 +29,17 @@ internal static unsafe class RecastTimes
         }
     }
 
+    // One action's recast alone; past the end of a charge it runs on into the next.
+    public static void Advance(uint actionId, float seconds)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        var recast = am->GetRecastGroupDetail(am->GetRecastGroup((int)ActionType.Action, actionId));
+        if (recast == null || !recast->IsActive) return;
+        recast->Elapsed += seconds;
+        if (recast->Elapsed >= recast->Total) Finish(recast);
+    }
+
     // 0 / 0, as the server sends it. A total left behind reads as no charges on an action that has them:
     // pressed, it queues, never runs and holds up every press after it.
     public static void Finish(RecastDetail* recast)

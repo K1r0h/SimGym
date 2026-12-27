@@ -47,7 +47,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         if (!Natives.PlayerInput.IsAutoAttacking) return;
         // Stun and death only hold the swing; autos stay on.
         if (Plugin.Game is not { } game || game.Player is not { Dead: false, ActionsLocked: false }) return;
-        if (game.Player.HasStatus(JobActions.PassageOfArmsStatus)) return;
+        if (HeldActionHandler.Holds(game.Player)) return;
 
         var player = (BattleChara*)(Plugin.ObjectTable.LocalPlayer?.Address ?? 0);
         if (player == null || player->CastInfo.IsCasting) return;

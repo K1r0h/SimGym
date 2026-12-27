@@ -54,6 +54,8 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     public static IEnumerable<uint> PlayerActionIds()
         => Actions.Value.Ids.Where(id => Actions.Value.Row(id) is { } row && row.Bool("IsPlayerAction") && !row.Bool("IsPvP"));
 
+    public static string StatusDescription(ushort statusId) => Statuses.Value.Row(statusId)?.Text("Description") ?? "";
+
     public KnockbackRow? Knockback(uint knockbackId)
         => Knockbacks.Value.Row(knockbackId) is { } row
             ? new KnockbackRow(knockbackId, row.Byte("Distance"), row.Byte("Speed"), row.Byte("Direction"))
