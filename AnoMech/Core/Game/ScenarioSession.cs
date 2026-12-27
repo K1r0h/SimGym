@@ -158,7 +158,7 @@ public sealed class ScenarioSession
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return "no local player";
 
-        roster = run.Party.Roster(player.ClassJob);
+        roster = run.Party.Roster(player.ClassJob).Select(slot => PartyPresets.ArmedFor(instance.Zone.TerritoryId, slot)).ToList();
         if (instance.Mode != SessionMode.Peer && roster.Any(slot => slot is null))
         {
             if (!scenario.SupportsSolo) return $"{scenario.Name} does not support Solo mode";

@@ -1,10 +1,11 @@
+using System;
 using System.Collections.Generic;
 using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.Game.Party;
 
 // Hardcoded preset for the standard 8-job party of stand-ins
-// dressed in their respective level-50 artifact (AF1) gear, holding FRU's weapons.
+// dressed in their respective level-50 artifact (AF1) gear, holding FRU's weapons unless the fight has its own here.
 //
 // Standard is laid out in PartyRole order — index N == (PartyRole)N.
 public static class PartyPresets
@@ -43,6 +44,39 @@ public static class PartyPresets
         new("Black Mage", ClassJob: (byte)JobId.BlackMage,
             Head: 2903, Body: 3226, Hands: 3690, Legs: 3464, Feet: 3895, Weapon: 44727), // Wizard's
     ];
+
+    private const uint TheEpicOfAlexander = 887;
+
+    // Each fight's own reward, by territory and in Standard's order.
+    private static readonly Dictionary<uint, (uint Weapon, uint Shield)[]> WeaponsOf = new()
+    {
+        [TheEpicOfAlexander] =
+        [
+            (28291, 0),     // Ultimate Ukonvasara
+            (28289, 28306), // Ultimate Almace and Ancile
+            (28297, 0),     // Ultimate Majestas
+            (28300, 0),     // Ultimate Tetrabiblos
+            (28292, 0),     // Ultimate Rhongomiant
+            (28290, 0),     // Ultimate Verethragna
+            (28293, 0),     // Ultimate Gandiva
+            (28298, 0),     // Ultimate Hvergelmir
+        ],
+    };
+
+    // A seat with no weapon belongs to a job the presets don't have, and keeps none.
+    public static PartySlot? ArmedFor(uint territoryId, PartySlot? slot) => slot switch
+    {
+        BotSlot bot => new BotSlot(Armed(territoryId, bot.Preset)),
+        PuppetSlot puppet => new PuppetSlot(Armed(territoryId, puppet.Preset)),
+        _ => slot,
+    };
+
+    private static PartyMemberPreset Armed(uint territoryId, PartyMemberPreset preset)
+    {
+        var role = Array.FindIndex(Standard, standard => standard.ClassJob == preset.ClassJob);
+        if (preset.Weapon == 0 || role < 0 || !WeaponsOf.TryGetValue(territoryId, out var weapons)) return preset;
+        return preset with { Weapon = weapons[role].Weapon, Shield = weapons[role].Shield };
+    }
 }
 
 // A seat a real player holds over the network; both override the role preset's, and ClassJob 0
