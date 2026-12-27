@@ -57,7 +57,7 @@ public sealed class ScenarioCatalog
     public IReadOnlyList<IScenario> Scenarios { get; }
     public IReadOnlyList<IZone> Zones { get; }
     // What the menu offers: only fights whose sims have been played and checked in game.
-    public IReadOnlyList<IZone> ListedZones => Zones.Where(zone => zone is FruZone).ToList();
+    public IReadOnlyList<IZone> ListedZones => Zones.Where(zone => zone is FruZone or TeaZone).ToList();
     private readonly Dictionary<IZone, IReadOnlyList<IPhase>> phasesByZone;
     private readonly Dictionary<IPhase, IReadOnlyList<IScenario>> scenariosByPhase;
     private readonly Dictionary<IZone, ScenarioMenu> menus;
