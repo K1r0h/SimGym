@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AnoMech.BugReport;
 using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
@@ -36,6 +37,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
+    [PluginService] internal static IPartyList PartyList { get; private set; } = null!;
     [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
     [PluginService] internal static IDataManager DataManager { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
@@ -72,7 +74,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
     // Each may fail and fall back on its own, without the main menu.
     private SettingsSwitch PluginSettingsMenu { get; init; }
     private SettingsSwitch ScenarioSettingsMenu { get; init; }
+    private SettingsSwitch ReportMenu { get; init; }
     private PluginSettings Settings { get; init; }
+    private ReportSource ReportSource { get; init; }
+    private ReportForm ReportForm { get; init; }
     private ScenarioSettingsPanel ScenarioSettings { get; init; }
     private readonly List<NativeWindow> nativeWindows = [];
     private bool nativeUiStarted;
@@ -112,8 +117,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
             PluginSettingsMenu = new SettingsSwitch(ConfigWindow, () => ReadSettingsConditions(offered: true), reason => OnNativeSettingsFailed("plugin settings", reason));
             ScenarioSettingsMenu = new SettingsSwitch(ScenarioSettingsWindow, () => ReadSettingsConditions(ScenarioSettings.Offered),
                 reason => OnNativeSettingsFailed("scenario settings", reason));
+            ReportSource = new ReportSource(Game);
+            ReportForm = new ReportForm(new(PluginBuildInfo.Version, ReportSource.Capture, () => ReportSource.Moment, ReportSender.For(ReportMailbox.Address) is { } sender ? sender.Send : null,
+                () => Util.OpenLink(ReportMailbox.IssuesPage), DiagnosticLog.OpenFolder, () => Stopwatch.GetElapsedTime(0).TotalSeconds));
+            var reportWindow = new ReportWindow(ReportForm);
+            ReportMenu = new SettingsSwitch(reportWindow, () => ReadSettingsConditions(offered: true), reason => OnNativeSettingsFailed("bug report form", reason));
 
             windowSystem.AddWindow(ConfigWindow);
+            windowSystem.AddWindow(reportWindow);
             windowSystem.AddWindow(MainWindow);
             windowSystem.AddWindow(ScenarioSettingsWindow);
             windowSystem.AddWindow(MainWindow.ScenarioPanel);
@@ -192,6 +203,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 Menu.NativeLoaded(menu);
                 LoadSettings(ScenarioSettingsMenu, "SimGymScenarioSettings", ScenarioSettings.View, menu);
                 LoadSettings(PluginSettingsMenu, "SimGymSettings", Settings.View, menu);
+                LoadSettings(ReportMenu, "SimGymBugReport", ReportForm.View, menu);
             }, cancellationToken);
         }
         catch (Exception e)
@@ -246,6 +258,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             else LogManager.Close();
         },
         OpenLogs: LogManager.OpenLogsFolder,
+        ReportBug: ReportBug,
         OpenBugReports: DiagnosticLog.OpenFolder,
         OldMenu: () => Menu.ShowClassic());
 
@@ -283,6 +296,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Waymark: SelectWaymark,
         Settings: ToggleConfigUi,
         ScenarioSettings: ScenarioSettingsMenu.Toggle,
+        ReportBug: ReportBug,
         Compact: compactMenu.Set);
 
     // Re-places the markers at once while a scenario is loaded.
@@ -312,6 +326,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // First, while the frames that free the window still run as usual, and before any await can
         // move this onto the main thread, where waiting for them would hang the game.
         await CloseNativeMenu();
+        await StopReport();
         var since = Stopwatch.GetTimestamp();
         try
         {
@@ -325,6 +340,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
         }
     }
 
+    // None of our code may still run once this plugin is gone. A stopped send ends at once.
+    private async Task StopReport()
+    {
+        try { await ReportForm.Stop().WaitAsync(TimeSpan.FromSeconds(5)); }
+        catch (Exception e) when (e is OperationCanceledException) { }
+        catch (Exception e) { Log.Warning($"[Plugin] Stopping the bug report threw {e.GetType().Name}."); }
+    }
+
     // The game holds pointers into this plugin until the window and its nodes are gone, so the
     // unload waits for that however long it takes.
     private async Task CloseNativeMenu()
@@ -334,6 +357,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Menu.Stop();
         PluginSettingsMenu.Stop();
         ScenarioSettingsMenu.Stop();
+        ReportMenu.Stop();
         try
         {
             if (ThreadSafety.IsMainThread)
@@ -412,6 +436,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         windowSystem.RemoveAllWindows();
 
+        ReportForm?.Stop();
+        ReportSource?.Dispose();
         TimelineDebug.Shutdown();
         Multiplayer?.Dispose();
         Game?.Dispose();
@@ -476,6 +502,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
         }
         TickSettings(PluginSettingsMenu);
         TickSettings(ScenarioSettingsMenu);
+        TickSettings(ReportMenu);
+        ReportForm.Tick();
     }
 
     private static void TickSettings(SettingsSwitch settings)
@@ -507,6 +535,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             {
                 PluginSettingsMenu.Close();
                 ScenarioSettingsMenu.Close();
+                ReportMenu.Close();
             }
             return;
         }
@@ -555,6 +584,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     public void ToggleConfigUi() => PluginSettingsMenu.Toggle();
     public void ToggleMainUi() => Menu.Toggle();
+
+    public void ReportBug()
+    {
+        ReportForm.Open();
+        ReportMenu.Toggle();
+    }
 
     // For the multiplayer server, which only the old window has.
     public void OpenSettings()

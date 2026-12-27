@@ -39,6 +39,7 @@ internal sealed unsafe class PanelAddon(Action<Action> queue, Func<(WindowBounds
         StockText(PanelKind.Heading, 12, MenuColors.Heading);
         StockText(PanelKind.Text, 14, MenuColors.Text);
         StockText(PanelKind.Note, 14, MenuColors.Note);
+        StockText(PanelKind.Small, 12, MenuColors.Text);
         Stock<RadioNode>(PanelKind.Radio, click => new RadioNode { OnClick = () => click(0) }, (node, item) =>
         {
             node.Text = item.Text;
@@ -66,6 +67,8 @@ internal sealed unsafe class PanelAddon(Action<Action> queue, Func<(WindowBounds
         });
         StockRound(PanelKind.Previous, CircleButtonIcon.LeftArrow);
         StockRound(PanelKind.Next, CircleButtonIcon.RightArrow);
+        StockTyped(PanelKind.TextLine, lines: false);
+        StockTyped(PanelKind.TextBox, lines: true);
         // Last, so an open list lies over everything else.
         Stock<ChoiceListNode>(PanelKind.Dropdown, click => new ChoiceListNode { Picked = click }, (node, item) => node.Show(item.Choices, item.Value), node => node.Fold());
     }
@@ -78,7 +81,15 @@ internal sealed unsafe class PanelAddon(Action<Action> queue, Func<(WindowBounds
         => Stock<CircleButtonNode>(kind, click => new CircleButtonNode { Icon = icon, OnClick = () => click(0) }, (node, item) => node.IsEnabled = item.Enabled);
 
     private void Stock<T>(PanelKind kind, Func<Action<int>, T> make, Action<T, PanelItem> fill, Action<T>? putAway = null) where T : NodeBase
-        => stocks.Add(new Stock<T>(this, kind, make, fill, putAway, queue, () => shownSignature = null));
+        => stocks.Add(new Stock<T>(this, kind, use => make(value => use(item =>
+        {
+            shownSignature = null;
+            item.Act?.Invoke(value);
+        })), fill, putAway, queue));
+
+    private void StockTyped(PanelKind kind, bool lines)
+        => stocks.Add(new Stock<TypedNode>(this, kind, use => new TypedNode(lines, text => use(item => item.Typed?.Invoke(text))),
+            (node, item) => node.Show(item.Text, item.Hint, item.MaxChars), null, queue));
 
     // The library has put it where it was last closed, or in the middle of the screen the first time.
     private void Place()
@@ -127,8 +138,8 @@ internal sealed class Stock<T> : IStock where T : NodeBase
     private readonly List<T> nodes = [];
     private readonly PanelItem?[] shown;
 
-    // clicked: runs with every click, so the window shows again what the click left.
-    public Stock(NativeAddon addon, PanelKind kind, Func<Action<int>, T> make, Action<T, PanelItem> fill, Action<T>? putAway, Action<Action> queue, Action clicked)
+    // make gets what the node calls when it is used.
+    public Stock(NativeAddon addon, PanelKind kind, Func<Action<Action<PanelItem>>, T> make, Action<T, PanelItem> fill, Action<T>? putAway, Action<Action> queue)
     {
         this.kind = kind;
         this.fill = fill;
@@ -137,15 +148,11 @@ internal sealed class Stock<T> : IStock where T : NodeBase
         for (var i = 0; i < shown.Length; i++)
         {
             var index = i;
-            var node = make(value =>
+            var node = make(use =>
             {
                 // What it stood for when it was clicked: by the time the click runs it can stand for something else.
-                if (shown[index]?.Act is not { } act) return;
-                queue(() =>
-                {
-                    clicked();
-                    act(value);
-                });
+                if (shown[index] is not { } item) return;
+                queue(() => use(item));
             });
             node.IsVisible = false;
             nodes.Add(node);
@@ -170,8 +177,9 @@ internal sealed class Stock<T> : IStock where T : NodeBase
             var item = due[i];
             // Not while it is filled: a node may report the value it is given.
             shown[i] = null;
-            node.Position = new Vector2(item.X, item.Y);
-            node.Size = new Vector2(item.Width, item.Height);
+            // Only when they change: it goes on while the player types in one.
+            if (node.Position != new Vector2(item.X, item.Y)) node.Position = new Vector2(item.X, item.Y);
+            if (node.Size != new Vector2(item.Width, item.Height)) node.Size = new Vector2(item.Width, item.Height);
             node.TextTooltip = item.Tooltip;
             fill(node, item);
             node.IsVisible = true;

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using AnoMech.BugReport;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Multiplayer;
 
@@ -113,7 +114,7 @@ internal static class DiagnosticLog
     // has no notion of runs.
     public static void Clear()
     {
-        var marker = $"{DateTime.Now:HH:mm:ss.fff} === New run ===";
+        var marker = $"{DateTime.Now:HH:mm:ss.fff} {ReportLog.RunMarker}";
         lock (gate)
         {
             currentRunLines.Clear();
@@ -121,6 +122,18 @@ internal static class DiagnosticLog
             currentRunBytes = marker.Length + 1;
         }
         if (ShouldPersistToDisk()) EnqueueForDisk(marker);
+    }
+
+    // Where a run starts, without clearing what came before it.
+    public static void MarkRun() => Add(ReportLog.RunMarker);
+
+    // The last run's lines; all there are when it has outgrown the buffer.
+    public static IReadOnlyList<string> RunLines()
+    {
+        var lines = Snapshot();
+        var start = lines.Count - 1;
+        while (start > 0 && !lines[start].EndsWith(ReportLog.RunMarker, StringComparison.Ordinal)) start--;
+        return lines.Skip(start).ToList();
     }
 
     public static IReadOnlyList<string> Snapshot()

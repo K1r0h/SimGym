@@ -25,7 +25,7 @@ public sealed record PluginSettingGroup(string Title, IReadOnlyList<PluginSettin
 
 // What changing a setting does besides saving it.
 public sealed record PluginSettingEffects(
-    Action<bool> StopRestartOnFailure, Action<bool> ResolveActions, Action<bool> LogEvents, Action OpenLogs, Action OpenBugReports, Action OldMenu);
+    Action<bool> StopRestartOnFailure, Action<bool> ResolveActions, Action<bool> LogEvents, Action OpenLogs, Action ReportBug, Action OpenBugReports, Action OldMenu);
 
 // The plugin's settings, for both the game-style window and the old one.
 public sealed class PluginSettings
@@ -103,7 +103,8 @@ public sealed class PluginSettings
                 Check("Event logging", "Writes map effects and the start and end of duties to a file. Only useful for making scenarios.",
                     () => config.EnableEventLogging, on => config.EnableEventLogging = on, effects.LogEvents),
                 new ButtonSetting("Open logs folder", "Where event logging writes to.", effects.OpenLogs) { StartsRow = true },
-                new ButtonSetting("Open bug report folder", "Something broke? Send the newest files in here along with what happened.\nLeave the sim first, so the run is saved.",
+                new ButtonSetting("Report a bug", "Something broke? Tell us what happened. You see everything before it is sent.", effects.ReportBug),
+                new ButtonSetting("Open bug report folder", "Every run's full log, to send by hand. Take the newest files, and leave the sim first,\nso the run is saved.",
                     effects.OpenBugReports),
             ]),
         ];

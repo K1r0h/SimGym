@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace AnoMech.Windows.Menu;
 
-public enum PanelKind { Box, TabFrame, Title, Heading, Text, Note, Radio, Tab, Check, Number, Button, Previous, Next, Dropdown }
+public enum PanelKind { Box, TabFrame, Title, Heading, Text, Note, Small, Radio, Tab, Check, Number, Button, Previous, Next, TextLine, TextBox, Dropdown }
 
 // One thing in a settings window, with where it goes in the window's own units.
 public sealed record PanelItem(PanelKind Kind, string Text, float X, float Y, float Width, float Height)
@@ -19,8 +19,13 @@ public sealed record PanelItem(PanelKind Kind, string Text, float X, float Y, fl
     public (int Min, int Max, int Step) Range { get; init; }
     // Gets the new number, the picked index, or 0 and 1 for a check; anything for the rest.
     public Action<int>? Act { get; init; }
+    // Gets the new text of a TextLine or TextBox, whose Text is what is typed there.
+    public Action<string>? Typed { get; init; }
+    // What an empty one says, and how much fits in it.
+    public string Hint { get; init; } = "";
+    public int MaxChars { get; init; }
 
-    public string Signature => string.Join(',', Kind, Text, X, Y, Width, Height, Selected, Enabled, Tooltip, Value, Range, string.Join('/', Choices));
+    public string Signature => string.Join(',', Kind, Text, X, Y, Width, Height, Selected, Enabled, Tooltip, Hint, Value, Range, string.Join('/', Choices));
 }
 
 // Everything a settings window shows, worked out without it.
@@ -32,10 +37,12 @@ public sealed record PanelView(string Title, float Width, float Height, IReadOnl
     public static int Room(PanelKind kind) => kind switch
     {
         PanelKind.Heading => 24,
+        PanelKind.Small => 40,
         PanelKind.Radio => 80,
         PanelKind.Dropdown or PanelKind.Check => 12,
         PanelKind.Title or PanelKind.Tab => 8,
-        PanelKind.Number or PanelKind.Button => 4,
+        PanelKind.Button => 6,
+        PanelKind.Number => 4,
         _ => 2,
     };
 
@@ -83,9 +90,42 @@ public static class TextWidth
 
     private const float SmallScale = 0.92f;
 
-    public static float Of(string text) => text.Sum(c => c - ' ' is >= 0 and var at && at < Widths.Length ? Widths[at] : 14);
+    public static float Of(string text) => text.Sum(Of);
+    private static float Of(char c) => c - ' ' is >= 0 and var at && at < Widths.Length ? Widths[at] : 14;
     // Size 12.
     public static float Small(string text) => MathF.Ceiling(Of(text) * SmallScale);
+
+    // As much of it as fits in size 12.
+    public static string Cut(string text, float width)
+    {
+        if (Small(text) <= width) return text;
+        while (text.Length > 0 && Small(text + "...") > width) text = text[..^1];
+        return text + "...";
+    }
+
+    // In size 12, broken between words where it can.
+    public static IEnumerable<string> Wrap(string text, float width)
+    {
+        foreach (var line in text.Split('\n'))
+        {
+            var start = 0;
+            var space = -1;
+            var used = 0f;
+            for (var i = 0; i < line.Length; i++)
+            {
+                used += Of(line[i]) * SmallScale;
+                if (used > width - 1 && i > start)
+                {
+                    var end = space > start ? space + 1 : i;
+                    yield return line[start..end];
+                    start = end;
+                    used = line[start..(i + 1)].Sum(Of) * SmallScale;
+                }
+                if (line[i] == ' ') space = i;
+            }
+            yield return line[start..];
+        }
+    }
 }
 
 // Puts settings under one another, two side by side where both have the room.

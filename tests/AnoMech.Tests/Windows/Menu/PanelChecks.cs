@@ -29,7 +29,8 @@ internal static class PanelChecks
         PanelKind.Radio or PanelKind.Check => 20 + TextWidth.Of(item.Text),
         PanelKind.Button => 32 + TextWidth.Of(item.Text),
         PanelKind.Tab => 8 + TextWidth.Of(item.Text),
-        PanelKind.Heading => TextWidth.Small(item.Text),
+        PanelKind.Heading or PanelKind.Small => TextWidth.Small(item.Text),
+        PanelKind.TextLine or PanelKind.TextBox => 16 + TextWidth.Small(item.Hint),
         PanelKind.Dropdown => 32 + item.Choices.Max(TextWidth.Small),
         _ => TextWidth.Of(item.Text),
     };

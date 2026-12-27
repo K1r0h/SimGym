@@ -80,6 +80,10 @@ public sealed class ScenarioSession
 
     public IScenario Scenario => run.Scenario;
     public SessionMode Mode { get; }
+    // An index into the scenario's AiStrats; null for none.
+    public int? Strat => run.SelectedAi;
+    public IReadOnlyList<PartySlot?> Roster => roster;
+    public uint PlayerJob { get; }
 
     // Set once the post-first-death freeze timer fires; Game stops ticking the sim while true.
     public bool Paused { get; private set; }
@@ -125,6 +129,7 @@ public sealed class ScenarioSession
         this.run = run;
         this.roster = roster;
         Mode = instance.Mode;
+        PlayerJob = Natives.BattleCharas.LocalPlayer.ClassJob;
     }
 
     // Null, with why, when the run can't start in `instance`. Touches nothing, so a refused restart
@@ -172,6 +177,8 @@ public sealed class ScenarioSession
 #if DEBUG
         // Here rather than in scenario.Run (which peers skip).
         DiagnosticLog.Clear();
+#else
+        DiagnosticLog.MarkRun();
 #endif
         // The run's clock starts at 0, as EventScheduler.FromRunStart's offsets assume: a stay's
         // first run follows no End to have cleared it.

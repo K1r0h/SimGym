@@ -1,4 +1,5 @@
 using System;
+using AnoMech.BugReport;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -191,6 +192,7 @@ public sealed class Game : IDisposable
         if (instance is null) return;
         instance.Exit();
         instance = null;
+        DiagnosticLog.Info(ReportLog.LeftMarker);
         InstanceExited?.Invoke();
         if (zoneLoad is { } load)
         {
