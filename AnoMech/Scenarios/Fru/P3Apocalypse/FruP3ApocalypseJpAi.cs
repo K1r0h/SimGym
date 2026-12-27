@@ -150,7 +150,9 @@ public sealed class FruP3ApocalypseJpAi(bool lpdu = false) : IScenarioAi<FruP3Ap
     private Vector3? OntoTheReferenceSpoke(PartyRole role) => AtOctant(ReferenceSpoke(role), SafePathRadius);
 
     private Vector3? CenterStack(PartyRole role)
-        => AtOctant(ReferenceSpoke(role), lpdu && role == DarkestDanceTank ? CrossingTankStackRadius : CenterStackRadius);
+        => lpdu && role == DarkestDanceTank
+            ? AtOctant(ReferenceSpoke(role) + AgainstTheLights * 0.5f, CrossingTankStackRadius)
+            : AtOctant(ReferenceSpoke(role), CenterStackRadius);
 
     private Vector3 DarkestDanceBait()
         => AtOctant(ReferenceSpoke(DarkestDanceTank) + AgainstTheLights + (lpdu ? 4 : 0), DanceBaitRadius);

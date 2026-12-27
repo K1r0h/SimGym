@@ -39,7 +39,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt, bool lp
     private static readonly ConeRadii ImagePairs = new([10.2f, 10f, 7.1f, 4.5f, 7.5f, 8.8f, 10f, 10f], [10.3f, 9.6f, 7.9f, 7.8f, 7.5f, 9f, 9.7f, 9.8f]);
     private static readonly ConeRadii ImageSpread = new([6.4f, 10f, 8.3f, 5.1f, 7.4f, 8.8f, 13.1f, 12.9f], [6.3f, 7.2f, 17f, 12.1f, 6.3f, 7.1f, 15.9f, 16.5f]);
 
-    private static readonly ConeRadii LpduImageSpread = new([6.4f, 10f, 8.3f, 9f, 7.4f, 7.4f, 13.1f, 12.9f], [6.3f, 7.2f, 13.5f, 14f, 6.3f, 6.3f, 13.5f, 13.5f]);
+    private static readonly ConeRadii LpduImageSpread = new([6.4f, 10f, 8.3f, 9f, 7.4f, 7.4f, 13.1f, 12.9f], [6.3f, 6.3f, 13.5f, 14f, 6.3f, 6.3f, 13.5f, 13.5f]);
 
     private static readonly Vector2[] BusterSpots =
         [new(0, -6.9f), new(5.5f, 0), new(-8.9f, 0), new(0, 5.7f), new(-4.3f, 4.3f), new(4.8f, 4.6f), new(-13.2f, -13.2f), new(7.3f, -1.5f)];

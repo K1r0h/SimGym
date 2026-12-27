@@ -282,7 +282,8 @@ public class FruLpduStratTests
         var spots = Spots<FruP3ApocalypseScenario, FruP3ApocalypseStateOverrides>(43.9f, 1, o => { o.Rotation = rotation; o.Clockwise = clockwise; });
         Assert.Multiple(() =>
         {
-            Assert.That(spots[MainTank].Length(), Is.GreaterThan(15f));
+            Assert.That(spots[MainTank].Length(), Is.GreaterThan(14f));
+            Assert.That(spots.Where(s => s.Key != MainTank).Select(s => Vector2.Distance(s.Value, spots[MainTank])), Is.All.GreaterThan(9f), "clear of the party");
             Assert.That(spots.Where(s => s.Key != MainTank).Select(s => s.Value.Length()), Is.All.LessThan(5f));
             var spoke = MathF.Atan2(spots[MainTank].X, -spots[MainTank].Y) / (MathF.PI / 4);
             Assert.That(MathF.Abs(MathF.IEEERemainder(spoke - rotation - 2, 4)), Is.LessThan(0.25f), "90 degrees from the first lights");

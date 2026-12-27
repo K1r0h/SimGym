@@ -16,6 +16,7 @@ public sealed class FruP2LightRampantAi(bool lpdu = false) : IScenarioAi<FruP2Li
 
     private const float S = 1f / 2.358f;
     private const float LpduTowerDistance = 18.5f;
+    private const float LpduWiderClock = 1.2f;
     private const float LpduDegreesPerPuddle = 36f;
     private static readonly float[] LpduPuddleDistances = [8f, 9f, 11f, 13f, 15f];
 
@@ -163,7 +164,9 @@ public sealed class FruP2LightRampantAi(bool lpdu = false) : IScenarioAi<FruP2Li
         })
         : ClockSpot(role);
 
-    private static Vector3? ClockSpot(PartyRole role) => role switch
+    private Vector3? ClockSpot(PartyRole role) => NaClockSpot(role) * (lpdu ? LpduWiderClock : 1f);
+
+    private static Vector3? NaClockSpot(PartyRole role) => role switch
     {
         PartyRole.MainTank => FromSim(18, 0),
         PartyRole.OffTank => FromSim(0, 18),
