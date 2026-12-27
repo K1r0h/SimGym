@@ -12,4 +12,6 @@ public sealed class FruP3ApocalypseStateOverrides
     public PartyRole? SpiritTakerTarget { get; set; }
     // Indexed by PartyRole: 0 = no Dark Water, else its duration slot 1-3; two of each.
     public IReadOnlyList<int>? WaterDurations { get; set; }
+    // How the NA strat swaps; not a roll, and static unless set.
+    public bool Permaswap { get; set; }
 }

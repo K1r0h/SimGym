@@ -72,7 +72,7 @@ public class ScenarioSettingsTests
         {
             var name = $"{setting.Section} / {setting.Heading}";
             Assert.That(setting.Selected, Is.Zero, name);
-            if (setting.Heading != "Akh Morn") Assert.That(setting.Choices[0], Is.EqualTo("Random"), name);
+            if (setting.Heading is not ("Akh Morn" or "Swaps (NA)")) Assert.That(setting.Choices[0], Is.EqualTo("Random"), name);
             Assert.That(setting.Choices, Is.Unique, name);
             string? own = null;
             for (var i = 1; i < setting.Choices.Count; i++)

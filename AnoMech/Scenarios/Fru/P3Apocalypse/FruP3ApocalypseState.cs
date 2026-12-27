@@ -27,6 +27,7 @@ public sealed class FruP3ApocalypseState
     // Indexed by PartyRole: 0 = no Dark Water, else its duration slot 1-3.
     public IReadOnlyList<int> WaterDurations { get; }
     public PartyRole SpiritTakerTarget { get; }
+    public bool Permaswap { get; }
 
     public FruP3ApocalypseState(Rng rng, FruP3ApocalypseStateOverrides overrides)
     {
@@ -34,6 +35,7 @@ public sealed class FruP3ApocalypseState
         Clockwise = overrides.Clockwise ?? rng.NextBool();
         WaterDurations = overrides.WaterDurations ?? rng.Shuffle(0, 0, 1, 1, 2, 2, 3, 3).ToList();
         SpiritTakerTarget = overrides.SpiritTakerTarget ?? rng.NextRole();
+        Permaswap = overrides.Permaswap;
     }
 
     public int WaterDuration(PartyRole role) => WaterDurations[(int)role];

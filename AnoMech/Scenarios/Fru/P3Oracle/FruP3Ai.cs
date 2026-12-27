@@ -16,8 +16,7 @@ namespace AnoMech.Scenarios.Fru.P3Oracle;
 public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3UltimateRelativityState> relativity, IScenarioAi<FruP3ApocalypseState> apocalypse)
     : IScenarioAi<FruP3State>
 {
-    public static FruP3Ai Na() => new("NA · Priority, Static Spreads", "NA", new FruP3UltimateRelativityAi(), new FruP3ApocalypseAi());
-    public static FruP3Ai NaPermaswap() => new("NA · Priority, Permaswap", FruP3ApocalypseAi.PermaswapGroup, new FruP3UltimateRelativityAi(), new FruP3ApocalypseAi(permaswap: true));
+    public static FruP3Ai Na() => new("NA · Priority", "NA", new FruP3UltimateRelativityAi(), new FruP3ApocalypseAi());
     public static FruP3Ai Jp() => new("JP · Mana", "JP", new FruP3UltimateRelativityJpAi(), new FruP3ApocalypseJpAi());
 
     public string Name => name;
