@@ -31,6 +31,15 @@ public readonly record struct Mitigation(
         [1191] = new(Damage: 0.20f),   // Rampart
         [1193] = new(Damage: 0.10f),   // Reprisal (on the enemy)
 
+        // Before their upgrades, in a duty synced below them
+        [74]   = new(Damage: 0.30f),   // Sentinel
+        [728]  = new(Block: 0.20f),    // Sheltron
+        [89]   = new(Damage: 0.30f),   // Vengeance
+        [735]  = new(Damage: 0.10f),   // Raw Intuition
+        [747]  = new(Damage: 0.30f),   // Shadow Wall
+        [1834] = new(Damage: 0.30f),   // Nebula
+        [1840] = new(Damage: 0.15f),   // Heart of Stone
+
         // PLD
         [82]   = new(Damage: Invulnerable),                   // Hallowed Ground
         [3829] = new(Damage: 0.40f),   // Guardian

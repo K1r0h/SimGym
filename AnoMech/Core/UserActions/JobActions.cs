@@ -750,6 +750,27 @@ internal static unsafe class JobActions
         }
     }
 
+    // What a mitigation does below the level its trait upgrades it at. UNVERIFIED which of its two statuses Sheltron gives.
+    private static readonly Dictionary<uint, (byte UpgradedAt, IActionEffect[] Effects)> BeforeUpgrade = new()
+    {
+        [17] = (92, [Status(74, 15f)]),   // Sentinel
+        [3542] = (82, [Status(728, 6f)]),   // Sheltron
+        [44] = (92, [Status(89, 15f)]),   // Vengeance
+        [3551] = (82, [Status(735, 6f)]),   // Raw Intuition
+        [16464] = (82, [TargetStatus(1858, 6f)]),   // Nascent Flash
+        [3636] = (92, [Status(747, 15f)]),   // Shadow Wall
+        [16148] = (92, [Status(1834, 15f)]),   // Nebula
+        [16161] = (82, [TargetStatus(1840, 7f)]),   // Heart of Stone
+    };
+
+    private static bool TryGetEffects(uint actionId, out IActionEffect[] effects)
+    {
+        effects = [];
+        if (!Actions.TryGetValue(actionId, out var upgraded)) return false;
+        effects = BeforeUpgrade.TryGetValue(actionId, out var older) && Plugin.Game?.World.DutyLevel < older.UpgradedAt ? older.Effects : upgraded;
+        return true;
+    }
+
     public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 
     // What the action does, whoever used it.
@@ -758,7 +779,7 @@ internal static unsafe class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
-        if (!Actions.TryGetValue(actionId, out var effects)) return;
+        if (!TryGetEffects(actionId, out var effects)) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng, (caster as SimPlayer)?.Link);
         foreach (var effect in effects) effect.Apply(ctx);
     }

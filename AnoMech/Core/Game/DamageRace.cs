@@ -51,6 +51,13 @@ public sealed class DamageRace(SimWorld world)
             return damage - room;
         }
 
+        // Half of what it has left goes to `other`, of the same full HP.
+        public Foe Halve(SimEnemy other, float itsFloor)
+        {
+            Health /= 2;
+            return new Foe(other, MaxHealth, itsFloor, cost) { Health = Health };
+        }
+
         // Never 0 while it stands.
         public void Show() => enemy.SetHealth((uint)Math.Max(1, Math.Round(Health)), (uint)MaxHealth);
     }
@@ -149,6 +156,14 @@ public sealed class DamageRace(SimWorld world)
         // What is owed was counted when its first bearer was tracked.
         needed += toFloor;
         if (engaged) CatchUp();
+    }
+
+    // Another takes half of what one has left (TEA's Liquid Hand), and need only be brought down to its own floor.
+    public void Split(SimEnemy from, SimEnemy to, float floor)
+    {
+        if (foes.FirstOrDefault(foe => foe.Enemy == from) is not { } whole) return;
+        foes.Add(whole.Halve(to, floor));
+        needed -= whole.MaxHealth * floor;
     }
 
     // It leaves the fight with this much damage still to do.
@@ -301,7 +316,7 @@ public sealed class DamageRace(SimWorld world)
 
     // What the player's own buttons do, or null when they count as an average player of their seat.
     private JobDamage? Pressing
-        => world.Party.Player is { } player && Natives.UserActions.Enabled && !world.Party.IsBotDriven(player) ? ActionDamage.Of(player.ClassJob) : null;
+        => world.Party.Player is { } player && Natives.UserActions.Enabled && !world.Party.IsBotDriven(player) ? ActionDamage.Of(player.ClassJob, world.DutyLevel) : null;
 
     // The client itself refuses a press on a boss that is out of range.
     private void OnActed(PlayerAction acted)

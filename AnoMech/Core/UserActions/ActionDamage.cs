@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.UserActions;
 
@@ -31,7 +32,36 @@ public static class ActionDamage
 {
     public const ushort FightOrFlight = 76, DivineMight = 2673, Requiescat = 1368;
 
-    public static JobDamage? Of(uint classJob) => Jobs.GetValueOrDefault((JobId)classJob);
+    // A duty synced below the cap has numbers only for the levels measured; a job without any counts as an average player.
+    public static JobDamage? Of(uint classJob, byte level = SimWorld.MaxLevel)
+        => (level switch { SimWorld.MaxLevel => Jobs, 80 => JobsAt80, _ => null })?.GetValueOrDefault((JobId)classJob);
+
+    // Averages of every use, Fight or Flight's included.
+    private static readonly Dictionary<JobId, JobDamage> JobsAt80 = new()
+    {
+        [JobId.Paladin] = new(new Dictionary<uint, ActionHit>
+        {
+            [7] = new(836),   // Attack
+            [9] = new(1687),   // Fast Blade
+            [15] = new(3132, ComboFrom: 9, Uncomboed: 0.52f),   // Riot Blade
+            [3539] = new(4209, ComboFrom: 15, Uncomboed: 0.43f),   // Royal Authority
+            [7381] = new(767, Splash: 1f),   // Total Eclipse, UNVERIFIED: from its potency
+            [16457] = new(1303, Splash: 1f, ComboFrom: 7381, Uncomboed: 0.59f),   // Prominence, UNVERIFIED: from its potency
+            [16] = new(767),   // Shield Bash, UNVERIFIED: from its potency
+            [24] = new(1571),   // Shield Lob
+            [23] = new(1575, Splash: 1f, Dot: new(382, 5)),   // Circle of Scorn
+            [29] = new(3547),   // Spirits Within
+            [3538] = new(10123),   // Goring Blade
+            [7383] = new(4837),   // Requiescat
+            [7384] = new(6806),   // Holy Spirit
+            [16458] = new(4058, Splash: 1f),   // Holy Circle
+            [16459] = new(10655, Splash: 0.42f),   // Confiteor
+            [16460] = new(4383),   // Atonement
+            [36918] = new(4000),   // Supplication
+            [36919] = new(4895),   // Sepulchre
+            [16461] = new(1852),   // Intervene
+        }) { ComboActions = new HashSet<uint> { 9, 15, 3539, 7381, 16457 } },
+    };
 
     private static readonly Dictionary<JobId, JobDamage> Jobs = new()
     {

@@ -88,7 +88,8 @@ public sealed class BotAttacks(SimWorld world)
     {
         if (!plays || !Enabled || !engaged) return;
         clock += deltaSeconds;
-        if (!Plugin.Config.BotAttacks)
+        // Told to stand still, or to do nothing but walk.
+        if (!Plugin.Config.BotAttacks || world.BotHabits.ToTheLetter)
         {
             Interrupt();
             return;
@@ -116,7 +117,7 @@ public sealed class BotAttacks(SimWorld world)
 
     private Bot? Seat(SimPartyNpc member, int slot)
     {
-        if (JobRotations.Of(member.ClassJob) is not { } rotation) return null;
+        if (JobRotations.Of(member.ClassJob, world.DutyLevel) is not { } rotation) return null;
         var bot = new Bot(member, rotation, world.Rng.Fork($"bot-attacks-{slot}"));
         // What the strat has it do comes first, and is let finish.
         bot.Yields = (actionId, seconds) =>

@@ -22,7 +22,6 @@ internal static class PartyCreator
     }
 
     // The level cap, for a territory the duty sync doesn't cover.
-    private const byte UnsyncedLevel = 100;
 
     public static ISimPartyMember? Spawn(PartySlot slot, SimWorld world, PartyRole role, Placement placement) => slot switch
     {
@@ -32,7 +31,7 @@ internal static class PartyCreator
     };
 
     // Everyone in the duty is synced to its level, as the player is.
-    private static byte Level(SimWorld world) => Natives.Data.DutyLevel(world.Map.TerritoryId) ?? UnsyncedLevel;
+    private static byte Level(SimWorld world) => world.DutyLevel;
 
     private static SimPartyNpc? SpawnBot(PartyMemberPreset preset, SimWorld world, PartyRole role, Placement placement)
     {
