@@ -46,7 +46,7 @@ public sealed class ScenarioSettingsPanel(MenuModel model)
     private List<PanelItem> Header(IScenario scenario, ScenarioSettings settings, out float top)
     {
         var header = new PanelLayout(Top, Width);
-        if (scenario is ScenarioChain chain) header.Choice("Start From", chain.Checkpoints, chain.Checkpoint, index => chain.Checkpoint = index);
+        if (scenario is ScenarioChain chain) header.Choice("Start From", chain.Checkpoints, chain.Checkpoint, index => chain.Checkpoint = index, alwaysList: true);
         header.EndRow();
         top = header.Bottom;
         var items = header.Items.ToList();

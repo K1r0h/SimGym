@@ -40,7 +40,7 @@ public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int De
 
 public enum MenuOption { Region, Strategy, Role, StartFrom, Waymarks, Countdown }
 
-// AsDropdown: the choices don't fit side by side.
+// AsDropdown: the choices don't fit side by side, or the option is a list in every fight.
 public sealed record MenuOptionGroup(MenuOption Option, string Heading, IReadOnlyList<string> Choices, int Selected, bool AsDropdown);
 
 public sealed record MenuButton(string Label, bool Enabled, string? Tooltip = null);
@@ -155,7 +155,7 @@ public sealed record MenuView
     {
         var options = new List<MenuOptionGroup>();
         if (model.Scenario is not { } scenario) return options;
-        if (scenario is ScenarioChain chain) options.Add(Group(MenuOption.StartFrom, "Start From", chain.Checkpoints, chain.Checkpoint));
+        if (scenario is ScenarioChain chain) options.Add(Group(MenuOption.StartFrom, "Start From", chain.Checkpoints, chain.Checkpoint, alwaysList: true));
         if (model.HasStratChoice)
         {
             var groups = model.StratGroups;
@@ -170,8 +170,8 @@ public sealed record MenuView
         return options;
     }
 
-    private static MenuOptionGroup Group(MenuOption option, string heading, IReadOnlyList<string> choices, int selected)
-        => new(option, heading, choices, selected, !ChoiceRow.Fits(choices));
+    private static MenuOptionGroup Group(MenuOption option, string heading, IReadOnlyList<string> choices, int selected, bool alwaysList = false)
+        => new(option, heading, choices, selected, alwaysList || !ChoiceRow.Fits(choices));
 
     // The reason Start is off comes first: it is what the player has to act on.
     private static List<string> NotesOf(MenuModel model, MenuFacts facts)

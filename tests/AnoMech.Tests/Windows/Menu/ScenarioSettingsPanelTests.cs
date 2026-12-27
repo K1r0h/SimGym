@@ -73,7 +73,7 @@ public class ScenarioSettingsPanelTests
         Assert.Multiple(() =>
         {
             Assert.That(view.Title, Is.EqualTo("Full pull settings"));
-            Assert.That(view.Under("Start From").Select(item => item.Text), Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
+            Assert.That(view.Under("Start From").Single().Choices, Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
             Assert.That(view.Items.Any(item => item.Text == "Diamond Dust"), Is.False);
             Assert.That(view.Item(PanelKind.Text, "Nothing forced").Tooltip, Is.Empty);
             Assert.That(view.Item(PanelKind.Button, "Reset all").Enabled, Is.False);
@@ -103,7 +103,17 @@ public class ScenarioSettingsPanelTests
         model.Select(FullPull);
         panel.View().Pick("Start From", "Phase 4");
         Assert.That(((ScenarioChain)FullPull).Checkpoint, Is.EqualTo(3));
-        Assert.That(panel.View().Under("Start From").Select(item => item.Selected), Is.EqualTo(new[] { false, false, false, true, false }));
+        Assert.That(panel.View().Under("Start From").Single().Value, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void EveryFightPicksWhereToStartFromAList()
+    {
+        foreach (var chain in catalog.Scenarios.OfType<ScenarioChain>())
+        {
+            model.Select(chain);
+            Assert.That(panel.View().Under("Start From").Select(item => item.Kind), Is.EqualTo(new[] { PanelKind.Dropdown }), chain.FullName());
+        }
     }
 
     [Test]

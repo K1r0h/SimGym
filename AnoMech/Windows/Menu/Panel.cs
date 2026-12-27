@@ -155,12 +155,12 @@ internal sealed class PanelLayout(float top, float windowWidth)
     }
 
     // heading: empty right under a title that says it already, where it has the row to itself.
-    public void Choice(string heading, IReadOnlyList<string> choices, int selected, Action<int> pick, string tooltip = "")
+    public void Choice(string heading, IReadOnlyList<string> choices, int selected, Action<int> pick, string tooltip = "", bool alwaysList = false)
     {
         var under = heading.Length > 0 ? HeadingHeight : 0;
         var headingNeed = TextWidth.Small(heading);
         var radiosNeed = Indent + choices.Sum(choice => Mark + TextWidth.Of(choice)) + (choices.Count - 1) * MinGap;
-        var radios = radiosNeed <= Full;
+        var radios = !alwaysList && radiosNeed <= Full;
         var need = radios ? radiosNeed : Indent + choices.Max(TextWidth.Small) + 40;
         Add(new(MathF.Max(headingNeed, need), under + RowHeight - 2, (x, y, width) => [.. Heading(heading, x, y, width), .. Controls(x + Indent, y + under, width - Indent)]));
         if (heading.Length == 0) EndRow();

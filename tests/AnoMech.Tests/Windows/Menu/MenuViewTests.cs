@@ -122,7 +122,7 @@ public class MenuViewTests
         Assert.Multiple(() =>
         {
             Assert.That(from.Selected, Is.EqualTo(2));
-            Assert.That(from.AsDropdown, Is.False);
+            Assert.That(from.AsDropdown, Is.True);
             Assert.That(view.Rows[0].Info, Is.EqualTo("from Phase 3"));
         });
         model.Select(DiamondDust);
