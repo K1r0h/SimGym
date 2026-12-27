@@ -19,6 +19,10 @@ public sealed class ReportForm(ReportLinks links)
     private const double SecondsBetween = 60;
     private const string StillHere = "Your text is still here. GitHub works too.";
 
+    // Shown over Send. "Added", since nobody can answer for what the player writes.
+    public static readonly IReadOnlyList<string> Promise =
+        ["Reports are anonymous. Your character, world and account are never added.", "Add your Discord name only if you want an answer."];
+
     private readonly CancellationTokenSource stop = new();
     private ReportCapture capture = ReportCapture.Empty;
     private PackedLog log = PackedLog.None;
@@ -29,6 +33,7 @@ public sealed class ReportForm(ReportLinks links)
     private CancellationTokenSource? packingStop;
     private Task<SendResult>? sending;
     private string sentWhat = "";
+    private string sentContact = "";
     private double? pressedAt;
     private string outcome = "";
     private string what = "";
@@ -95,8 +100,10 @@ public sealed class ReportForm(ReportLinks links)
         _ = sent.Exception;
         var result = sent.IsCompletedSuccessfully ? sent.Result : new(false, "Sending didn't work.");
         outcome = result.Sent ? result.Line : $"{result.Line} {StillHere}";
-        // Unless the player has gone on writing.
-        if (result.Sent && what == sentWhat) what = "";
+        if (!result.Sent) return;
+        // Unless the player has gone on writing. The contact goes too, so it is never sent twice unasked.
+        if (what == sentWhat) what = "";
+        if (Contact == sentContact) Contact = "";
     }
 
     // Before an unload; done once nothing of ours runs any more.
@@ -132,7 +139,7 @@ public sealed class ReportForm(ReportLinks links)
         if (!CanSend) return;
         pressedAt = links.Seconds();
         outcome = "";
-        sentWhat = what;
+        (sentWhat, sentContact) = (what, Contact);
         var (report, send, token) = (Current, links.Send!, stop.Token);
         sending = Task.Run(() => send(report.ToJson(), token), token);
     }
@@ -208,6 +215,11 @@ public sealed class ReportForm(ReportLinks links)
         });
         items.Add(new(PanelKind.Button, "See what is sent", Width - Left - 200, y, 200, 28) { Act = _ => Previewing = true });
         y += 32;
+        foreach (var line in Promise)
+        {
+            items.Add(new(PanelKind.Text, line, Left, y, Full, 18));
+            y += 18;
+        }
         items.Add(new(PanelKind.Note, Line, Left, y, Full, 20));
         y += 24;
         items.Add(new(PanelKind.Button, "GitHub issues", Left, y, 160, 28) { Tooltip = ReportMailbox.IssuesPage, Act = _ => OpenIssues() });

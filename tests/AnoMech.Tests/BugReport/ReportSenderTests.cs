@@ -73,7 +73,7 @@ public class ReportSenderTests
     private static string Answer(string status, string body = "", string headers = "") => $"HTTP/1.1 {status}\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\n{headers}\r\n{body}";
 
     // The plugin's own handler, but for trusting the certificate made here.
-    private static ReportSender To(Mailbox mailbox, double seconds = 15, bool trusted = true) => new(new Uri(mailbox.Address + "/report"), () =>
+    private static ReportSender To(Mailbox mailbox, double seconds = 15, bool trusted = true) => new(new Uri(mailbox.Address + "/report"), "0.4.0.0", () =>
     {
         var handler = ReportSender.NewHandler();
         if (trusted) handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
@@ -87,7 +87,8 @@ public class ReportSenderTests
         var result = await To(mailbox).Send(Report.ToJson(), default);
         Assert.That(result, Is.EqualTo(new SendResult(true, "Sent, thank you! Report SG-1234")));
         var request = mailbox.Requests.Single().Split("\r\n\r\n", 2);
-        Assert.That(request[0], Does.StartWith("POST /report HTTP/1.1\r\n").And.Contain("Content-Type: application/json\r\n").And.Not.Contain("User-Agent"));
+        Assert.That(request[0], Does.StartWith("POST /report HTTP/1.1\r\n").And.Contain("Content-Type: application/json\r\n").And.Contain("User-Agent: SimGym/0.4.0.0\r\n"));
+        Assert.That(request[0].Split("\r\n").Skip(1).Select(header => header.Split(':')[0]), Is.EquivalentTo(new[] { "Host", "User-Agent", "Content-Type", "Content-Length" }));
         using var json = JsonDocument.Parse(request[1]);
         Assert.That(json.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.ToString()), Is.EquivalentTo(new Dictionary<string, string>
         {
@@ -95,6 +96,14 @@ public class ReportSenderTests
             ["online"] = "True", ["what"] = "It \"broke\"\ntwice + ü", ["contact"] = "me", ["log"] = "QUJD+/==",
         }));
         Assert.That((json.RootElement.GetProperty("v").ValueKind, json.RootElement.GetProperty("online").ValueKind), Is.EqualTo((JsonValueKind.Number, JsonValueKind.True)));
+    }
+
+    [Test]
+    public void AReportHasTheAgreedFieldsAndNoOthers([Values] bool played)
+    {
+        using var json = JsonDocument.Parse((played ? Report : new Report("0.4.0.0", null, "", "", PackedLog.None)).ToJson());
+        Assert.That(json.RootElement.EnumerateObject().Select(field => field.Name),
+            Is.EquivalentTo(new[] { "v", "plugin", "fight", "phase", "strat", "job", "role", "online", "what", "contact", "log" }));
     }
 
     [TestCase("""{"id":"SG-123456789"}""")]
@@ -169,6 +178,7 @@ public class ReportSenderTests
     [TestCase("http://reports.example.com", false)]
     [TestCase("reports.example.com", false)]
     [TestCase("https://reports.example.com", true)]
+    [TestCase(ReportMailbox.Address, true)]
     [TestCase("https://reports.example.com/simgym/", true)]
-    public void OnlyAnHttpsAddressCounts(string address, bool usable) => Assert.That(ReportSender.For(address), usable ? Is.Not.Null : Is.Null);
+    public void OnlyAnHttpsAddressCounts(string address, bool usable) => Assert.That(ReportSender.For(address, "0.4.0.0"), usable ? Is.Not.Null : Is.Null);
 }

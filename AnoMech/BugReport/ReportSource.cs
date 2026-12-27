@@ -99,7 +99,7 @@ internal sealed class ReportSource : IDisposable
         var config = Plugin.Config;
         Add(others, Plugin.Multiplayer.SessionCode, config.RelayAccessToken, config.PeerSecret, config.RelayServerUrl, config.HostRelayUrl, HostOf(config.ActiveRelayUrl()));
         if (Plugin.PlayerState.ContentId is not 0 and var id) Add(others, $"{id}", $"{id:X}", $"0x{id:X}");
-        Add(others, Environment.UserName, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Path.GetDirectoryName(DiagnosticLog.LogDirectory));
+        Add(others, Environment.UserName, Environment.MachineName, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Path.GetDirectoryName(DiagnosticLog.LogDirectory));
     }
 
     private static string HostOf(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : url;

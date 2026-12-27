@@ -118,7 +118,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             ScenarioSettingsMenu = new SettingsSwitch(ScenarioSettingsWindow, () => ReadSettingsConditions(ScenarioSettings.Offered),
                 reason => OnNativeSettingsFailed("scenario settings", reason));
             ReportSource = new ReportSource(Game);
-            ReportForm = new ReportForm(new(PluginBuildInfo.Version, ReportSource.Capture, () => ReportSource.Moment, ReportSender.For(ReportMailbox.Address) is { } sender ? sender.Send : null,
+            ReportForm = new ReportForm(new(PluginBuildInfo.Version, ReportSource.Capture, () => ReportSource.Moment, ReportSender.For(ReportMailbox.Address, PluginBuildInfo.Version) is { } sender ? sender.Send : null,
                 () => Util.OpenLink(ReportMailbox.IssuesPage), DiagnosticLog.OpenFolder, () => Stopwatch.GetElapsedTime(0).TotalSeconds));
             var reportWindow = new ReportWindow(ReportForm);
             ReportMenu = new SettingsSwitch(reportWindow, () => ReadSettingsConditions(offered: true), reason => OnNativeSettingsFailed("bug report form", reason));

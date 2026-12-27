@@ -56,6 +56,7 @@ internal sealed class ReportWindow : Window, IClassicWindow
         if (ImGui.Button("See what is sent")) form.Previewing = true;
 
         ImGui.Separator();
+        foreach (var line in ReportForm.Promise) ImGui.TextWrapped(line);
         ImGui.TextWrapped(form.Line);
         if (form.HasMailbox)
         {

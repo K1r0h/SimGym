@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -19,7 +20,9 @@ public sealed record PackedLog(string Packed, IReadOnlyList<string> Lines)
 public sealed record PrivateWords(IReadOnlyCollection<string> Names, IReadOnlyCollection<string> Worlds, IReadOnlyCollection<string> Others);
 
 // Makes a run's log fit to send. Only lines of parts known to write nothing private get through, so a new
-// part's lines stay out until it is listed here, and those are scrubbed as well.
+// part's lines stay out until it is listed here, and those are scrubbed as well. Nor may two logs show that
+// they came from the same player: times count from the run's start, and what stays the same for as long as a
+// player's game runs is hidden.
 public static partial class ReportLog
 {
     public const string Hidden = "(hidden)";
@@ -67,6 +70,15 @@ public static partial class ReportLog
     [GeneratedRegex(@"\b0x(?!10FFFE)1[0-9A-Fa-f]{7}\b|\b0x[0-9A-Fa-f]{13,}\b|\b\d{12,}\b|\b[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\b")]
     private static partial Regex Id();
 
+    // Where things lie in the player's memory, the same until the game is closed.
+    [GeneratedRegex(@"\b0x[0-9A-Fa-f]{9,}\b|(?<=\b(?:module|group|Graphics2?|TimelineObject|EnvManager|EnvScene|EnvSpace|EnvLocation)[=(])0x[0-9A-Fa-f]+")]
+    private static partial Regex Pointer();
+
+    // Where the player stands in the inn, and how often they have entered the sim.
+    [GeneratedRegex(@"\(?-?\d+\.\d+, ?-?\d+\.\d+, ?-?\d+\.\d+\)?(?: rot -?\d+\.\d+)?|(?<=\bstay )#\d+")]
+    private static partial Regex InnSpot();
+    private static readonly HashSet<string> InnParts = ["MapController", "ZoneControl", "ZoneGuard"];
+
     // maxBytes: of the zipped log. The newest lines stay.
     public static PackedLog Pack(IReadOnlyList<string> log, PrivateWords words, int maxBytes, CancellationToken stop)
     {
@@ -101,14 +113,15 @@ public static partial class ReportLog
         var known = Known(words);
         var clean = new List<string>();
         var left = false;
+        TimeSpan? start = null;
         foreach (var entry in log)
         {
             stop.ThrowIfCancellationRequested();
             var lines = entry.Split('\n');
             var first = lines[0].TrimEnd('\r');
-            if (first.EndsWith(RunMarker, StringComparison.Ordinal))
+            if (first.Length > StampChars && first.EndsWith(RunMarker, StringComparison.Ordinal))
             {
-                clean.Add(first);
+                clean.Add($"{Since(first, ref start)}{first[StampChars..]}");
                 continue;
             }
             if (PartOfLine().Match(first) is not { Success: true } match) continue;
@@ -117,7 +130,9 @@ public static partial class ReportLog
             // What the player presses outside the sim is no part of it.
             left |= first.EndsWith(LeftMarker, StringComparison.Ordinal);
             if (left && part == "LocalPlayerInputHooks") continue;
-            clean.Add(ScrubLine(ErrorMessage().Replace(first, "$1"), known));
+            var text = ErrorMessage().Replace(first[StampChars..], "$1");
+            if (InnParts.Contains(part)) text = InnSpot().Replace(text, Hidden);
+            clean.Add(Since(first, ref start) + ScrubLine(text, known));
             // Of what follows only where an error came from.
             foreach (var line in lines.Skip(1))
                 if (StackFrame().Match(line) is { Success: true } frame) clean.Add(ScrubLine(frame.Groups[1].Value + frame.Groups[2].Value, known));
@@ -128,12 +143,24 @@ public static partial class ReportLog
     private static string ScrubLine(string line, Regex? known)
     {
         if (line.Length > MaxLineChars) line = line[..MaxLineChars];
-        // The time in front looks like an address to some of these.
-        var start = Math.Min(line.Length, line.StartsWith(' ') ? 0 : 12);
-        var text = FilePath().Replace(line[start..], Hidden);
+        var text = FilePath().Replace(line, Hidden);
         text = NetworkAddress().Replace(text, Hidden);
         text = Id().Replace(text, Hidden);
-        return line[..start] + (known?.Replace(text, Hidden) ?? text);
+        text = Pointer().Replace(text, Hidden);
+        return known?.Replace(text, Hidden) ?? text;
+    }
+
+    // "HH:mm:ss.fff", as DiagnosticLog writes it.
+    private const int StampChars = 12;
+
+    // The time since the first line, not the player's clock.
+    private static string Since(string line, ref TimeSpan? start)
+    {
+        if (!TimeSpan.TryParse(line.AsSpan(0, StampChars), CultureInfo.InvariantCulture, out var at)) return "--:--.---";
+        var since = at - (start ??= at);
+        // Past midnight.
+        if (since < TimeSpan.Zero) since += TimeSpan.FromDays(1);
+        return string.Create(CultureInfo.InvariantCulture, $"{(int)since.TotalMinutes:00}:{since.Seconds:00}.{since.Milliseconds:000}");
     }
 
     private static Regex? Known(PrivateWords words)

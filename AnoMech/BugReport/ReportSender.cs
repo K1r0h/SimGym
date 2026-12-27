@@ -13,7 +13,7 @@ namespace AnoMech.BugReport;
 public sealed record SendResult(bool Sent, string Line);
 
 // Posts one report. Never throws: whatever goes wrong becomes a line for the player.
-public sealed partial class ReportSender(Uri address, Func<HttpMessageHandler> handler, TimeSpan timeout)
+public sealed partial class ReportSender(Uri address, string version, Func<HttpMessageHandler> handler, TimeSpan timeout)
 {
     private const int MaxAnswerBytes = 4096;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
@@ -23,13 +23,13 @@ public sealed partial class ReportSender(Uri address, Func<HttpMessageHandler> h
     private static partial Regex ReportId();
 
     // Null without a usable address.
-    public static ReportSender? For(string address)
+    public static ReportSender? For(string address, string version)
         => Uri.TryCreate($"{address.TrimEnd('/')}/report", UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-            ? new(uri, NewHandler, Timeout)
+            ? new(uri, version, NewHandler, Timeout)
             : null;
 
-    // A redirect could hand the report to somebody else.
-    public static SocketsHttpHandler NewHandler() => new() { AllowAutoRedirect = false, UseCookies = false, MaxResponseHeadersLength = 16 };
+    // A redirect could hand the report to somebody else. No trace headers: they carry an id.
+    public static SocketsHttpHandler NewHandler() => new() { AllowAutoRedirect = false, UseCookies = false, MaxResponseHeadersLength = 16, ActivityHeadersPropagator = null };
 
     public async Task<SendResult> Send(byte[] body, CancellationToken stop)
     {
@@ -40,6 +40,7 @@ public sealed partial class ReportSender(Uri address, Func<HttpMessageHandler> h
             using var client = new HttpClient(handler()) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
             using var request = new HttpRequestMessage(HttpMethod.Post, address) { Content = new ByteArrayContent(body) };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            request.Headers.UserAgent.Add(new("SimGym", version));
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
             return response.StatusCode switch
             {

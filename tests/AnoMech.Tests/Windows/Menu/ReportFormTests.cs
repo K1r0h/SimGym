@@ -80,13 +80,14 @@ public class ReportFormTests
     {
         var form = Open();
         Type(form, "It broke");
+        form.Contact = "me";
         Press(form, "Send");
         Assert.That(form.Line, Is.EqualTo("Sending..."));
         Press(form, "Sending...");
         form.Send();
         answer.SetResult(new(true, "Sent, thank you! Report SG-7"));
         Wait(form, () => !form.Sending);
-        Assert.That((form.Line, form.What, sent.Count), Is.EqualTo(("Sent, thank you! Report SG-7", "", 1)));
+        Assert.That((form.Line, form.What, form.Contact, sent.Count), Is.EqualTo(("Sent, thank you! Report SG-7", "", "", 1)));
 
         Type(form, "It broke again");
         now += 59.5;
@@ -95,6 +96,15 @@ public class ReportFormTests
         now += 0.5;
         Assert.That((form.SendLabel, form.CanSend), Is.EqualTo(("Send", true)));
         Assert.That(sent, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void TheFormSaysOverSendThatReportsAreAnonymous()
+    {
+        var items = Open().View().Items;
+        var send = items.Single(item => item.Text == "Send");
+        foreach (var line in ReportForm.Promise) Assert.That(items.Single(item => item.Text == line).Y, Is.LessThan(send.Y));
+        Assert.That(ReportForm.Promise[0], Does.StartWith("Reports are anonymous."));
     }
 
     [Test]
@@ -155,7 +165,7 @@ public class ReportFormTests
         var fields = json.RootElement.EnumerateObject().Where(p => p.Name != "log")
             .Select(p => $"{p.Name}: {p.Value.ValueKind switch { JsonValueKind.True => "yes", JsonValueKind.False => "no", _ => p.Value.ToString() }}");
         Assert.That(string.Join('\n', preview), Is.EqualTo(string.Join('\n', fields) + "\n\nlog:\n" + log.TrimEnd('\n')));
-        Assert.That(log, Is.EqualTo(LogLine + "\n"));
+        Assert.That(log, Is.EqualTo("00:00.000" + LogLine[12..] + "\n"));
     }
 
     [Test]
