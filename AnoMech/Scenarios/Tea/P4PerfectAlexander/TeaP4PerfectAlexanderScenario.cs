@@ -14,9 +14,9 @@ using static AnoMech.Scenarios.Tea.TeaConstants;
 
 namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
-// Perfect Alexander from just before it turns targetable to its death, at the slowest real kill so
-// every mechanic shows up; a practice runs one of its mechanics alone. Scenario time 0 is 12s before
-// The Final Word.
+// Perfect Alexander from just before it turns targetable to its death: as its HP runs out, or without
+// damage checks at the slowest real kill, so every mechanic shows up; a practice runs one of its
+// mechanics alone. Scenario time 0 is 12s before The Final Word.
 public sealed class TeaP4PerfectAlexanderScenario : IScenario
 {
     // Always the whole phase then.
@@ -59,6 +59,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     private const float JailRadius = 4f;
     private const float JailShown = 8f;
     private const float CorpseFade = 8.12f;
+    // Temporal Prison's end takes whoever the jails left.
+    private const float LastPrisonedAfter = 1.2f;
     // The P4 track has played this long by scenario start.
     private const float BgmAtStart = 49.94f;
 
@@ -218,7 +220,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
             At(0f, () => SpawnPerfectAlexander(targetable: false));
             At(TeaP4PerfectAlexanderState.TargetableAt, PerfectAlexanderTurnsTargetable);
         }
-        for (var t = 6.83f; t < TeaP4PerfectAlexanderState.KillAt; t += AutoEvery) At(t, AutoAttack);
+        for (var t = 6.83f; t < TeaP4PerfectAlexanderState.EnrageAt; t += AutoEvery) At(t, AutoAttack);
 
         // The Final Word.
         Helpers(16.80f, 34.32f, 8);
@@ -357,7 +359,16 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
             At(lands, () => LandJail(jail));
         }
 
-        At(TeaP4PerfectAlexanderState.KillAt, Kill);
+        At(TeaP4PerfectAlexanderState.KillAt, () =>
+        {
+            if (!world.Damage.Racing) Kill();
+        });
+        At(TeaP4PerfectAlexanderState.EnrageAt, () =>
+        {
+            world.Damage.Decide();
+            world.Damage.AfterCheck(Kill);
+            if (world.Damage.Missed) world.Events.Add(LastPrisonedAfter, ImprisonTheRest);
+        });
 
         if (practice.Start > 0f) world.Events.Advance(practice.Start);
     }
@@ -457,6 +468,13 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         {
             boss.SetVisibleInEnemyList(targetable);
             boss.Provoked += OnProvoked;
+            if (state.Practice is P4Practice.WholePhase or P4Practice.TemporalPrison)
+            {
+                world.Damage.Begin(TeaDamageChecks.P4);
+                world.Damage.Track(boss, TeaDamageChecks.PerfectAlexanderHealth,
+                    share: state.Practice == P4Practice.TemporalPrison ? TeaDamageChecks.PerfectAlexanderAtPrison : 1f);
+                world.Damage.FinishWhenBeaten(TeaP4PerfectAlexanderState.EnrageAt - TeaDamageChecks.JailsCost - Clock, Kill);
+            }
         }
         for (var k = 0; k < clones.Length; k++)
             state.Objects.Clones[k] = clones[k] = world.SpawnEnemy(new EnemySpawnConfig(
@@ -567,9 +585,13 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         SetTank(tank);
     }
 
+    // The fight is over: nothing it still had coming happens.
     private void Kill()
     {
+        if (killed) return;
         killed = true;
+        world.Events.Cut();
+        foreach (var enemy in world.Children.OfType<SimEnemy>().ToList()) enemy.CancelCast(CastCancelReason.Cancelled);
         if (perfectAlexander is { IsActive: true } boss)
         {
             boss.SetHpFraction(0f);
@@ -1129,7 +1151,6 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     // UNVERIFIED: that an empty jail wipes.
     private void LandJail(int jail)
     {
-        if (killed) return;
         var spot = JailSpots[jail];
         var caught = Living().Where(m => Vector2.Distance(Flat(m.Position), spot) <= JailRadius).ToList();
         TeaZone.Instance.ArenaFeature(jail)?.PlayBeat(JailLandedState, JailLandedMask);
@@ -1139,11 +1160,18 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
             party.WipeAllPlayers(ActionId.TemporalPrison, $"jail {jail + 1} landed on nobody");
             return;
         }
-        foreach (var member in caught)
-        {
-            member.StopMoving();
-            member.AddStatus(StatusId.TemporalPrison);
-        }
+        foreach (var member in caught) Imprison(member);
+    }
+
+    private static void Imprison(SimCharacter member)
+    {
+        member.StopMoving();
+        member.AddStatus(StatusId.TemporalPrison);
+    }
+
+    private void ImprisonTheRest()
+    {
+        foreach (var member in Living().Where(m => !m.HasStatus(StatusId.TemporalPrison))) Imprison(member);
     }
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);

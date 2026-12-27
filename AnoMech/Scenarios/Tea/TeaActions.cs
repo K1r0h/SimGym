@@ -772,6 +772,9 @@ public static class TeaActions
         DeathExplanation = "Cruise Chaser wasn't down in time",
     };
 
+    // For a run with damage checks, which say what it does.
+    public static readonly EnemyAction EternalDarknessP3Checked = Visual(ActionId.EternalDarknessP3, 3.1f);
+
     // -- P4 --
     public static readonly EnemyAction PerfectAlexanderAttack = AutoAttack(ActionId.PerfectAlexanderAttack, 0.53f);
 
@@ -937,13 +940,8 @@ public static class TeaActions
 
     public static readonly EnemyAction TemporalInterference = Visual(ActionId.TemporalInterference, 2.1f);
 
-    public static readonly EnemyAction TemporalPrison = new(ActionId.TemporalPrison)
-    {
-        Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 0.6f },
-        DeathExplanation = "Perfect Alexander still stood when Temporal Prison ended",
-    };
+    // What it does is the damage check's to say.
+    public static readonly EnemyAction TemporalPrison = Visual(ActionId.TemporalPrison, 2.1f);
 
     private static EnemyAction AutoAttack(uint actionId, float impactDelay) => new(actionId)
     {

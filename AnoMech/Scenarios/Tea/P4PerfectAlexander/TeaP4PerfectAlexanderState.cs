@@ -23,13 +23,15 @@ public sealed class TeaP4PerfectAlexanderState
     // The fight's own times, from scenario start (12s before The Final Word).
     public const float TargetableAt = 1.76f;
     public const float TemporalPrisonCast = 315.06f;
-    // UNVERIFIED: the first jail lands 10s into Temporal Prison, the rest 5s apart.
+    // The first jail lands 10s into Temporal Prison, the rest 5s apart.
     public const float FirstJail = 10f;
     public const float JailEvery = 5f;
     private const float FinalWordAt = 12f;
 
     // Perfect Alexander's death in the slowest real kill, 341.8s after The Final Word's cast start.
     public const float KillAt = FinalWordAt + 341.8f;
+    // As Temporal Prison's cast ends.
+    public const float EnrageAt = TemporalPrisonCast + 42f;
 
     private readonly Rng rng = Rng.Detached;
 

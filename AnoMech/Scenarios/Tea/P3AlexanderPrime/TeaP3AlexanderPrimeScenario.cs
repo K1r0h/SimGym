@@ -83,6 +83,8 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     // An orb nobody has set off by then bursts on its own.
     private const float OrbsBurst = 55.1f;
     private const float DivineJudgmentEnds = 198.01f + 75f;
+    private const float EternalDarknessLands = 198.01f + 25f;
+    private const float EternalDarknessKillsAfter = 0.6f;
 
     // Brute Justice's going down, and Divine Judgment's success, in the slowest real kill, from
     // Temporal Stasis' cast start.
@@ -377,14 +379,22 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
                 boss?.SetVisibleInEnemyList(true);
             }
             world.Map.AddEffect(0x00080004, 3);
-            DrainRobotHp(cruiseChaser, CruiseChaserDownAt);
+            if (!world.Damage.Racing)
+            {
+                DrainRobotHp(cruiseChaser, CruiseChaserDownAt);
+                return;
+            }
+            world.Damage.Track(cruiseChaser, TeaDamageChecks.SummonedRobotHealth, lead: TeaDamageChecks.CruiseChaserFirst);
+            world.Damage.Track(bruteJustice, TeaDamageChecks.SummonedRobotHealth);
+            world.Damage.WhenBeaten(cruiseChaser, CruiseChaserGoesDown);
+            world.Damage.WhenBeaten(bruteJustice, BruteJusticeGoesDown);
         });
         At(198.01f, DivineJudgmentAndEternalDarkness);
         At(198.92f, () =>
         {
             bruteJustice?.SetTargetable(true);
             bruteJustice?.SetVisibleInEnemyList(true);
-            DrainRobotHp(bruteJustice, BruteJusticeDownAt);
+            if (!world.Damage.Racing) DrainRobotHp(bruteJustice, BruteJusticeDownAt);
         });
         for (var t = 202.01f; t < 260f; t += 3.03f)
         {
@@ -424,6 +434,8 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         if (party.Get(role) is { } member && member.IsAlive()) return member;
         return PerRole.All.Select(party.Get).FirstOrDefault(m => m.IsAlive());
     }
+
+    private bool ReachesTheEnd => state.Practice != P3Practice.Inception && settingsWindow.Overrides is { CruiseChaserSurvives: false, AlexanderPrimeSurvives: false };
 
     // All three exist unseen from the start, and step in and out with warps.
     private void At(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -467,6 +479,12 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
             Placement: new Placement(new Vector3(0f, 28.70f, -55.10f), 0f)));
         SpawnHelpers(alexanderPrimeHelpers, 4, BNpcNameId.AlexanderPrime);
         SpawnHelpers(bruteJusticeHelpers, 2, BNpcNameId.BruteJustice);
+        if (ReachesTheEnd)
+        {
+            world.Damage.Begin(TeaDamageChecks.P3);
+            world.Damage.Track(alexanderPrime, TeaDamageChecks.AlexanderPrimeHealth,
+                share: state.Practice == P3Practice.Wormhole ? TeaDamageChecks.AlexanderPrimeAtWormhole : 1f);
+        }
         if (alexanderPrime is not null) alexanderPrime.Provoked += TurnOnProvoke;
     }
 
@@ -1193,14 +1211,17 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
                 if ((k == 0 ? bruteJustice : cruiseChaser) is { } robot)
                     robotTethers[k] = world.Tether(robot, boss, TetherId.Plasmasphere);
         }
-        cruiseChaser?.Cast(TeaActions.EternalDarknessP3);
+        cruiseChaser?.Cast(world.Damage.Racing ? TeaActions.EternalDarknessP3Checked : TeaActions.EternalDarknessP3);
         bruteJustice?.SetModelState(4);
     }
 
     // Whatever Brute Justice does after he goes down never happens, so a kill ends it there.
     private void WhileBruteJusticeUp(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        if (settingsWindow.Overrides.CruiseChaserSurvives || time < BruteJusticeDownAt) At(time, action, file, line);
+        At(time, () =>
+        {
+            if (bruteJustice is { Targetable: true }) action();
+        }, file, line);
     }
 
     // Each wave stacks him a Damage Up.
@@ -1216,22 +1237,39 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     {
         var overrides = settingsWindow.Overrides;
         if (overrides.CruiseChaserSurvives) return;
-        At(CruiseChaserDownAt, CruiseChaserGoesDown);
-        At(BruteJusticeDownAt, BruteJusticeGoesDown);
+        At(CruiseChaserDownAt, () =>
+        {
+            if (!world.Damage.Racing) CruiseChaserGoesDown();
+        });
+        At(BruteJusticeDownAt, () =>
+        {
+            if (!world.Damage.Racing) BruteJusticeGoesDown();
+        });
+        At(EternalDarknessLands, () => world.Damage.MustBeBeaten(cruiseChaser, ActionId.EternalDarknessP3, EternalDarknessKillsAfter));
         if (overrides.AlexanderPrimeSurvives)
         {
             At(DivineJudgmentEnds, DivineJudgmentEnrage);
             return;
         }
         const float success = AlexanderPrimeDownAt + SuccessAfterDown;
-        At(AlexanderPrimeDownAt, AlexanderPrimeGoesDown);
-        At(success, () => alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess));
-        At(success + EndAfterSuccess, AlexanderPrimeVanishes);
-        At(success + 0.75f, () => countdown?.Cast(TeaActions.DivineJudgmentCountdown, Vector3.Zero));
+        At(AlexanderPrimeDownAt, () => world.Damage.Decide(within: DivineJudgmentEnds - AlexanderPrimeDownAt));
+        AfterCheckAt(AlexanderPrimeDownAt, AlexanderPrimeGoesDown);
+        AfterCheckAt(success, () => alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess));
+        AfterCheckAt(success + EndAfterSuccess, AlexanderPrimeVanishes);
+        AfterCheckAt(success + 0.75f, () => countdown?.Cast(TeaActions.DivineJudgmentCountdown, Vector3.Zero));
         foreach (var (after, line, ms) in CountdownLines)
-            At(success + after, () => world.Map.BattleTalk(BNpcNameId.AlexanderCountdown, line, ms));
-        At(success + RaidwideAfterSuccess, () => alexander?.Cast(TeaActions.DivineJudgmentRaidwide));
+            AfterCheckAt(success + after, () => world.Map.BattleTalk(BNpcNameId.AlexanderCountdown, line, ms));
+        AfterCheckAt(success + RaidwideAfterSuccess, () => alexander?.Cast(TeaActions.DivineJudgmentRaidwide));
+        At(DivineJudgmentEnds + 0.25f, () =>
+        {
+            if (!world.Damage.Missed) return;
+            AlexanderPrimeVanishes();
+            alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess);
+        });
     }
+
+    private void AfterCheckAt(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(time, () => world.Damage.AfterCheck(action), file, line);
 
     private static readonly (float After, uint Line, uint Ms)[] CountdownLines =
     [
