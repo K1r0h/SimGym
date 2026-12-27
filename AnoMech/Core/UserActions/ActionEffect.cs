@@ -33,15 +33,16 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
         else link.AfterOneWay(() => { if (Caster.IsAlive()) apply(); });
     }
 
-    // From inside OnServer: counts there now, and shows when the player hears back.
+    // From inside OnServer: counts there now, and shows when the player hears back. Listed as the caster's own, as in the
+    // logs. UNVERIFIED: that the client turns the wings of Passage of Arms by it.
     public void Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam)
     {
         if (link is not { Ping: > 0f })
         {
-            who.AddStatus(statusId, duration, statusParam);
+            who.AddStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
             return;
         }
-        var status = who.AddUnseenStatus(statusId, duration, statusParam);
+        var status = who.AddUnseenStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
         link.AfterOneWay(() => status.Reveal(announceGain: true));
     }
 }
