@@ -18,8 +18,8 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state, Action
     public const float SecondMornAfahAt = 161.41f;
     public const float EnrageAt = 170.79f;
     // Retail cuts the enrage as each boss runs out of HP, anywhere from its first moment to 4.3s in, and
-    // everything after counts from the second one. Here it's always at these times, or as the second one runs out with
-    // damage checks on, which may be sooner: retail has both play on through the second Morn Afah, whatever their HP.
+    // everything after counts from the second one. Here it's always at these times, or with damage checks on as it is
+    // there: both play on through the second Morn Afah, whatever their HP.
     public const float UsurperBeatenAt = 173.24f;
     public const float OracleBeatenAt = 173.87f;
     public const float BossesGoneAt = 187.03f;
@@ -71,10 +71,6 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state, Action
             world.Damage.Begin(FruDamageChecks.P4);
             world.Damage.Track(usurper, FruDamageChecks.P4BossHealth);
             world.Damage.Track(oracle, FruDamageChecks.P4BossHealth);
-            world.Damage.EndsWhenBeaten(UsurperBeatenAt - 0.08f, EnrageAt + FruDamageChecks.EnrageLandsAfter - 0.08f, callOff);
-            if (!world.Damage.Racing) return;
-            world.Damage.WhenBeaten(usurper, () => Beat(usurper, TimelineId.UsurperBeaten));
-            world.Damage.WhenBeaten(oracle, () => Beat(oracle, TimelineId.OracleHide));
         });
         world.Events.Add(Judging.Shown, 1.74f, () => stage.BattleTalk(usurper, 0x1C, UsurperBattleTalk));
         world.Events.Add(Judging.Shown, 4.77f, () => usurper?.SetTargetable(true));
@@ -116,6 +112,14 @@ internal sealed class FruP4Interludes(FruP4Stage stage, FruP4State state, Action
     {
         world.Events.Add(Judging.Shown, EnrageAt, () => usurper?.Cast(ActionId.AbsoluteZeroP4, animationLock: 2.1f));
         world.Events.Add(Judging.Shown, EnrageAt, () => oracle?.Cast(ActionId.MemorysEndP4, animationLock: 2.1f));
+        // Out of HP sooner, they still play on until here.
+        world.Events.Add(Judging.None, EnrageAt, () =>
+        {
+            world.Damage.EndsWhenBeaten(UsurperBeatenAt - EnrageAt, FruDamageChecks.EnrageLandsAfter, callOff);
+            if (!world.Damage.Racing) return;
+            world.Damage.WhenBeaten(usurper, () => Beat(usurper, TimelineId.UsurperBeaten));
+            world.Damage.WhenBeaten(oracle, () => Beat(oracle, TimelineId.OracleHide));
+        });
     }
 
     private void ScheduleLeaving()

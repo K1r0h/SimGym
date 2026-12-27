@@ -5,6 +5,7 @@ using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
+using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2BjCc;
 
@@ -24,7 +25,7 @@ public class BossDeathTests
         new(typeof(TeaFullPullScenario), 2, "Phase 2", [TeaConstants.BNpcBaseId.BruteJustice, TeaConstants.BNpcBaseId.CruiseChaser], [TeaConstants.BNpcBaseId.AlexanderPrime], 25f, 8f, 195f),
         new(typeof(TeaFullPullScenario), 4, "Phase 3", [TeaConstants.BNpcBaseId.AlexanderPrime], [TeaConstants.BNpcBaseId.PerfectAlexander], 75f, 199f, 272f),
         new(typeof(FruFullPullScenario), 0, "Phase 1", [FruConstants.BNpcBaseId.Fatebreaker], [FruConstants.BNpcBaseId.UsurperP2], 6f, 8f, 157f),
-        new(typeof(FruFullPullScenario), 3, "Phase 4", [FruConstants.BNpcBaseId.UsurperP4, FruConstants.BNpcBaseId.OracleP4], [FruConstants.BNpcBaseId.Pandora], 31f, 30f, 178f),
+        new(typeof(FruFullPullScenario), 3, "Phase 4", [FruConstants.BNpcBaseId.UsurperP4, FruConstants.BNpcBaseId.OracleP4], [FruConstants.BNpcBaseId.Pandora], 31f, 171f, 178f),
         new(typeof(FruFullPullScenario), 4, "Phase 5", [FruConstants.BNpcBaseId.Pandora], [], 0f, 12f, 270f),
     ];
 
@@ -161,6 +162,34 @@ public class BossDeathTests
             Assert.That(slow.Run.Deaths, Has.Count.EqualTo(8).And.All.Matches<Death>(d => d.ActionId == enrage && d.Time is > 118f and < 121f));
             Assert.That(quick.Run.Passed, quick.Run.ToString);
             Assert.That(quick.Checks.Single().Met, Is.True);
+        });
+    }
+
+    // Retail's Phase 4 bosses are out of HP long before they go: the second Morn Afah comes all the same.
+    [Test]
+    public void Phase4sBossesPlayOnThroughTheSecondMornAfah([Values(60f, 120f, 150f)] float at)
+    {
+        float? gone = null;
+        var casts = new List<uint>();
+        IReadOnlyList<CheckResult> checks = [];
+        uint[] bosses = [FruConstants.BNpcBaseId.UsurperP4, FruConstants.BNpcBaseId.OracleP4];
+        var run = ScenarioRun.Execute(typeof(FruP4FullScenario), 0, 6, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Probe = p =>
+            {
+                checks = p.Game.LastRun!.Checks.ToList();
+                if (p.Crossed(at)) PartyDamage.AllButDone(p.World);
+                if (p.Time > at + 5f) casts.AddRange(Up(p, bosses).Where(e => e.IsCasting).Select(e => e.CastActionId));
+                if (checks.Count > 0) gone ??= p.Time;
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, run.ToString);
+            Assert.That(casts, Does.Contain((uint)FruConstants.ActionId.MornAfahUsurper));
+            Assert.That(gone, Is.EqualTo(FruP4Interludes.EnrageAt).Within(0.2f));
+            Assert.That(checks.Single().Met, Is.True);
         });
     }
 
