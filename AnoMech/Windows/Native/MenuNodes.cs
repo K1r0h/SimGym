@@ -10,6 +10,7 @@ using KamiToolKit.UI;
 using KamiToolKit.UI.Nodes;
 using KamiToolKit.UI.Nodes.Components;
 using KamiToolKit.UI.Nodes.Simplified;
+using Lumina.Text.ReadOnly;
 
 namespace AnoMech.Windows.Native;
 
@@ -219,32 +220,74 @@ internal sealed class FightNode : ButtonBase
 }
 
 // A dropdown that reports what is picked by its place in the list.
-internal sealed class ChoiceListNode : StringDropDownNode
+//
+// One of the library's per number of rows, made when it is first needed. The library frees an opened list's rows to
+// get another number of them, while the game still draws them: a crash.
+internal sealed class ChoiceListNode : ResNode
 {
-    private List<string> choices = [];
+    private const int MostRows = 8;
 
-    public ChoiceListNode()
-    {
-        MaxListOptions = 8;
-        OnOptionSelected = choice => Picked?.Invoke(choices.IndexOf(choice));
-    }
+    private readonly Dictionary<int, StringDropDownNode> byRows = [];
+    private StringDropDownNode? current;
+    private List<string> choices = [];
+    private ReadOnlySeString tooltip;
 
     public Action<int>? Picked { get; init; }
 
+    internal static int RowsOf(int choices) => Math.Clamp(choices, 1, MostRows);
+
+    public override ReadOnlySeString TextTooltip
+    {
+        get => tooltip;
+        set
+        {
+            tooltip = value;
+            foreach (var list in byRows.Values) list.TextTooltip = value;
+        }
+    }
+
+    public override bool IsVisible
+    {
+        get => base.IsVisible;
+        set
+        {
+            base.IsVisible = value;
+            foreach (var list in byRows.Values) list.IsVisible = value && list == current;
+        }
+    }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        foreach (var list in byRows.Values) list.Size = Size;
+    }
+
     public void Show(IReadOnlyList<string> due, int selected)
     {
-        if (!choices.SequenceEqual(due))
+        if (current is null || !choices.SequenceEqual(due))
         {
             Fold();
             choices = due.ToList();
-            Options = choices;
+            var list = ListOf(RowsOf(choices.Count));
+            list.Options = choices;
+            current = list;
         }
-        SelectedOption = selected >= 0 ? choices[selected] : null;
+        foreach (var list in byRows.Values) list.IsVisible = IsVisible && list == current;
+        current.SelectedOption = selected >= 0 ? choices[selected] : null;
     }
 
     public void Fold()
     {
-        if (!IsCollapsed) Collapse(false);
+        if (current is { IsCollapsed: false }) current.Collapse(false);
+    }
+
+    private StringDropDownNode ListOf(int rows)
+    {
+        if (byRows.TryGetValue(rows, out var made)) return made;
+        var list = new StringDropDownNode { MaxListOptions = MostRows, Size = Size, TextTooltip = tooltip };
+        list.OnOptionSelected = choice => Picked?.Invoke(choices.IndexOf(choice));
+        list.AttachNode(this);
+        return byRows[rows] = list;
     }
 }
 
