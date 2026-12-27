@@ -441,6 +441,7 @@ internal sealed class PacketRecorder
 
         public void StopForcedMove() => inner.StopForcedMove();
 
+        public void SetTagger(GameObjectId? tagger) => inner.SetTagger(tagger);
         public void HoldStill() => inner.HoldStill();
         public void HoldStatusTime(int slot, ushort statusId, float remaining) => inner.HoldStatusTime(slot, statusId, remaining);
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)

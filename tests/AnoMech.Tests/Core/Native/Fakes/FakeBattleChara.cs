@@ -301,6 +301,9 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     // ── Statuses ─────────────────────────────────────────────────────────────
 
+    public GameObjectId? Tagger { get; private set; }
+    public void SetTagger(GameObjectId? tagger) => Tagger = tagger;
+
     // The fake client animates nothing and counts nothing down.
     public static int StillFrames, PlayerStillFrames;
     public void HoldStill()

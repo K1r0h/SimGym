@@ -498,6 +498,14 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         ActLogBridge.StatusList(((GameObject*)obj)->EntityId, statuses);
     }
 
+    public void SetTagger(GameObjectId? tagger)
+    {
+        var obj = Ptr;
+        if (obj == null) return;
+        obj->CombatTagType = tagger is null ? (byte)0 : (byte)1;
+        obj->CombatTaggerId = tagger ?? NoTarget;
+    }
+
     public void HoldStill()
     {
         var obj = Ptr;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.Game.Party;
@@ -62,6 +63,10 @@ public static class PartyPresets
             (28298, 0),     // Ultimate Hvergelmir
         ],
     };
+
+    // The same on entering the zone and as a run starts, or the start respawns every bot.
+    public static IReadOnlyList<PartySlot?> ArmedRoster(this IPartyProvider party, uint territoryId, uint playerJob)
+        => party.Roster(playerJob).Select(slot => ArmedFor(territoryId, slot)).ToList();
 
     // A seat with no weapon belongs to a job the presets don't have, and keeps none.
     public static PartySlot? ArmedFor(uint territoryId, PartySlot? slot) => slot switch

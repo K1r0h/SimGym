@@ -242,9 +242,12 @@ public sealed class SimParty : ISimObject
         Natives.PartyHud.Refresh(this);
     }
 
+    internal bool InCombat { get; private set; }
+
     // The whole party, the local player included, is in combat for the whole run.
     internal void SetInCombat(bool inCombat)
     {
+        InCombat = inCombat;
         foreach (var member in AllMembers())
         {
             member.ActorControl.SetInCombat(inCombat);

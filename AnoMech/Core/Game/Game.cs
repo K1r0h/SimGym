@@ -112,7 +112,7 @@ public sealed class Game : IDisposable
         instance?.ApplyPhase(p.Scenario.StartPhase);
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return;
-        World.SeatParty(p.Party.Roster(player.ClassJob));
+        World.SeatParty(p.Party.ArmedRoster(p.Scenario.Phase.Zone.TerritoryId, player.ClassJob));
     }
 
     public void Reset() => Plugin.Framework.Run(() =>

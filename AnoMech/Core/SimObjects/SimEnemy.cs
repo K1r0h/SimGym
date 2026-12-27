@@ -517,6 +517,7 @@ public sealed class SimEnemy : SimNpc
         base.Tick(deltaSeconds);
         TickTimelineWatch(deltaSeconds);
         TickPacketSpawnCheckpoints();
+        TickTagger();
 
         if (!slotCheckDone && SpawnConfig.Visibility == SpawnVisibility.Visible)
         {
@@ -529,6 +530,19 @@ public sealed class SimEnemy : SimNpc
                 slotCheckDone = true;
             }
         }
+    }
+
+    private GameObjectId? tagger;
+
+    // The player's from the pull on, whoever hit it first: red either way.
+    private void TickTagger()
+    {
+        if (Proxy is not { Exists: true } chara) return;
+        GameObjectId? due = SpawnConfig is { Engaged: true, IsHostile: true } && world.Party is { InCombat: true, Player: { } player } ? player.GameObjectId : null;
+        // Every frame: the spawn is still filling the actor in on its first ones.
+        if (due is null && tagger is null) return;
+        tagger = due;
+        chara.SetTagger(due);
     }
 
     private void LogModelSlotState(string label)

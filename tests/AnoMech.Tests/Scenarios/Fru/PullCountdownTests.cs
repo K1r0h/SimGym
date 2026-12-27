@@ -112,6 +112,25 @@ public class PullCountdownTests
     }
 
     [Test]
+    public void TheBossTurnsRedAsHeIsPulled()
+    {
+        bool? waiting = null, fighting = null;
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 1f,
+            Configure = c => c.PullCountdownSeconds = Seconds,
+            Probe = p =>
+            {
+                var boss = p.World.Children.OfType<SimEnemy>().First(e => e.BNpcBaseId == BNpcBaseId.Fatebreaker);
+                bool Red() => ((FakeBattleChara)boss.Proxy!).Tagger == p.World.Party.Player!.GameObjectId;
+                if (p.Crossed(-5f)) waiting = Red();
+                if (p.Crossed(0f)) fighting = Red();
+            },
+        });
+        Assert.That((waiting, fighting), Is.EqualTo((false, true)));
+    }
+
+    [Test]
     public void OffStartsAtOnce()
     {
         var seen = Play(0);

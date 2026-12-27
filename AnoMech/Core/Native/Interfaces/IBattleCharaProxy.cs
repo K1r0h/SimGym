@@ -85,6 +85,9 @@ public interface IBattleCharaProxy
 
     // ── Combat state ─────────────────────────────────────────────────────────
 
+    // Who engaged it: the client then draws an enemy's ring and name red, not orange. None for nobody.
+    void SetTagger(GameObjectId? tagger);
+
     uint Health { get; }
     uint MaxHealth { get; }
     uint Mana { get; }
