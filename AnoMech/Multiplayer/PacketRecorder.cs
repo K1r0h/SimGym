@@ -440,7 +440,9 @@ internal sealed class PacketRecorder
 
         public void StopForcedMove() => inner.StopForcedMove();
 
-        public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
+        public void HoldStill() => inner.HoldStill();
+        public void HoldStatusTime(int slot, ushort statusId, float remaining) => inner.HoldStatusTime(slot, statusId, remaining);
+    public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
         {
             recorder.RecordStatusList(this, statuses, health, mana, shield);
             inner.ReceiveStatusList(statuses, health, mana, shield);

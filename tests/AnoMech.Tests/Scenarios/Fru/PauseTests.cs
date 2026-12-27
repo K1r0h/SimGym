@@ -170,4 +170,24 @@ public class PauseTests
         frozen.Add(Natives.PlayerInput.FreezeActions);
         Assert.That(frozen, Is.EqualTo(new[] { true, true, false }), "also while it counts back in");
     }
+
+    [Test]
+    public void EverybodyButThePlayerHoldsStillOnEachPausedFrame()
+    {
+        var frames = 0;
+        FakeBattleChara.StillFrames = FakeBattleChara.PlayerStillFrames = 0;
+        ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 6f,
+            Probe = p =>
+            {
+                if (frames == 0 && p.Time >= 5f) p.Game.TogglePause();
+                if (!p.Game.Held) return;
+                if (++frames == 20) p.Game.TogglePause();
+            },
+        });
+        Assert.That(frames, Is.GreaterThan(180));
+        Assert.That(FakeBattleChara.StillFrames, Is.GreaterThan(180 * 8), "seven bots and the boss");
+        Assert.That(FakeBattleChara.PlayerStillFrames, Is.Zero);
+    }
 }

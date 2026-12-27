@@ -290,6 +290,16 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     // ── Statuses ─────────────────────────────────────────────────────────────
 
+    // The fake client animates nothing and counts nothing down.
+    public static int StillFrames, PlayerStillFrames;
+    public void HoldStill()
+    {
+        if (Slot < 0) PlayerStillFrames++;
+        else StillFrames++;
+    }
+
+    public void HoldStatusTime(int slot, ushort statusId, float remaining) { }
+
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         if (Actor is not { } a) return;

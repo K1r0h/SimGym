@@ -347,6 +347,8 @@ internal sealed class PeerProxy(IBattleCharaProxy inner, PeerSeat seat, Action<P
 
     // From our own sim: only what our presses put on the actor, since every status the run puts
     // on it is on the host's copy.
+    public void HoldStill() => inner.HoldStill();
+    public void HoldStatusTime(int slot, ushort statusId, float remaining) => inner.HoldStatusTime(slot, statusId, remaining);
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         ownStatuses = Fill(statuses);
