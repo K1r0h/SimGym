@@ -177,19 +177,19 @@ public sealed class SimEnemy : SimNpc
     // IBattleCharas.SpawnBattleNpcFromPacket) and wraps it; the actor arrives a few frames later.
     // Caller is responsible for registering the result in the world's children list (so
     // reset/teardown covers it). Null on missing LocalPlayer, BNpcBase miss, or no free slot.
-    internal static SimEnemy? Spawn(EnemySpawnConfig config, SimWorld world)
+    internal static SimEnemy? Spawn(EnemySpawnConfig config, SimWorld world, bool fixture = false)
     {
         if (!Natives.BattleCharas.LocalPlayer.Exists) return null;
-        return SpawnFromPacket(config, world);
+        return SpawnFromPacket(config, world, fixture);
     }
 
     // Null when the handler refused the packet.
-    private static SimEnemy? SpawnFromPacket(EnemySpawnConfig config, SimWorld world)
+    private static SimEnemy? SpawnFromPacket(EnemySpawnConfig config, SimWorld world, bool fixture)
     {
         if (Natives.BattleCharas.SpawnBattleNpcFromPacket(config, world.Coordinates.ToGlobal(config.Placement), out var entityId) is not { } chara)
             return null;
         var displayName = Natives.Data.BNpcName(config.NameId) ?? $"BNpc {config.BNpcBaseId:X}";
-        var enemy = new SimEnemy(chara, config, displayName, world);
+        var enemy = new SimEnemy(chara, config, displayName, world) { IsFixture = fixture };
         enemy.BeginPacketSpawn(entityId, config.Placement);
         return enemy;
     }
@@ -451,6 +451,16 @@ public sealed class SimEnemy : SimNpc
         if (actions.CancelCast(reason)) world.HelperCastCancelled(this);
     }
 
+    // No boss's or mechanic's: the zone's pooled helpers and the like, there for the whole run.
+    internal bool IsFixture { get; init; }
+
+    // Whatever it was doing comes to nothing, a hit already on its way included.
+    internal void CallOffActions()
+    {
+        CancelCast(CastCancelReason.Cancelled);
+        actions.Drop();
+    }
+
     public override bool AnimationLock => Casting.IsBusy || actions.AwaitingRelease;
 
     // Seconds until AnimationLock ends; infinite while the bar is up or the ActionEffect pending.
@@ -486,7 +496,7 @@ public sealed class SimEnemy : SimNpc
         StopMoving();
         ActorControl.SetMode(CharacterModes.Dead, 2);
         var animationDelay = action.Cast.AnimationLock;
-        events.Add(animationDelay, () =>
+        events.AddLasting(animationDelay, () =>
         {
             if (MarkDead()) PlayDeath();
         });
@@ -495,8 +505,8 @@ public sealed class SimEnemy : SimNpc
 
     private void ScheduleCorpse(float animationDelay, float corpseFadeDelay)
     {
-        events.Add(animationDelay + corpseFadeDelay, ActorControl.FadeCorpse);
-        events.Add(animationDelay + corpseFadeDelay + CorpseFadeDuration, Despawn);
+        events.AddLasting(animationDelay + corpseFadeDelay, ActorControl.FadeCorpse);
+        events.AddLasting(animationDelay + corpseFadeDelay + CorpseFadeDuration, Despawn);
     }
 
     private const float FadeOutDuration = 1.3f;
@@ -508,7 +518,7 @@ public sealed class SimEnemy : SimNpc
     {
         FadingOut = true;
         ActorControl.FadeOut();
-        events.Add(FadeOutDuration, Despawn);
+        events.AddLasting(FadeOutDuration, Despawn);
     }
 
     public override void Tick(float deltaSeconds)

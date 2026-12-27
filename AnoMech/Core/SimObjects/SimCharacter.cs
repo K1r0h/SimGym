@@ -391,6 +391,16 @@ public abstract class SimCharacter : ISimObject, IPositioned
         return null;
     }
 
+    // Weakness, Brink of Death, Damage Down (level 100 and older duties), Walking Dead.
+    private static readonly ushort[] OutlastsThePhase = [43, 44, 2911, 1016, 811];
+
+    // UNVERIFIED: that retail takes off every debuff as a phase ends early.
+    internal void RemoveAilments()
+    {
+        foreach (var status in ActiveStatuses)
+            if (Natives.Data.Status(status.StatusId) is { Detrimental: true } && !OutlastsThePhase.Contains(status.StatusId)) status.Despawn();
+    }
+
     public bool HasStatus(ushort statusId) => FindStatus(statusId) != null;
 
     private readonly HashSet<Designation> designations = [];

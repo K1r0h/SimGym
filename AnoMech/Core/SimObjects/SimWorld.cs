@@ -118,12 +118,53 @@ public sealed class SimWorld : ISimObject, IDisposable
         return enemy;
     }
 
+    // One that no phase takes with it as it ends.
+    internal SimEnemy? SpawnFixture(EnemySpawnConfig config)
+    {
+        var enemy = SimEnemy.Spawn(config, this, fixture: true);
+        if (enemy != null) children.Add(enemy);
+        return enemy;
+    }
+
+    private const uint VoidzoneFades = 7;
+    private const float VoidzoneFadeSeconds = 3f;
+
+    // A phase is over before its time: what was under way does nothing more to anybody, and what the mechanics put on
+    // the field and on the party goes. staying: who still has a part in what follows. The timeline is the caller's.
+    public void CallOffMechanics(params SimEnemy?[] staying)
+    {
+        foreach (var child in children.ToList())
+            switch (child)
+            {
+                case SimEnemy enemy:
+                    enemy.CallOffActions();
+                    if (!enemy.IsActive || enemy.IsFixture || enemy.Dead || enemy.FadingOut || staying.Contains(enemy)) break;
+                    enemy.Follow(null);
+                    enemy.StopMoving();
+                    if (enemy.Targetable) enemy.SetTargetable(false);
+                    enemy.FadeOut();
+                    break;
+                case SimTether tether:
+                    tether.Despawn();
+                    break;
+                // Those of the territory's own layout are scenery.
+                case SimEventObject { IsActive: true, SpawnConfig.LayoutId: 0 } thing:
+                    thing.DirectorEObjMod(VoidzoneFades);
+                    Events.AddLasting(VoidzoneFadeSeconds, thing.Despawn);
+                    break;
+            }
+        Obstacles.Clear();
+        Party.CallOffMechanics();
+        BotHabits.LetGo();
+        SimEvents.Drop();
+    }
+
     // The zone's helpers, spawned at the start of every run as retail spawns them at every pull's.
     internal void SpawnHelperPool(HelperPool pool)
     {
         var config = new EnemySpawnConfig(BNpcBaseId: pool.BNpcBaseId, Level: 1, EnemyList: EnemyListMode.Never,
             Visibility: SpawnVisibility.InvisibleHelper);
-        var helpers = Enumerable.Range(0, pool.Count).Select(_ => SpawnEnemy(config)).OfType<SimEnemy>().ToList();
+        var helpers = Enumerable.Range(0, pool.Count).Select(_ => SpawnFixture(config)).OfType<SimEnemy>().ToList();
         children.SetSingleton(new SimHelperPool(helpers));
     }
 

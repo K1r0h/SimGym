@@ -91,7 +91,7 @@ internal sealed class LateStatusEffect(ushort statusId, float duration, float de
         {
             if (ctx.Caster.IsAlive()) ctx.Grant(ctx.Caster, statusId, duration, statusParam);
         }
-        if (Plugin.Game is { } game) game.Events.Add(delay, Give);
+        if (Plugin.Game is { } game) game.Events.AddLasting(delay, Give);
         else Give();
     });
 }
@@ -124,7 +124,7 @@ internal sealed class DispelEffect : IActionEffect
     {
         if (member.ActiveStatuses.FirstOrDefault(s => Natives.Data.Status(s.StatusId) is { CanDispel: true }) is not { } status) return;
         void Remove() => member.RemoveStatus(status.StatusId, sourceObject: status.SourceObject);
-        if (Plugin.Game is { } game) game.Events.Add(Delay, Remove);
+        if (Plugin.Game is { } game) game.Events.AddLasting(Delay, Remove);
         else Remove();
     }
 }
@@ -161,7 +161,7 @@ internal sealed class LimitBreakStatusEffect(ushort statusId, float duration) : 
             for (var k = 0; k < members.Count; k++)
             {
                 var member = members[k];
-                game.Events.Add(landing.OnCaster + landing.EachNext * k, () =>
+                game.Events.AddLasting(landing.OnCaster + landing.EachNext * k, () =>
                 {
                     if (member.IsAlive()) ctx.Grant(member, statusId, duration, null);
                 });

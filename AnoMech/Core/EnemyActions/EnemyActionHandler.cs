@@ -88,6 +88,14 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         return true;
     }
 
+    // For when nothing it scheduled comes any more.
+    public void Drop()
+    {
+        CancelCast(CastCancelReason.Cancelled);
+        releasing?.Cancelled();
+        releasing = null;
+    }
+
     // The server aims a cast on another character at it, whichever way the caster faces.
     private float CastRotation(EnemyAction action, SimCharacter? target, Vector3? location)
     {
