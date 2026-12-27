@@ -11,7 +11,7 @@ namespace AnoMech.Tests;
 
 public class TeaLpduStratTests
 {
-    private const string Lpdu = "EU · LPDU";
+    private const string Lpdu = "EU";
 
     private static readonly Type[] Phases =
     [

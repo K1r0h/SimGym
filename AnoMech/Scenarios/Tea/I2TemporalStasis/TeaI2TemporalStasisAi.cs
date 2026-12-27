@@ -13,7 +13,7 @@ public sealed class TeaI2TemporalStasisAi(bool tuufless = false, bool lpdu = fal
 {
     public static TeaI2TemporalStasisAi Lpdu => new(lpdu: true);
 
-    public string Name => lpdu ? "EU · LPDU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
+    public string Name => lpdu ? "EU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
     public string Group => lpdu ? "EU" : tuufless ? "JP" : "NA";
 
     private const float RobotX = 6f;

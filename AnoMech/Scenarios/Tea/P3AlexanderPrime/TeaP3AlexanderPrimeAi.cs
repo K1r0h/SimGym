@@ -17,7 +17,7 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
 {
     public static TeaP3AlexanderPrimeAi Lpdu => new(lpdu: true);
 
-    public string Name => lpdu ? "EU · LPDU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
+    public string Name => lpdu ? "EU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
     public string Group => lpdu ? "EU" : tuufless ? "JP" : "NA";
 
     private const float ArenaEdge = 18.8f;

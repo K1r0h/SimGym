@@ -9,7 +9,7 @@ namespace AnoMech.Scenarios.Tea.I1LimitCut;
 
 public sealed class TeaI1LimitCutPathAi(bool tuufless1211) : IScenarioAi<TeaI1LimitCutState>
 {
-    public string Name => tuufless1211 ? "Tuufless (Elemental) 1211" : "EU · LPDU";
+    public string Name => tuufless1211 ? "Tuufless (Elemental) 1211" : "EU";
     public string Group => tuufless1211 ? "JP" : "EU";
 
     private const float SpawnToPathClock = 1f;

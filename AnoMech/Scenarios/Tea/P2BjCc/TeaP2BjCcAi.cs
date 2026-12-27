@@ -15,7 +15,7 @@ public sealed class TeaP2BjCcAi(bool lightningThreeToOffTank, bool lpdu = false)
 {
     public static TeaP2BjCcAi Lpdu => new(lightningThreeToOffTank: true, lpdu: true);
 
-    public string Name => lpdu ? "EU · LPDU" : lightningThreeToOffTank ? "NAUR (third lightning on OT)" : "NAUR";
+    public string Name => lpdu ? "EU" : lightningThreeToOffTank ? "NAUR (third lightning on OT)" : "NAUR";
     public string Group => lpdu ? "EU" : "NA";
 
     private const float LookEvery = 0.1f;

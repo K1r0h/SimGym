@@ -14,7 +14,7 @@ public sealed class TeaP1LivingLiquidAi(bool tuufless = false, bool lpdu = false
 {
     public static TeaP1LivingLiquidAi Lpdu => new(lpdu: true);
 
-    public string Name => lpdu ? "EU · LPDU" : tuufless ? "Tuufless (Elemental)" : "Living Liquid APT";
+    public string Name => lpdu ? "EU" : tuufless ? "Tuufless (Elemental)" : "Living Liquid APT";
     public string Group => lpdu ? "EU" : tuufless ? "JP" : "NA";
 
     private const float TornadoBaitDistance = 8.8f;

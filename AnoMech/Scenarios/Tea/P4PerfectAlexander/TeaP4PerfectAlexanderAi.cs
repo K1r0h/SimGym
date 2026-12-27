@@ -17,7 +17,7 @@ public sealed class TeaP4PerfectAlexanderAi(bool tuufless = false, bool lpdu = f
 {
     public static TeaP4PerfectAlexanderAi Lpdu => new(lpdu: true);
 
-    public string Name => lpdu ? "EU · LPDU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
+    public string Name => lpdu ? "EU" : tuufless ? "Tuufless (Elemental)" : "NAUR";
     public string Group => lpdu ? "EU" : tuufless ? "JP" : "NA";
 
     private enum Kind { Tank, Healer, Melee, Ranged }
