@@ -9,10 +9,10 @@ using static AnoMech.Scenarios.Fru.P3Apocalypse.FruP3ApocalypseState;
 
 namespace AnoMech.Scenarios.Fru.P3Apocalypse;
 
-public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
+public sealed class FruP3ApocalypseJpAi(bool lpdu = false) : IScenarioAi<FruP3ApocalypseState>
 {
-    public string Name => "JP · Mana";
-    public string Group => "JP";
+    public string Name => lpdu ? "EU" : "JP · Mana";
+    public string Group => lpdu ? "EU" : "JP";
 
     private static readonly PartyRole[] ZOrder =
     [
@@ -21,8 +21,9 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
     ];
 
     private const float NorthNorthwest = 7.5f;
-    private const float BoxCenterRadius = 11f;
-    private const float BoxHalfSize = 2.25f;
+    private const float Northwest = 7f;
+    private float BoxCenterRadius => lpdu ? 10f : 11f;
+    private float BoxHalfSize => lpdu ? 2.5f : 2.25f;
     private const float SpiritTakerFront = 6f;
     private const float SpiritTakerBack = 15.5f;
     private const float SpiritTakerHalfWidth = 4.75f;
@@ -31,11 +32,14 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
     private const float EdgeSpreadOctants = 12.5f / 45f;
     private const float SafePathRadius = 16f;
     private const float CenterStackRadius = 4.5f;
+    private const float CrossingTankStackRadius = 2.5f;
     private const float DanceBaitRadius = 18f;
 
     private FruP3ApocalypseState state = null!;
     private SimWorld world = null!;
     private readonly int[] slots = new int[8];
+
+    private PartyRole DarkestDanceTank => lpdu ? PartyRole.MainTank : PartyRole.OffTank;
 
     public void Run(FruP3ApocalypseState stateParam, SimWorld worldParam)
     {
@@ -50,8 +54,9 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
         ai.Move(28f, () => ByRole(ApocalypseSpread), arrivalTime: WaveAt(0));
         ai.Move(36.05f, () => ByRole(role => IsOnTheEdge(role) ? OntoTheReferenceSpoke(role) : CenterStack(role)));
         ai.Move(36.85f, () => ByRole(role => IsOnTheEdge(role) ? CenterStack(role) : null));
-        ai.Move(41.7f, () => ByRole(role => role == PartyRole.OffTank ? DarkestDanceBait() : null), strict: true);
-        ai.Move(42f, () => ByRole(role => role == PartyRole.OffTank ? null : Vector3.Zero), arrivalTime: 44f);
+        if (lpdu) ai.Move(41.87f, () => ByRole(role => role == DarkestDanceTank ? DarkestDanceBait() : null), jitter: 0f, arrivalTime: 43.7f, strict: true);
+        else ai.Move(41.7f, () => ByRole(role => role == DarkestDanceTank ? DarkestDanceBait() : null), strict: true);
+        ai.Move(42f, () => ByRole(role => role == DarkestDanceTank ? null : Vector3.Zero), arrivalTime: 44f);
         ai.Move(45.15f, () => ByRole(KnockbackStack), jitter: 0f);
         ai.Move(48.4f, () => ByRole(ReturnStack), jitter: 0f);
     }
@@ -74,6 +79,7 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
 
     private int ZRank(PartyRole role, bool afterSwaps = true)
     {
+        if (lpdu) return (afterSwaps ? slots[(int)role] : (int)role) % 4;
         var group = InTankHealerGroup(role, afterSwaps);
         return ZOrder.Where(r => InTankHealerGroup(r, afterSwaps) == group).ToList().IndexOf(role);
     }
@@ -89,7 +95,9 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
         return radial * outward + clockwise * clockwiseSide;
     }
 
-    private static float GroupOctant(bool tankHealers) => tankHealers ? NorthNorthwest : NorthNorthwest - 4;
+    private float SupportOctant => lpdu ? Northwest : NorthNorthwest;
+
+    private float GroupOctant(bool tankHealers) => tankHealers ? SupportOctant : SupportOctant - 4;
 
     private Vector3? BoxSpot(PartyRole role, bool afterSwaps)
     {
@@ -113,8 +121,16 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
 
     private int TankHealerLight => state.Rotation <= 1 ? state.Rotation : state.Rotation + 4;
 
-    private int ReferenceSpoke(PartyRole role) => TankHealerLight + AgainstTheLights + (InTankHealerGroup(role) ? 0 : 4);
+    private int LastToExplode => state.Spoke(3);
 
+    private static bool OnRedOrPurpleWaymark(int spoke) => spoke is 5 or 6 or 7 or 0;
+
+    private int LpduSafeSpoke(bool supports) => OnRedOrPurpleWaymark(LastToExplode) == supports ? LastToExplode : (LastToExplode + 4) % 8;
+
+    private int ReferenceSpoke(PartyRole role)
+        => lpdu ? LpduSafeSpoke(InTankHealerGroup(role)) : TankHealerLight + AgainstTheLights + (InTankHealerGroup(role) ? 0 : 4);
+
+    // UNVERIFIED for EU: which of the two in front takes the further marker; the guide shows it both ways.
     private Vector3? ApocalypseSpread(PartyRole role)
     {
         var reference = ReferenceSpoke(role);
@@ -133,10 +149,11 @@ public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
 
     private Vector3? OntoTheReferenceSpoke(PartyRole role) => AtOctant(ReferenceSpoke(role), SafePathRadius);
 
-    private Vector3? CenterStack(PartyRole role) => AtOctant(ReferenceSpoke(role), CenterStackRadius);
+    private Vector3? CenterStack(PartyRole role)
+        => AtOctant(ReferenceSpoke(role), lpdu && role == DarkestDanceTank ? CrossingTankStackRadius : CenterStackRadius);
 
     private Vector3 DarkestDanceBait()
-        => AtOctant(ReferenceSpoke(PartyRole.OffTank) + AgainstTheLights, DanceBaitRadius);
+        => AtOctant(ReferenceSpoke(DarkestDanceTank) + AgainstTheLights + (lpdu ? 4 : 0), DanceBaitRadius);
 
     private Vector3 OraclePosition()
         => world.Children.OfType<SimEnemy>().FirstOrDefault(e => e.BNpcBaseId == BNpcBaseId.OracleP3)?.Position ?? Vector3.Zero;
