@@ -13,14 +13,18 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 
 public sealed class FruP4Ai(string name, string group, IScenarioAi<FruP4DarklitDragonsongState> darklit, IScenarioAi<FruP4CrystallizeTimeState> crystallize)
-    : IScenarioAi<FruP4State>
+    : IScenarioAi<FruP4State>, IFruP4LightPartyAkhMorn
 {
     public static FruP4Ai Na() => new("NA", "NA", new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false), new FruP4CrystallizeTimeAi());
     public static FruP4Ai NaPlayerTakesSomberDance() => new("NA · you take Somber Dance", "NA", new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true), new FruP4CrystallizeTimeAi());
     public static FruP4Ai Jp() => new("JP · Mana", "JP", new FruP4DarklitDragonsongJpAi(), new FruP4CrystallizeTimeJpAi());
+    public static FruP4Ai Lpdu(bool playerTakesSomberDance)
+        => new(playerTakesSomberDance ? "EU · you take Somber Dance" : "EU", "EU", new FruP4DarklitDragonsongAi(playerTakesSomberDance, lpdu: true), new FruP4CrystallizeTimeAi(lpdu: true));
 
     public string Name => name;
     public string Group => group;
+
+    public bool LightPartyAkhMorn => (crystallize as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true;
 
     internal IScenarioAi<FruP4CrystallizeTimeState> Crystallize => crystallize;
 

@@ -31,10 +31,13 @@ public sealed class FruP4DarklitDragonsongState
     public int FreeWaterIndex { get; }
     public PartyRole SpiritTakerTarget { get; }
     public bool EastWing { get; }
+    // Which side the Usurper came from.
+    public bool UsurperFromNorth { get; internal set; }
+    public bool LightPartyAkhMorn { get; }
     public bool SixTwoAkhMorn { get; }
     public PartyRole OracleAkhMornTarget { get; }
 
-    public FruP4DarklitDragonsongState(Rng rng, FruP4DarklitDragonsongStateOverrides overrides)
+    public FruP4DarklitDragonsongState(Rng rng, FruP4DarklitDragonsongStateOverrides overrides, bool lightPartyAkhMorn = false)
     {
         var tank = overrides.ChainedTank ?? rng.NextTankRole();
         var healer = overrides.ChainedHealer ?? rng.NextHealerRole();
@@ -57,8 +60,9 @@ public sealed class FruP4DarklitDragonsongState
         if (shape == 1) (lineup[1], lineup[2]) = (lineup[2], lineup[1]);
         if (shape == 2) (lineup[1], lineup[3]) = (lineup[3], lineup[1]);
         LineupOrder = lineup;
-        SixTwoAkhMorn = overrides.SixTwoAkhMorn != false;
-        OracleAkhMornTarget = FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
+        LightPartyAkhMorn = lightPartyAkhMorn && overrides.SixTwoAkhMorn is null;
+        SixTwoAkhMorn = !LightPartyAkhMorn && overrides.SixTwoAkhMorn != false;
+        OracleAkhMornTarget = LightPartyAkhMorn ? FruP4AkhMorn.LightPartyOracleTarget(rng) : FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 
     public PartyRole TetherWater => LineupOrder[TetherWaterIndex];

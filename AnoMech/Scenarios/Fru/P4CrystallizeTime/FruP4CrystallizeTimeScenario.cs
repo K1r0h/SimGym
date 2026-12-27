@@ -14,7 +14,7 @@ public sealed class FruP4CrystallizeTimeScenario : IScenario
     public IPhase Phase => FruZone.P4;
 
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
-    private readonly IReadOnlyList<IScenarioAi> strats = [new FruP4CrystallizeTimeAi(), new FruP4CrystallizeTimeJpAi()];
+    private readonly IReadOnlyList<IScenarioAi> strats = [new FruP4CrystallizeTimeAi(), new FruP4CrystallizeTimeJpAi(), new FruP4CrystallizeTimeAi(lpdu: true)];
 
     public ScenarioSettings Settings => new([.. FruP4CrystallizeTimeSettings.Describe(overrides), FruP4AkhMorn.Setting(() => overrides.SixTwoAkhMorn, v => overrides.SixTwoAkhMorn = v)]);
     public object SettingsOverrides => overrides;
@@ -24,8 +24,8 @@ public sealed class FruP4CrystallizeTimeScenario : IScenario
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP4CrystallizeTimeState(world.Rng, world.Party.PlayerRole, overrides);
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP4CrystallizeTimeState>)AiStrats[idx] : null;
+        var state = new FruP4CrystallizeTimeState(world.Rng, world.Party.PlayerRole, overrides, (ai as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true);
         ai?.Run(state, world);
 
         var stage = new FruP4Stage(world);
