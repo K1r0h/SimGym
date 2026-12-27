@@ -49,6 +49,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         {
             world.Damage.Begin(FruDamageChecks.P1);
             world.Damage.Track(stage.Fatebreaker, FruDamageChecks.FatebreakerHealth);
+            world.Damage.EndsWhenBeaten(FruP1Towers.DefeatedAt, FruP1Towers.EnrageLandsAt, () => world.CallOffMechanics(stage.Fatebreaker));
         }
         if (parts.HasFlag(FruP1Parts.Opener)) new FruP1Opener(stage, state).Schedule();
         if (parts.HasFlag(FruP1Parts.UtopianSky)) new FruP1UtopianSky(stage, state).Schedule();

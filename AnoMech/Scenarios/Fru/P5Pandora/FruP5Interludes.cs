@@ -1,4 +1,3 @@
-using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
@@ -102,7 +101,7 @@ internal sealed class FruP5Interludes(FruP5Stage stage)
     {
         if (pandora is not { Dead: false } boss) return;
         world.Events.Cut();
-        foreach (var enemy in world.Children.OfType<SimEnemy>().ToList()) enemy.CancelCast(CastCancelReason.Cancelled);
+        world.CallOffMechanics(boss);
         boss.SetHealth(0, (uint)FruDamageChecks.PandoraHealth);
         boss.Defeat();
     }

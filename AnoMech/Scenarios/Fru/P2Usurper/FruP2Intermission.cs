@@ -13,7 +13,7 @@ namespace AnoMech.Scenarios.Fru.P2Usurper;
 // The crystals between P2 and P3, on the clock of the Absolute Zero that freezes the party. Each
 // crystal of darkness aims a cone at whoever is nearest, each crystal of light drops a storm on
 // whoever is nearest and tethers them for its ray. The Ice Veil can be hurt once the four crystals of
-// light are gone. The crystals fall when the state says, and what damage they still had to take is asked
+// light are gone. The crystals fall when the state says, or before as their HP runs out, and what damage they still had to take is asked
 // of the party on the veil (FruDamageChecks). Junction ends it,
 // and the Usurper is gone as the Oracle of Darkness appears.
 // Not shown: Gaia, who breaks the veil in retail; her spawn packet's look was never captured.
@@ -99,6 +99,11 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
         if (!world.Damage.Racing) return;
         world.Damage.Begin(FruDamageChecks.Intermission);
         foreach (var light in lights) world.Damage.Track(light, FruDamageChecks.CrystalOfLightHealth);
+        for (var crystal = 0; crystal < lights.Length; crystal++)
+        {
+            var c = crystal;
+            world.Damage.WhenBeaten(lights[c], () => Shatter(c));
+        }
     }
 
     // The damage check does the killing, and says why.
@@ -179,10 +184,11 @@ internal sealed class FruP2Intermission(FruP2Stage stage, FruP2IntermissionState
 
     private void Shatter(int crystal)
     {
+        if (lights[crystal] is { Dead: true }) return;
         damageOwed += world.Damage.Untrack(lights[crystal]);
         lights[crystal]?.Defeat(corpseFadeDelay: 3f);
         if (LivingLights.Any()) return;
-        world.Damage.Track(veil, FruDamageChecks.IceVeilHealth, FruDamageChecks.VeilBreaks, damageOwed);
+        world.Damage.Track(veil, FruDamageChecks.IceVeilHealth, FruDamageChecks.VeilBreaks, damageOwed, lowest: FruDamageChecks.Holds);
         veil?.RemoveStatus(StatusId.Invincibility);
         veil?.AddStatus(StatusId.VeilWeakened);
     }
