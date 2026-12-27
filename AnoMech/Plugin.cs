@@ -111,7 +111,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             MenuModel = new MenuModel(Game.Catalog, Config, Config.Save);
             MenuModel.Restore();
             MainWindow = new MainWindow(this, MenuModel);
-            ScenarioSettingsWindow = new ScenarioSettingsWindow(MainWindow, MenuModel);
+            ScenarioSettingsWindow = new ScenarioSettingsWindow(MainWindow);
             Menu = new MenuSwitch(MainWindow, ReadMenuConditions, OnNativeMenuFailed);
             ScenarioSettings = new ScenarioSettingsPanel(MenuModel);
             PluginSettingsMenu = new SettingsSwitch(ConfigWindow, () => ReadSettingsConditions(offered: true), reason => OnNativeSettingsFailed("plugin settings", reason));

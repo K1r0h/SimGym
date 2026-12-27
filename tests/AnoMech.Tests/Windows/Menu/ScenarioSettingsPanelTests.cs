@@ -72,7 +72,7 @@ public class ScenarioSettingsPanelTests
         var view = panel.View();
         Assert.Multiple(() =>
         {
-            Assert.That(view.Title, Is.EqualTo("Full pull settings"));
+            Assert.That(view.Title, Is.EqualTo("Scenario settings"));
             Assert.That(view.Under("Start From").Single().Choices, Is.EqualTo(new[] { "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
             Assert.That(view.Items.Any(item => item.Text == "Diamond Dust"), Is.False);
             Assert.That(view.Item(PanelKind.Text, "Nothing forced").Tooltip, Is.Empty);
@@ -125,7 +125,7 @@ public class ScenarioSettingsPanelTests
         var view = panel.View();
         Assert.Multiple(() =>
         {
-            Assert.That(view.Title, Is.EqualTo("P2 Diamond Dust settings"));
+            Assert.That(view.Title, Is.EqualTo("Scenario settings"));
             Assert.That(Tabs(view), Is.Empty);
             Assert.That(view.Items.Any(item => item.Kind == PanelKind.Title), Is.False);
             Assert.That(view.Height, Is.LessThan(400));

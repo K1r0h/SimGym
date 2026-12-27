@@ -39,7 +39,7 @@ public sealed class ScenarioSettingsPanel(MenuModel model)
         part = Math.Clamp(part, 0, parts.Count - 1);
         // As tall as its longest part, so the buttons that turn them stay put.
         var bottom = parts.Max(layout => layout.Bottom);
-        return new($"{scenario.DisplayName()} settings", Width, bottom + FooterHeight,
+        return new("Scenario settings", Width, bottom + FooterHeight,
             [.. header, .. parts[part].Items, .. Footer(settings, bottom, parts.Count)]);
     }
 
