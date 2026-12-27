@@ -54,6 +54,9 @@ public abstract class ScenarioChain : IScenario
     // Every start and restart begins at the chosen one.
     public IReadOnlyList<string> Checkpoints => legs.Select(leg => leg.Name).ToList();
 
+    // The leg the last run got to.
+    public string? Playing => started.Count > 0 ? legs.First(leg => leg.Scenario == started[^1].Scenario).Name : null;
+
     public int Checkpoint
     {
         get => settings.Checkpoint;

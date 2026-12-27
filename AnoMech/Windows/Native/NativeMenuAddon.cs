@@ -22,7 +22,7 @@ namespace AnoMech.Windows.Native;
 // game's own handling of the click.
 internal sealed record MenuActions(
     Action Start, Action Stop, Action Pause, Action<bool> GodMode, Action<bool> AutoRestart, Action<int> Waymark, Action Settings,
-    Action ScenarioSettings, Action<bool> Compact);
+    Action ScenarioSettings, Action ReportBug, Action<bool> Compact);
 
 // The main menu as a game window, laid out like the Duty Finder. Every node is made in OnSetup and
 // only changed after that; the game frees them with the window.
@@ -229,7 +229,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
         AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings: bots, ping, music, this menu");
         AddRound(full, CircleButtonIcon.Edit, 44, actions.ScenarioSettings, "Scenario settings: what to force instead of leaving it to chance");
-        compactButton = AddRound(always, CircleButtonIcon.UpArrow, 74, () => actions.Compact(!compact), "Shrink or grow this window");
+        AddRound(full, CircleButtonIcon.Exclamation, 74, actions.ReportBug, "Report a bug");
+        compactButton = AddRound(always, CircleButtonIcon.UpArrow, 104, () => actions.Compact(!compact), "Shrink or grow this window");
         pause = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Pause) });
         stop = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Stop) });
         start = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Start) });
@@ -476,8 +477,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         notes.String = MenuView.FitNotes(view.Notes, (int)((height - 31) / NoteLineHeight), NoteChars);
         notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
         coach.Position = new Vector2(Left + ContentWidth - CoachSize - 5, BodyBottom - CoachSize - 3);
-        compactButton.Position = new Vector2(74, ButtonTop);
-        PlaceButtons(view, view.Pause is null ? 180 : 108, 468, ButtonTop);
+        compactButton.Position = new Vector2(104, ButtonTop);
+        PlaceButtons(view, view.Pause is null ? 180 : 138, 468, ButtonTop);
     }
 
     // Side by side over the whole stretch, Pause first while there is one.

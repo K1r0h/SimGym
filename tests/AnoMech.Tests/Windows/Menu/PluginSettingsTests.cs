@@ -18,7 +18,7 @@ public class PluginSettingsTests
         log = [];
         settings = new PluginSettings(config, () => log.Add("save"), new(
             on => log.Add($"restart {on}"), on => log.Add($"actions {on}"), on => log.Add($"events {on}"),
-            () => log.Add("logs"), () => log.Add("reports"), () => log.Add("old menu")));
+            () => log.Add("logs"), () => log.Add("report"), () => log.Add("reports"), () => log.Add("old menu")));
     }
 
     private Dictionary<string, object?> Values()
@@ -74,8 +74,8 @@ public class PluginSettingsTests
     [Test]
     public void ButtonsOpenThings()
     {
-        foreach (var label in new[] { "Old menu", "Open logs folder", "Open bug report folder" }) settings.View().Item(PanelKind.Button, label).Act!(0);
-        Assert.That(log, Is.EqualTo(new[] { "old menu", "logs", "reports" }));
+        foreach (var label in new[] { "Old menu", "Open logs folder", "Report a bug", "Open bug report folder" }) settings.View().Item(PanelKind.Button, label).Act!(0);
+        Assert.That(log, Is.EqualTo(new[] { "old menu", "logs", "report", "reports" }));
     }
 
     [Test]

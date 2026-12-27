@@ -106,6 +106,14 @@ public unsafe class MainWindow : Window, IDisposable, IClassicMenu
             Click = _ => plugin.ToggleConfigUi(),
             ShowTooltip = () => ImGui.SetTooltip("Settings"),
         });
+        TitleBarButtons.Add(new TitleBarButton
+        {
+            Icon = FontAwesomeIcon.Bug,
+            IconOffset = new Vector2(2f, 1f) * uiScale,
+            Priority = 1,
+            Click = _ => plugin.ReportBug(),
+            ShowTooltip = () => ImGui.SetTooltip("Report a bug"),
+        });
 #if DEBUG
         debugMenu = new DebugMenu(plugin);
 #endif

@@ -362,3 +362,47 @@ internal sealed class OptionNodes
         dropdown.IsVisible = false;
     }
 }
+
+// A line or a box of text to type in.
+internal sealed unsafe class TypedNode : TextInputNode
+{
+    private const float LineHeight = 14;
+
+    private readonly bool lines;
+    private string text = "";
+
+    public TypedNode(bool lines, Action<string> typed)
+    {
+        this.lines = lines;
+        AutoSelectAll = false;
+        OnInputReceived = now =>
+        {
+            text = now.ExtractText();
+            typed(text);
+        };
+        if (!lines) return;
+        // UNVERIFIED: which of these the game reads once the node stands. Return ends typing; long text wraps.
+        TextInputFlags |= TextInputFlags.WordWrap | TextInputFlags.MultiLine;
+        Component->ComponentTextData.Flags2 |= TextInputFlags2.WordWrap | TextInputFlags2.MultiLine;
+        CurrentTextNode.TextFlags = TextFlags.MultiLine | TextFlags.WordWrap;
+        CurrentTextNode.LineSpacing = (uint)LineHeight;
+    }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        if (!lines) return;
+        Component->ComponentTextData.MaxWidth = (uint)CurrentTextNode.Width;
+        Component->ComponentTextData.MaxLine = (uint)(CurrentTextNode.Height / LineHeight);
+    }
+
+    // Leaves what is being typed alone, and with it the cursor.
+    public void Show(string now, string hint, int maxChars)
+    {
+        MaxCharacters = maxChars;
+        if (PlaceholderString.ExtractText() != hint) PlaceholderString = hint;
+        if (now == text) return;
+        text = now;
+        SetValueSilent(now);
+    }
+}
