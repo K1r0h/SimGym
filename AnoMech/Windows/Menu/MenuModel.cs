@@ -139,9 +139,15 @@ public sealed class MenuModel
         ReconcileStrat();
     }
 
-    // Distinct, ordered region labels from the strats' IScenarioAi.Group; empty = ungrouped.
+    // The same in every fight, however its strats are listed. JP comes last: some mechanics have none.
+    private static readonly string[] RegionOrder = ["NA", "EU", "JP"];
+
+    // Distinct region labels from the strats' IScenarioAi.Group; empty = ungrouped. One RegionOrder doesn't know comes last.
     public IReadOnlyList<string> StratGroups
-        => Scenario is { } scenario ? scenario.AiStrats.Select(ai => ai.Group).OfType<string>().Distinct().ToList() : [];
+        => Scenario is { } scenario
+            ? scenario.AiStrats.Select(ai => ai.Group).OfType<string>().Distinct()
+                .OrderBy(group => Array.IndexOf(RegionOrder, group) is >= 0 and var place ? place : RegionOrder.Length).ToList()
+            : [];
 
     // Indices into AiStrats that the selected region offers.
     public IReadOnlyList<int> StratsInGroup

@@ -69,6 +69,21 @@ public class MenuModelTests
         }
     }
 
+    // A new ultimate's too.
+    [Test]
+    public void EveryFightListsItsRegionsInTheSameOrder()
+    {
+        string[] order = ["NA", "EU", "JP"];
+        Assert.Multiple(() =>
+        {
+            foreach (var scenario in catalog.Scenarios)
+            {
+                model.Select(scenario);
+                Assert.That(model.StratGroups, Is.EqualTo(order.Where(model.StratGroups.Contains)), scenario.FullName());
+            }
+        });
+    }
+
     [Test]
     public void ARegionBringsOneOfItsOwnStratsAndIsRememberedPerScenario()
     {
