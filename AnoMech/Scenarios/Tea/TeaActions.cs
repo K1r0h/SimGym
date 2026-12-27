@@ -496,6 +496,61 @@ public static class TeaActions
         Timing = new() { ImpactDelay = 0.5f },
     };
 
+    // -- Temporal Stasis --
+    public static readonly EnemyAction TemporalStasis = Visual(ActionId.TemporalStasis, 5.1f);
+
+    // UNVERIFIED: 90 degrees wide. Cruise Chaser fires it on himself along his facing, having turned to
+    // `bait`: the bait takes it unless a Flarethrower already burnt them, and anyone else in it dies.
+    public static EnemyAction AlphaSwordP3(SimCharacter bait) => new(ActionId.AlphaSwordP3)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects =
+        [
+            On(Only(bait), Damage(PhysicallyVulnerable.VulnerableTo(StatusId.FireResistanceDownII)), ApplyStatus(StatusId.MagicVulnerabilityUp, 5f), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 5f)),
+            On(AllBut(bait), Damage(Lethal)),
+        ],
+        Timing = new() { ImpactDelay = 0.3f },
+    };
+
+    // About 90 degrees wide: everyone in it takes it, and a second one on its Fire Resistance Down II kills.
+    public static readonly EnemyAction FlarethrowerP3 = new(ActionId.FlarethrowerP3)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(MagicallyVulnerable.VulnerableTo(StatusId.FireResistanceDownII)), ApplyStatus(StatusId.FireResistanceDownII, 6f)],
+        Timing = new() { ImpactDelay = 0.8f },
+    };
+
+    // Brute Justice fires it on himself along his facing, having turned to `bait`: the bait takes
+    // it, and anyone else in it dies.
+    public static EnemyAction FlarethrowerStasis(SimCharacter bait) => FlarethrowerP3 with
+    {
+        Effects =
+        [
+            On(Only(bait), Damage(MagicallyVulnerable.VulnerableTo(StatusId.FireResistanceDownII)), ApplyStatus(StatusId.FireResistanceDownII, 6f)),
+            On(AllBut(bait), Damage(Lethal)),
+        ],
+    };
+
+    public static readonly EnemyAction PlaintOfSeverity = new(ActionId.PlaintOfSeverity)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(MagicallyVulnerable), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 11f)],
+        Timing = new() { ImpactDelay = 0.66f },
+    };
+
+    // On a tethered pair alone: `shown` damage each, or both die when `broken` says how the pair broke
+    // its tether's rule.
+    public static EnemyAction PlaintOfSurety(SimCharacter first, SimCharacter second, string? broken, uint shown = 1) => new(ActionId.PlaintOfSurety)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { AdjustTargets = Picked((_, hits) => hits.Where(h => h == first || h == second).ToList()) },
+        Effects = [Damage(broken is null ? Harmless.Showing(shown) : Lethal)],
+        Timing = new() { ImpactDelay = 0.66f },
+        DeathExplanation = broken,
+    };
+
     private static EnemyAction AutoAttack(uint actionId, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = 0.1f },

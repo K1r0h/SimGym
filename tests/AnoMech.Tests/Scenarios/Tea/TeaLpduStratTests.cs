@@ -1,6 +1,9 @@
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea.I1LimitCut;
+using AnoMech.Scenarios.Tea.I2TemporalStasis;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
+using AnoMech.Scenarios.Tea.P2BjCc;
 
 namespace AnoMech.Tests;
 
@@ -11,6 +14,9 @@ public class TeaLpduStratTests
     private static readonly Type[] Phases =
     [
         typeof(TeaP1LivingLiquidScenario),
+        typeof(TeaI1LimitCutScenario),
+        typeof(TeaP2BjCcScenario),
+        typeof(TeaI2TemporalStasisScenario),
     ];
 
     public static int StratOf(Type phase)

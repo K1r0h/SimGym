@@ -25,6 +25,7 @@ using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5Sigma;
 using AnoMech.Scenarios.Tea.I1LimitCut;
+using AnoMech.Scenarios.Tea.I2TemporalStasis;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2BjCc;
 using AnoMech.Scenarios.Tea.P3Wormhole;
@@ -136,6 +137,7 @@ public sealed class ScenarioCatalog
         new TeaP1LivingLiquidScenario(),
         new TeaI1LimitCutScenario(),
         new TeaP2BjCcScenario(),
+        new TeaI2TemporalStasisScenario(),
         new TeaP3WormholeScenario(),
         new UwuP3TitanGaolsScenario(),
         new UltimatePredationScenario(),

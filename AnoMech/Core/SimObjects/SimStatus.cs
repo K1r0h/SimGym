@@ -98,9 +98,18 @@ public sealed class SimStatus : ISimObject
         StatusParam = statusParam;
     }
 
+    // While it lasts, every other status on its holder keeps its remaining time; its own runs on.
+    internal bool HoldsOtherTimers { get; private set; }
+
+    public SimStatus HoldingOtherTimers()
+    {
+        HoldsOtherTimers = true;
+        return this;
+    }
+
     public void Tick(float deltaSeconds)
     {
-        if (!IsActive || duration <= 0f) return;
+        if (!IsActive || duration <= 0f || (target.StatusTimersHeld && !HoldsOtherTimers)) return;
         elapsed += deltaSeconds;
         if (elapsed >= duration) End(StatusLossReason.Expired);
     }

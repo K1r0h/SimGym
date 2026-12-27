@@ -104,6 +104,9 @@ public sealed class SimEnemy : SimNpc
     // The server's own ceiling: bosses turn at most ~145° per ~0.3s movement tick.
     private const float BossTurnSpeed = MathF.PI * 8f / 3f;
 
+    // How long the model takes to turn from its facing to `point`.
+    public float SecondsToFace(Vector3 point) => MathF.Abs(MathUtil.NormalizeRotation(this.Placement().Face(point).Rotation - Rotation)) / BossTurnSpeed;
+
     private readonly SimulatedMotion motion;
 
     // SpawnConfig.Targetable is only the spawn-time default.

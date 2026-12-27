@@ -26,6 +26,9 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Authoritative list of statuses for character. In-game status list can be be little different and it's ok by design.
     private readonly List<SimStatus> statusList = [];
 
+    // A status on it holds the others' timers (SimStatus.HoldingOtherTimers); set each tick before they run.
+    internal bool StatusTimersHeld { get; private set; }
+
     // Null once the character has no native object to stand for (despawned).
     internal abstract IBattleCharaProxy? Proxy { get; }
 
@@ -48,6 +51,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public virtual void Tick(float deltaSeconds)
     {
+        StatusTimersHeld = statusList.Any(s => s.IsActive && s.HoldsOtherTimers);
         statusList.Update(deltaSeconds);
         FlushStatusList();
         Casting.Tick(deltaSeconds);
