@@ -68,7 +68,7 @@ public class TeaDamageCheckTests
     private static Action<object> Practise(P4Practice part) => o => ((TeaP4PerfectAlexanderStateOverrides)o).Practice = part;
 
     [TestCase(typeof(TeaP1LivingLiquidScenario), "Phase 1", 4f, 12f)]
-    [TestCase(typeof(TeaP2BjCcScenario), "Phase 2", 15f, 28f)]
+    [TestCase(typeof(TeaP2BjCcScenario), "Phase 2", 6f, 18f)]
     [TestCase(typeof(TeaP3AlexanderPrimeScenario), "Phase 3", 10f, 25f)]
     [TestCase(typeof(TeaP4PerfectAlexanderScenario), "Phase 4", 3f, 8f)]
     public void AnAveragePartyMeetsEveryCheck(Type scenario, string phase, float least, float most)
@@ -96,6 +96,23 @@ public class TeaDamageCheckTests
         {
             Assert.That(played.Run.Passed, Is.True, played.Run.ToString);
             Assert.That(beaten, Is.InRange(127f, 138f));
+        });
+    }
+
+    // Apocalyptic Ray ends by 167, the Whirlwind lands by 172.
+    [Test]
+    public void TheRobotsLastThroughTheRayAndAWhirlwind([Values(0, 1, 2, 3)] int strat)
+    {
+        float? beaten = null;
+        var played = Play(typeof(TeaP2BjCcScenario), strat: strat, probe: p =>
+        {
+            if (p.Game.LastRun!.Checks.Count > 0) beaten ??= p.Time;
+        });
+        TestContext.Out.WriteLine($"beaten {beaten:F1}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(played.Run.Passed, Is.True, played.Run.ToString);
+            Assert.That(beaten, Is.InRange(173.5f, 183f));
         });
     }
 

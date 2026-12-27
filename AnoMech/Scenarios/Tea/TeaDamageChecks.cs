@@ -25,8 +25,9 @@ internal static class TeaDamageChecks
     // UNVERIFIED: both robots' enrages as the sim has them; parties beat them before.
     public const float P2EnrageLandsAfter = 7.97f;
 
+    // 90% of what parties do today, so Apocalyptic Ray and the Whirlwind after it still come.
     public static readonly PhaseCheck P2 = new("Phase 2", ActionId.FinalSentenceEnrage, 0.6f,
-        [2730, 2526, 2734, 2266, 4857, 4379, 4051, 4419]);
+        [2457, 2273, 2461, 2039, 4371, 3941, 3646, 3977]);
 
     public const double AlexanderPrimeHealth = 3_180_181;
     // As they come back beside Alexander Prime.
