@@ -16,8 +16,9 @@ internal static class TeaDamageChecks
     public const float P1EnrageAt = 137.0f;
     public const float P1EnrageLandsAfter = 4.3f;
 
+    // 83% of what parties do today, who skip the second Hand of Parting/Prayer: at this pace all of it comes.
     public static readonly PhaseCheck P1 = new("Phase 1", ActionId.CascadeEnrage, 1.6f,
-        [2844, 2844, 2993, 2789, 4900, 4380, 3795, 4186]);
+        [2361, 2361, 2484, 2315, 4067, 3635, 3150, 3474]);
 
     public const double RobotHealth = 2_168_926;
 

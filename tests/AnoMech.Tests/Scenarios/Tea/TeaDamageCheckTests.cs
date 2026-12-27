@@ -67,7 +67,7 @@ public class TeaDamageCheckTests
     private static Action<object> Practise(P3Practice part) => o => ((TeaP3AlexanderPrimeStateOverrides)o).Practice = part;
     private static Action<object> Practise(P4Practice part) => o => ((TeaP4PerfectAlexanderStateOverrides)o).Practice = part;
 
-    [TestCase(typeof(TeaP1LivingLiquidScenario), "Phase 1", 10f, 30f)]
+    [TestCase(typeof(TeaP1LivingLiquidScenario), "Phase 1", 4f, 12f)]
     [TestCase(typeof(TeaP2BjCcScenario), "Phase 2", 15f, 28f)]
     [TestCase(typeof(TeaP3AlexanderPrimeScenario), "Phase 3", 10f, 25f)]
     [TestCase(typeof(TeaP4PerfectAlexanderScenario), "Phase 4", 3f, 8f)]
@@ -79,6 +79,23 @@ public class TeaDamageCheckTests
             Assert.That(played.Run.Passed, Is.True, played.Run.ToString);
             Assert.That(played.Checks.Select(c => c.Phase), Is.EqualTo(new[] { phase }));
             Assert.That(played.Checks.Single(), Has.Property(nameof(CheckResult.Met)).True.And.Property(nameof(CheckResult.Percent)).InRange(least, most));
+        });
+    }
+
+    // The second Hand of Parting/Prayer and its orbs are over by 127.
+    [Test]
+    public void LivingLiquidLastsThroughHisWholeTimeline([Values(0, 1, 2)] int strat)
+    {
+        float? beaten = null;
+        var played = Play(typeof(TeaP1LivingLiquidScenario), strat: strat, probe: p =>
+        {
+            if (p.Game.LastRun!.Checks.Count > 0) beaten ??= p.Time;
+        });
+        TestContext.Out.WriteLine($"beaten {beaten:F1}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(played.Run.Passed, Is.True, played.Run.ToString);
+            Assert.That(beaten, Is.InRange(127f, 138f));
         });
     }
 
