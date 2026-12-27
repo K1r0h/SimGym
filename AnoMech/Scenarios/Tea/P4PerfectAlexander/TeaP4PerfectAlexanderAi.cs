@@ -44,6 +44,7 @@ public sealed class TeaP4PerfectAlexanderAi(bool tuufless = false, bool lpdu = f
     private const float AlphaFirstCheck = 97.97f;
     private const float AlphaSecondCheck = 102f;
     private const float AlphaRegroup = 103.95f;
+    private const float ClockMoves = 0.01f;
 
     private const float BetaProjectionsSetOff = 144.75f;
     private const float BetaColours = 153.6f;
@@ -499,7 +500,7 @@ public sealed class TeaP4PerfectAlexanderAi(bool tuufless = false, bool lpdu = f
             var stops = StrafeStops(role, home, reach);
             var to = stops[next++ % stops.Length];
             Walk(role, to, speed, jitter: false);
-            world.Events.Add(MathF.Min(until - now, MathF.Max(0.1f, 0.85f * Vector2.Distance(Flat(walker.Position), to) / speed)), Step);
+            world.Events.Add(MathF.Max(ClockMoves, MathF.Min(until - now, MathF.Max(0.1f, 0.85f * Vector2.Distance(Flat(walker.Position), to) / speed))), Step);
         }
         Step();
     }

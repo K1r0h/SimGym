@@ -44,6 +44,11 @@ public class TeaFullPullTests
         });
     }
 
+    // Late in a pull the clock can't tell the last strafe's end from now, and the bot asked for another one forever.
+    [Test, CancelAfter(60_000)]
+    public void TheClockNeverStopsLateInAPull()
+        => Assert.That(ScenarioRun.Execute(typeof(TeaFullPullScenario), 0, 1019, new ScenarioRunOptions()).Passed);
+
     [Test]
     public void EveryCheckpointPlaysOnIntoTheNextPhase([Values(1, 2, 3, 4, 5)] int from)
     {
