@@ -111,6 +111,22 @@ public class TeaP2BjCcScenarioTests
             .TeleportAt(77.7f, to: new(14.8f, -4.8f))
             .ShouldKill(TheEnvironment, PhysRangedDps);
 
+    // It used to stay on for the rest of the run and tick every 3s.
+    [Test]
+    public void GodModeTakesOneTickFromAPuddleItLeft()
+    {
+        var ticks = 0;
+        var had = false;
+        Run(PhysRangedDps, 95f, p =>
+        {
+            p.Game.GodMode = true;
+            var has = p.Member(PhysRangedDps)!.HasStatus(StatusId.Frostbite);
+            if (had && !has) ticks++;
+            had = has;
+        }, [new Takeover(75.3f, new Vector2(-12f, 7f)), new Takeover(77.7f, new Vector2(14.8f, -4.8f))], o => o.TickClock = 0f);
+        Assert.That((ticks, had), Is.EqualTo((1, false)));
+    }
+
     [TestCase(0)]
     [TestCase(1)]
     public void PinnedRollClears(int strat)

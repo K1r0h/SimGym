@@ -10,7 +10,8 @@ using AnoMech.Core.UserActions;
 namespace AnoMech.Scenarios.Tea;
 
 // Puddles whose damage over time kills: stepping into one puts its status on, and the holder's next
-// tick kills. In game it lifts on stepping out; here the mistake kills. A player's damage over time
+// tick kills. In game it lifts on stepping out; here the mistake kills, once for each time in.
+// A player's damage over time
 // ticks every 3s on their own clock, set on entering; a party's clocks sit within 1.4s of each other.
 public sealed class TeaDotPuddles
 {
@@ -78,6 +79,8 @@ public sealed class TeaDotPuddles
             var held = puddles.FirstOrDefault(p => member.HasStatus(p.Status));
             if (held is null || !TicksBetween(role, from, to) || Invulnerable(member)) continue;
             member.Die(SimCharacterDeathExtensions.Environment, held.Death);
+            // God mode lives through it.
+            if (member.IsAlive()) member.RemoveStatus(held.Status);
         }
     }
 
