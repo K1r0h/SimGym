@@ -17,6 +17,7 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
     private const uint Blizzard = 142, BlizzardII = 25793, HighBlizzardII = 25795, BlizzardIII = 154, BlizzardIV = 3576;
     private const uint Freeze = 159, Flare = 162, FlareStar = 36989, Despair = 16505;
     private const uint UmbralSoul = 16506, Transpose = 149, Manafont = 158, Paradox = 25797;
+    private const ushort Firestarter = 165;
 
     public void OnAction(ActionType actionType, uint actionId)
     {
@@ -101,6 +102,7 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
             case Paradox:
                 Refresh(g);
                 g->ParadoxActive = false;
+                if (g->ElementStance > 0) Plugin.Game?.Player?.AddStatus(Firestarter);
                 break;
         }
     }

@@ -23,6 +23,9 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
     // Bits 2-3: which demi-summon is active (0 = Bahamut/Dreadwyrm). Cleared when SummonTimer expires.
     private const AetherFlags SummonState = AetherFlags.PhoenixPrimed | AetherFlags.SolarBahamutFirstPrimed;
 
+    // Ruby, Topaz and Emerald Arcanum: each elemental can be summoned once after every demi-summon.
+    private const AetherFlags Arcana = AetherFlags.IfritReady | AetherFlags.TitanReady | AetherFlags.GarudaReady;
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
@@ -45,9 +48,9 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
 
             // Elemental summons → set attunement (type + count) and refresh its 30s timer.
             // Ifrit grants 2, Titan/Garuda grant 4. Base + level-90 "II" ids both resolve here.
-            case 25805: case 25838: Attune(g, Fire, 2); break;   // Summon Ifrit / Ifrit II
-            case 25806: case 25839: Attune(g, Earth, 4); break;  // Summon Titan / Titan II
-            case 25807: case 25840: Attune(g, Wind, 4); break;   // Summon Garuda / Garuda II
+            case 25805: case 25838: Attune(g, Fire, 2); g->AetherFlags &= ~AetherFlags.IfritReady; break;   // Summon Ifrit / Ifrit II
+            case 25806: case 25839: Attune(g, Earth, 4); g->AetherFlags &= ~AetherFlags.TitanReady; break;  // Summon Titan / Titan II
+            case 25807: case 25840: Attune(g, Wind, 4); g->AetherFlags &= ~AetherFlags.GarudaReady; break;   // Summon Garuda / Garuda II
 
             // Attunement spenders (Gemshine/Precious Brilliance and their aspected forms) → -1 count.
             case 25883: case 25884:                     // Gemshine / Precious Brilliance
@@ -95,7 +98,7 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
     private static void Trance(SummonerGauge* g, AetherFlags state)
     {
         g->SummonTimer = 15000;
-        g->AetherFlags = (g->AetherFlags & ~SummonState) | state;
+        g->AetherFlags = (g->AetherFlags & ~SummonState) | state | Arcana;
     }
 
     private static void Attune(SummonerGauge* g, byte type, byte count)
