@@ -35,7 +35,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     internal void EnterWithStance(ushort? stance)
     {
         realStance = Stance = stance;
-        if (stance is { } status) AddStatusFromSpawn(status, 0);
+        if (stance is { } status) AddStatusFromSpawn(status, 0).GrantedBy(this);
     }
 
     // ping: the simulated round trip, 0 for none.
@@ -105,7 +105,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     {
         base.Despawn();
         Natives.PlayerInput.HoldMovement = false;
-        if (realStance is { } stance) AddStatusFromSpawn(stance, 0);
+        if (realStance is { } stance) AddStatusFromSpawn(stance, 0).GrantedBy(this);
         if (Dead) Revive();
         else SendStatusList(Proxy.Health, Proxy.Mana);
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })

@@ -290,8 +290,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private string DiagnosticName => (this as ISimPartyMember)?.Role.ToString() ?? GetType().Name;
 
     // One the spawn packet already carried: tracked like any other, with nothing sent for it.
-    private protected void AddStatusFromSpawn(ushort statusId, ushort statusParam)
-        => statusList.Add(new SimStatus(this, statusId, 0f, statusParam, default, FreeStatusSlot(statusId), hidden: false));
+    private protected SimStatus AddStatusFromSpawn(ushort statusId, ushort statusParam)
+    {
+        var status = new SimStatus(this, statusId, 0f, statusParam, default, FreeStatusSlot(statusId), hidden: false);
+        statusList.Add(status);
+        return status;
+    }
 
     // A status of the same exclusion group gives up its slot to the new one, with no loss of its own,
     // once the new one shows.
@@ -473,7 +477,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal virtual void ClearRunState()
     {
         EndStatuses(null, except: OwnStatus);
-        if (OwnStatus is { } own && !HasStatus(own)) AddStatusFromSpawn(own, 0);
+        if (OwnStatus is { } own && !HasStatus(own)) AddStatusFromSpawn(own, 0).GrantedBy(this);
         designations.Clear();
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;

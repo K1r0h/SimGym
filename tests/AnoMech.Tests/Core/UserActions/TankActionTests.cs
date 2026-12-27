@@ -138,6 +138,25 @@ public class TankActionTests
         Assert.That(ClientShows(IronWill), Is.False);
     }
 
+    // The client only takes a stance for the player's own by its source.
+    [Test]
+    public void TheStanceHeldOnEnteringStaysThePlayersOwn()
+    {
+        uint Source() => fake.BattleCharas.Player.StatusSlots.Single(s => s.StatusId == IronWill).SourceEntityId;
+        var own = fake.BattleCharas.Player.EntityId;
+        Start(stance: IronWill);
+        Press(HolySheltron);
+        Wait(0.5f);
+        Assert.That(Source(), Is.EqualTo(own), "once the list goes out again");
+        Player.Die(SimCharacterDeathExtensions.Environment, "test");
+        Wait(0.1f);
+        Run();
+        Wait(0.1f);
+        Assert.That(Source(), Is.EqualTo(own), "restarted after a death");
+        game.LeaveNow();
+        Assert.That(Source(), Is.EqualTo(own), "back outside");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void LeavingShowsTheStanceHeldOutside(bool heldOutside)
