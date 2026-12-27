@@ -923,8 +923,9 @@ public sealed class TeaP2BjCcScenario : IScenario
     {
         if (!Up(Robot.BruteJustice) || FarthestFromBruteJustice(1).FirstOrDefault() is not { } bait) return;
         bruteJustice!.Follow(null);
-        bruteJustice.SetPosition(new Placement(bait.Position, bruteJustice.Rotation));
+        var landing = new Placement(bait.Position, bruteJustice.Rotation);
         bruteJustice.Cast(TeaActions.SuperJumpLanding, bait);
+        world.Events.Add(TeaActions.SuperJumpLands, () => bruteJustice?.SetPosition(landing));
     }
 
     // Five rays at whoever is farthest as it starts. Its lock holds Brute Justice there; then he goes

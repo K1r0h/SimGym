@@ -147,6 +147,7 @@ public class TeaP2BjCcScenarioTests
     [TestCase(1)]
     public void EveryRunPlaysToTheSlowestKill(int strat)
     {
+        Vector3? baitedAt = null;
         float? landingFromBait = null;
         float? pastHitboxFromTank = null;
         var lowestHp = 1f;
@@ -163,8 +164,10 @@ public class TeaP2BjCcScenarioTests
                     lowestHp = MathF.Min(lowestHp, robot.HpFraction);
                     if (p.Time > 10f && !robot.Targetable) leftAt[k] ??= p.Time;
                 }
-                if (p.Crossed(159.2f) && robots[0] is { } bruteJustice && p.Member(PhysRangedDps) is { } ranged)
-                    landingFromBait = Vector2.Distance(Flat(bruteJustice.Position), Flat(ranged.Position));
+                // The bait may leave while he is in the air.
+                if (p.Crossed(158.8f)) baitedAt = p.Member(PhysRangedDps)?.Position;
+                if (p.Crossed(159.85f) && robots[0] is { } bruteJustice && baitedAt is { } bait)
+                    landingFromBait = Vector2.Distance(Flat(bruteJustice.Position), Flat(bait));
                 if (p.Crossed(175f) && robots[0] is { } walkedBack && p.Member(MainTank) is { } tank)
                     pastHitboxFromTank = Vector2.Distance(Flat(walkedBack.Position), Flat(tank.Position)) - walkedBack.HitboxRadius;
             },

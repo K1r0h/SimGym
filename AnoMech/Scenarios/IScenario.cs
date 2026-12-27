@@ -82,7 +82,12 @@ public interface IScenario : IWorldEventListener
 }
 
 // Both in PartyRole order.
-public sealed record PullFormation(IReadOnlyList<Vector2> Waits, IReadOnlyList<Vector2> Opens);
+public sealed record PullFormation(IReadOnlyList<Vector2> Waits, IReadOnlyList<Vector2> Opens)
+{
+    // Scattered south of the boss: medians of 213 FRU pulls, with the tanks and the first melee moved apart.
+    public static IReadOnlyList<Vector2> ScatteredSouth { get; } =
+        [new(-1.2f, 7.2f), new(2f, 6.7f), new(-9.7f, 6.6f), new(0, 14f), new(-2.8f, 10.2f), new(6.8f, 7.1f), new(-6.3f, 9.2f), new(9.2f, 10.4f)];
+}
 
 public enum ScenarioScope
 {

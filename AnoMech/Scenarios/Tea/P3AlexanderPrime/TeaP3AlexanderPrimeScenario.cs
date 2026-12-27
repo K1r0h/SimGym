@@ -983,8 +983,9 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     private void SuperJumpOnFarthest()
     {
         if (bruteJustice is not { } boss || FarthestFrom(boss.Position) is not { } bait) return;
-        boss.SetPosition(new Placement(bait.Position, boss.Rotation));
+        var landing = new Placement(bait.Position, boss.Rotation);
         boss.Cast(bait.HasStatus(StatusId.PhysicalVulnerabilityUp) ? TeaActions.SuperJumpLandingVulnerable : TeaActions.SuperJumpLanding, bait);
+        world.Events.Add(TeaActions.SuperJumpLands, () => boss.SetPosition(landing));
     }
 
     private SimCharacter? FarthestFrom(Vector3 from)

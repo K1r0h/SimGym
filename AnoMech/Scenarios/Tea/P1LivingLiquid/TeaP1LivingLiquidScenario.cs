@@ -118,7 +118,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TeaP1LivingLiquidState>)AiStrats[idx]).Run(state, world);
 
-        world.Events.Add(0f, SpawnLivingLiquidAndHelpers);
+        SpawnLivingLiquidAndHelpers();
         world.Events.Add(0.17f, () => state.Objects.LivingLiquid?.Follow(LivingOrNext(livingLiquidTank), LivingLiquidSpeed, Geometry.EnemyReach));
         foreach (var t in (float[])[3.07f, 6.08f, 9.14f, 12.17f, 19.20f, 22.22f, 25.21f, 28.23f, 31.31f, 34.34f, 37.35f, 40.36f,
                      43.32f, 46.39f, 49.43f, 52.49f, 55.56f, 58.52f, 61.56f, 64.60f, 76.94f, 79.96f, 83.00f, 86.07f, 93.06f,
@@ -260,6 +260,13 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             boss.Defeat(corpseFadeDelay: 2f);
         }
         if (state.Objects.LiquidHand is { IsActive: true } hand) hand.FadeOut();
+    }
+
+    // It waits north, looking south at nobody, until the pull.
+    public void OnCountdown(SimWorld countdownWorld, float pullsIn)
+    {
+        state.Objects.LivingLiquid?.SetTarget(null, follow: false);
+        countdownWorld.Events.Add(Judging.None, pullsIn, () => state.Objects.LivingLiquid?.SetTarget(party.Get(livingLiquidTank), follow: false));
     }
 
     private void SpawnLivingLiquidAndHelpers()

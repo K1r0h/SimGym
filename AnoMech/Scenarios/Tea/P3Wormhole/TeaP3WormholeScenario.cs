@@ -18,7 +18,6 @@ namespace AnoMech.Scenarios.Tea.P3Wormhole;
 public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
 {
     private const float SacramentRadius = 21.5f;
-    private const float SuperJumpLands = 0.93f;
     // Alexander Prime turns to Incinerating Heat's target this long into its cast.
     private const float IncineratingHeatTurn = 0.23f;
 
@@ -254,7 +253,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         if (bruteJustice is not { } boss || party.Find.Farest(boss.Position) is not { } bait) return;
         var landing = new Placement(bait.Position, boss.Rotation);
         boss.Cast(TeaActions.SuperJumpHit, bait);
-        world.Events.Add(SuperJumpLands, () => boss.SetPosition(landing));
+        world.Events.Add(TeaActions.SuperJumpLands, () => boss.SetPosition(landing));
     }
 
     // Alexander Prime south; Brute Justice and Cruise Chaser on the north intercardinals, either way round.

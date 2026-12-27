@@ -178,7 +178,7 @@ public class TeaP2BjCcTollgateAiTests
         var landed = Vector2.Zero;
         var run = Run(61, MainTank, 170f, p =>
         {
-            if (p.Crossed(159f)) landed = Flat(State(p).Objects.BruteJustice!.Position);
+            if (p.Crossed(159.85f)) landed = Flat(State(p).Objects.BruteJustice!.Position);
         });
         Assert.That(run.Passed, run.ToString);
         Assert.That(landed.Y, Is.GreaterThan(14f));

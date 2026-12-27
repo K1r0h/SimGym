@@ -211,10 +211,13 @@ public sealed class TeaP1LivingLiquidAi(bool tuufless = false, bool lpdu = false
     private static Vector2 BesidePuddle(TornadoT frame, int tornado, float bearingClosedEndUp, float distance = TornadoBaitDistance)
         => frame.Tornado(tornado) + frame.Abs(-TornadoT.Polar(bearingClosedEndUp, distance));
 
-    private IAiMove StandSouthOfCentre() => ByRole(
-        (MainTank, new Vector2(0f, 4f)), (OffTank, new Vector2(-1f, 4.5f)), (RegenHealer, new Vector2(-3f, 4.5f)),
-        (ShieldHealer, new Vector2(3f, 4.5f)), (MeleeDpsA, new Vector2(-2.5f, 2.5f)), (MeleeDpsB, new Vector2(2.5f, 2.5f)),
-        (PhysRangedDps, new Vector2(1.5f, 5f)), (CasterDps, new Vector2(-1.5f, 5f)));
+    // In PartyRole order.
+    private static readonly Vector2[] SouthOfCentre =
+        [new(0f, 4f), new(-1f, 4.5f), new(-3f, 4.5f), new(3f, 4.5f), new(-2.5f, 2.5f), new(2.5f, 2.5f), new(1.5f, 5f), new(-1.5f, 5f)];
+
+    public static PullFormation PullFormation { get; } = new(AnoMech.Scenarios.PullFormation.ScatteredSouth, SouthOfCentre);
+
+    private IAiMove StandSouthOfCentre() => ByRole(Enum.GetValues<PartyRole>().Select(role => (role, SouthOfCentre[(int)role])).ToArray());
 
     private IAiMove SpreadForFirstTornadoes() => tuufless ? TuuflessSpreadForFirstTornadoes() : ByRole(
         (PhysRangedDps, Bait(First, TornadoT.East, 60f)),

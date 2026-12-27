@@ -15,4 +15,7 @@ public sealed class TeaFullPullScenario() : ScenarioChain("Full pull", TeaZone.F
     new ChainLeg("Stasis", new TeaI2TemporalStasisScenario { HandsOver = true }, ArrivesAt: 195.98f, StartsAt: 195.98f, MusicPlaysOn: true),
     new ChainLeg("Phase 3", new TeaP3AlexanderPrimeScenario { InFullPull = true }, ArrivesAt: 25.7f, StartsAt: 24.8f, MusicPlaysOn: true),
     // Retail plays Perfect Alexander's arrival and gets here 56s after Divine Judgment, at 287.73; the sim has nothing to show in that time.
-    new ChainLeg("Phase 4", new TeaP4PerfectAlexanderScenario { InFullPull = true }, ArrivesAt: 293f, StartsAt: 295f));
+    new ChainLeg("Phase 4", new TeaP4PerfectAlexanderScenario { InFullPull = true }, ArrivesAt: 293f, StartsAt: 295f))
+{
+    protected override PullFormation FirstLegFormation => TeaP1LivingLiquidAi.PullFormation;
+}

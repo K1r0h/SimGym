@@ -471,9 +471,12 @@ public static class TeaActions
     };
 
     // Its farthest player takes it; anyone it lands on beside them dies. UNVERIFIED in P2: the animation lock.
+    // The leap plays from where he stood; the server moves him onto the spot this long after.
+    public const float SuperJumpLands = 0.93f;
+
     public static readonly EnemyAction SuperJumpLanding = new(ActionId.SuperJumpLanding)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [On(OnlyCastTarget, Damage()), On(ExceptCastTarget, Damage(Lethal))],
         Timing = new() { ImpactDelay = 0.98f },
     };
