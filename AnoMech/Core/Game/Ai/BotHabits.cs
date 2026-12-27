@@ -158,6 +158,9 @@ public sealed class BotHabits(SimWorld world)
     // facing the way they came.
     public bool FaceBoss { get; set; }
 
+    // While on, bots do just what they are told, when they are told: for a mechanic that asks whether they move at all.
+    public bool ToTheLetter { get; set; }
+
     private Style? style;
     private readonly Bot?[] bots = new Bot?[8];
 
@@ -223,6 +226,7 @@ public sealed class BotHabits(SimWorld world)
     {
         MistakeShare = 1f;
         FaceBoss = false;
+        ToTheLetter = false;
         Array.Fill(walksAt, float.NegativeInfinity);
         style = level switch { BotMovement.Human => Human, BotMovement.Messy => Messy, _ => null };
         for (var i = 0; i < bots.Length; i++)
@@ -258,7 +262,7 @@ public sealed class BotHabits(SimWorld world)
         if (speed <= 0f) return order;
         var shadow = new Shadow(shadowFrom, order.To, MathF.Max(now, order.LeaveBy ?? now), speed);
         bot.Shadow = shadow;
-        if (steering) return order;
+        if (steering || ToTheLetter) return order;
 
         var react = Reaction(bot, order, now);
         var offset = Shorten(bot.Spot + new Vector2(Gauss(bot.Rng), Gauss(bot.Rng)) * style.SpotNoise, style.MaxSpot);
@@ -318,7 +322,7 @@ public sealed class BotHabits(SimWorld world)
             : steered ? style.SteerTrail
             : tight ? style.StrictTrail
             : style.RushTrail;
-        bot.LeaveWhen = () => world.Events.Elapsed >= leaveAt || FallsBehind(FlatDistance(member.Position, to) * stretch, shadow, late, hitLate, rushTrail);
+        bot.LeaveWhen = () => ToTheLetter || world.Events.Elapsed >= leaveAt || FallsBehind(FlatDistance(member.Position, to) * stretch, shadow, late, hitLate, rushTrail);
         return order with { LeaveWhen = bot.LeaveWhen };
     }
 
@@ -374,6 +378,7 @@ public sealed class BotHabits(SimWorld world)
             Sidesteps = true,
             LeaveWhen = () =>
             {
+                if (ToTheLetter) return true;
                 var off = FlatDistance(member.Position, home.Spot);
                 return BackBy(bot, home, off) - world.Events.Elapsed < off / home.Speed + CorrectionMargin + early;
             },
@@ -520,7 +525,7 @@ public sealed class BotHabits(SimWorld world)
     // Every frame: a step to the side now and then while there is time to be back.
     internal void Fidget(SimPartyNpc member)
     {
-        if (style is null || bots[(int)member.Role] is not { Home: { } home } bot) return;
+        if (style is null || ToTheLetter || bots[(int)member.Role] is not { Home: { } home } bot) return;
         var now = world.Events.Elapsed;
         if (now < bot.FidgetAt) return;
         if (!member.AtEase || !member.IsAlive())

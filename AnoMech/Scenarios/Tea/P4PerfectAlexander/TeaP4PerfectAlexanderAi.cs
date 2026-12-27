@@ -172,6 +172,7 @@ public sealed class TeaP4PerfectAlexanderAi(bool tuufless = false, bool lpdu = f
         if (practiceStart > 0f) world.Events.Add(practiceStart, PlaceBotsForPractice);
 
         RegroupUnder(0.5f, MainTank);
+        PlayToTheLetterThroughMotionAndStillness();
         TakeTheFinalWord();
         TakeOpticalSights();
         TakeFateCalibrationAlpha();
@@ -215,6 +216,15 @@ public sealed class TeaP4PerfectAlexanderAi(bool tuufless = false, bool lpdu = f
     private void RegroupUnder(float time, PartyRole holder)
     {
         foreach (var role in PerRole.All) Go(time, role, UptimeSpot(role, holder), around: KindOf(role) == Kind.Tank);
+    }
+
+    private void PlayToTheLetterThroughMotionAndStillness()
+    {
+        foreach (var (from, until) in new[] { (16.9f, 34.5f), (85.9f, 102.3f) })
+        {
+            At(from, () => world.BotHabits.ToTheLetter = true);
+            At(until, () => world.BotHabits.ToTheLetter = false);
+        }
     }
 
     private void TakeTheFinalWord()
