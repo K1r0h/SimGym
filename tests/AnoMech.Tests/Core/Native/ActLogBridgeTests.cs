@@ -37,4 +37,19 @@ public class ActLogBridgeTests
     [Test]
     public void ADefeatNamesNoKiller()
         => Assert.That(ActLogBridge.DefeatLine(0x40009194, "Ice Veil"), Is.EqualTo("40009194|Ice Veil|E0000000|"));
+
+    // FRU's full pull gives phase 2's boss Fatebreaker's id; on a clone's id it called phase 1's safe spot again.
+    [Test]
+    public void ABossOnAnEarlierActorsIdIsKnownAsAnother()
+    {
+        ActLogBridge.ForgetPlaced();
+        ActLogBridge.NotePlaced(0x4000FE20, "");
+        Assert.That(ActLogBridge.TookOverId(0x4000FE20, "Fatebreaker"), Is.False);
+        ActLogBridge.NotePlaced(0x4000FE20, "Fatebreaker");
+        ActLogBridge.NotePlaced(0x4000FE20, "Usurper of Frost");
+        Assert.That(ActLogBridge.TookOverId(0x4000FE20, "Fatebreaker"), Is.False);
+        Assert.That(ActLogBridge.TookOverId(0x4000FE20, "Usurper of Frost"), Is.True);
+        ActLogBridge.ForgetPlaced();
+        Assert.That(ActLogBridge.TookOverId(0x4000FE20, "Usurper of Frost"), Is.False);
+    }
 }

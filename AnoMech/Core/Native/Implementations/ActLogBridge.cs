@@ -47,6 +47,22 @@ internal static class ActLogBridge
     // Last status list seen per entity: (status id, source) -> remaining time.
     private static readonly Dictionary<uint, Dictionary<(ushort, uint), float>> statuses = new();
 
+    // The name each entity id was placed under first this pull.
+    private static readonly Dictionary<uint, string> placedAs = new();
+
+    // The sim gives a later boss the entity id of an earlier one, which retail never does. Cactbot keeps placements by
+    // id, so the new boss's model state would read as the old one's (FRU phase 1's safe spot, called again in phase 2).
+    internal static bool TookOverId(uint entityId, string name)
+        => name.Length > 0 && placedAs.TryGetValue(entityId, out var first) && first != name;
+
+    // A spawn is placed a few frames before its actor, and so its name, is there.
+    internal static void NotePlaced(uint entityId, string name)
+    {
+        if (name.Length > 0) placedAs.TryAdd(entityId, name);
+    }
+
+    internal static void ForgetPlaced() => placedAs.Clear();
+
     private static void Write(int type, string line)
     {
         if (unavailable && DateTime.UtcNow < retryAfter) return;
@@ -96,6 +112,7 @@ internal static class ActLogBridge
     {
         statuses.Clear();
         openersSent.Clear();
+        ForgetPlaced();
         Write(DirectorControl, "80030000|4000000F|00|00|00|00");
         Write(DirectorControl, "80030000|4000000F|00|00|00|00");
     }
@@ -224,6 +241,7 @@ internal static class ActLogBridge
     public static void SetPos(uint entityId, Vector3 position, float rotation)
     {
         if (entityId >> 28 != 4) return;
+        NotePlaced(entityId, ActorName(entityId));
         Write(ActorSetPos, SetPosLine(entityId, position, rotation));
     }
 
@@ -255,7 +273,7 @@ internal static class ActLogBridge
                     entityId, ActorName(entityId), arg3, ActorName(arg3), arg2));
                 break;
             case 0x3F: // model state: arg1 = the state
-                Write(ActorControlExtra, ControlExtraLine(entityId, category, arg1, arg2, arg3, arg4));
+                if (!TookOverId(entityId, ActorName(entityId))) Write(ActorControlExtra, ControlExtraLine(entityId, category, arg1, arg2, arg3, arg4));
                 break;
         }
     }
