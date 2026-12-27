@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
@@ -45,14 +46,20 @@ internal static class ActionTargets
         }
     }
 
+    // The living party within `range` of a point.
+    public static List<SimCharacter> PartyWithin(Vector3 at, float range)
+        => Plugin.Game is { } game ? game.World.Party.ActiveMembers().Where(m => InRange(at, m, range)).ToList() : [];
+
     private static bool TryGetAction(uint actionId, [NotNullWhen(true)] out ActionRow? action)
         => (action = Natives.Data.Action(actionId)) != null;
 
     // An AoE reaches a target whose hitbox edge is inside it, not just its centre.
-    private static bool InRange(SimCharacter caster, SimCharacter target, float range)
+    private static bool InRange(SimCharacter caster, SimCharacter target, float range) => InRange(caster.Position, target, range);
+
+    private static bool InRange(Vector3 at, SimCharacter target, float range)
     {
-        var dx = target.Position.X - caster.Position.X;
-        var dz = target.Position.Z - caster.Position.Z;
+        var dx = target.Position.X - at.X;
+        var dz = target.Position.Z - at.Z;
         var reach = range + target.HitboxRadius;
         return dx * dx + dz * dz <= reach * reach;
     }

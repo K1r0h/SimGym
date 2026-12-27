@@ -6,7 +6,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Action | ID | Status | Note |
 |--------|----|:------:|------|
 | Spinning Edge | 2240 | ✅ | Ninki +5 |
-| Shade Shift | 2241 | ➖ | |
+| Shade Shift | 2241 | ✅ | 488, a barrier of 20% max HP. |
 | Gust Slash | 2242 | ✅ | combo Ninki +5 |
 | Hide | 2245 | ❌ | grants Hidden (614); not set (OOC-only, low impact) |
 | Throwing Dagger | 2247 | ✅ | Ninki +5 |
@@ -18,7 +18,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Chi | 2261 | ✅ | mudra; tracked |
 | Death Blossom | 2254 | ✅ | Ninki +5 |
 | Assassinate | 2246 | ➖ | |
-| Shukuchi | 2262 | ➖ | |
+| Shukuchi | 2262 | ✅ | Katon, Raiton and Hyoton give a charge back. |
 | Jin | 2263 | ✅ | mudra; tracked |
 | Kassatsu | 2264 | ✅ | grant; mudras skip charges, any ninjutsu consumes it, Katon/Hyoton → Goka/Hyosho |
 | Hakke Mujinsatsu | 16488 | ✅ | combo Ninki +5 |
@@ -39,9 +39,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Zesho Meppo | 36960 | ✅ | Ninki −50; consumes Higi |
 | Tenri Jindo | 36961 | ✅ | consumes Tenri Jindo Ready |
 | Fuma Shuriken | 2265 | ➖ | requires mudra to cast |
-| Katon | 2266 | ➖ | → Goka under Kassatsu (native swap) |
+| Katon | 2266 | ✅ | Gives a Shukuchi charge back; → Goka under Kassatsu |
 | Raiton | 2267 | ✅ | grants a Raiju Ready stack, up to 3; Forked/Fleeting Raiju spend one, any other weaponskill ends them all |
-| Hyoton | 2268 | ➖ | target Bind |
+| Hyoton | 2268 | ✅ | Gives a Shukuchi charge back; target Bind |
 | Huton | 2269 | ✅ | grants Shadow Walker |
 | Doton | 2270 | ➖ | self status only gates Hollow Nozuchi damage |
 | Suiton | 2271 | ✅ | grants Shadow Walker |
@@ -54,7 +54,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Raiton | ⚠️ | grants Raiju Ready stacks — per-cast stack count wrong (Raiton bug) |
 
 ## Role actions
-Second Wind, Leg Sweep, Bloodbath, Feint, Arm's Length, True North — all ➖.
+Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
 ## Not simulated
 - **Ten Chi Jin doesn't grey out a spent mudra.** Pressing it again isn't counted, but the client still plays it as the first step's Fuma Shuriken.

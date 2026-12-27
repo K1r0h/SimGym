@@ -10,6 +10,9 @@ public interface ILocalPlayerInput : IDisposable
     // Raised after the player successfully executes an action: type, action id, target id.
     event Action<ActionType, uint, ulong>? ActionExecuted;
 
+    // The world point the last executed action was placed at; null for one that isn't.
+    System.Numerics.Vector3? ActionLocation { get; }
+
     bool MovementInputActive { get; }
     bool IsJumping { get; }
     bool IsAutoAttacking { get; }

@@ -49,10 +49,25 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public virtual void Tick(float deltaSeconds)
     {
         statusList.Update(deltaSeconds);
+        RunAfterStatusTick();
         FlushStatusList();
         Casting.Tick(deltaSeconds);
         Motion.Tick(deltaSeconds, new MotionGates(this.IsAlive(), MovementLocked, AnimationLock, SpeedFactor));
         confusedChaseHold = MathF.Max(0f, confusedChaseHold - deltaSeconds);
+    }
+
+    // The status list can't change while it ticks.
+    private readonly List<Action> afterStatusTick = [];
+
+    internal void AfterStatusTick(Action action) => afterStatusTick.Add(action);
+
+    private void RunAfterStatusTick()
+    {
+        if (afterStatusTick.Count == 0) return;
+        var due = afterStatusTick.ToList();
+        afterStatusTick.Clear();
+        if (!this.IsAlive()) return;
+        foreach (var action in due) action();
     }
 
     private float confusedChaseHold;
@@ -335,7 +350,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         foreach (var status in statusList)
             if (status.IsActive && status.Slot >= 0 && !status.Hidden)
                 slots[status.Slot] = new StatusSlot(status.StatusId, status.StatusParam, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
-        var shield = Mitigation.ShieldFraction(statusList.Where(s => s.IsActive).Select(s => s.StatusId));
+        var shield = Mitigation.ShieldFraction(this);
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
     }
 

@@ -24,7 +24,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Moulinet | 7513 | ➖ | Enchanted swap native off gauge. |
 | Vercure | 7514 | ➖ | Heal. |
 | Contre Sixte | 7519 | ➖ | |
-| Embolden | 7520 | ✅ | Grants Embolden + Thorned Flourish. |
+| Embolden | 7520 | ✅ | 1239, 1297 on the rest of the party; Thorned Flourish. |
 | Manafication | 7521 | ✅ | Grants Magicked Swordplay (3) + Prefulgence Ready + range buff. |
 | Jolt II | 7524 | ✅ | +2 W/+2 B; Jolt III from 84. |
 | Verraise | 7523 | ➖ | Raise. |
@@ -33,10 +33,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Verholy | 7526 | ✅ | +11 W, −3 Mana Stacks, 20% Verstone Ready. |
 | Reprise | 16529 | ➖ | Enchanted swap native off gauge. |
 | Scorch | 16530 | ✅ | +4 W/+4 B; chained after Verflare/Verholy. |
-| Verthunder III | 25855 | ✅ | +6 B, 50% Verfire Ready. |
-| Veraero III | 25856 | ✅ | +6 W, 50% Verstone Ready. |
+| Verthunder III | 25855 | ✅ | +6 B, 50% Verfire Ready, certain under Acceleration. |
+| Veraero III | 25856 | ✅ | +6 W, 50% Verstone Ready, certain under Acceleration. |
 | Jolt III | 37004 | ✅ | +2 W/+2 B. |
-| Magick Barrier | 25857 | ➖ | Mitigation. |
+| Magick Barrier | 25857 | ✅ | 2707 on the party, magic only. |
 | Resolution | 25858 | ✅ | +4 W/+4 B; chained after Scorch. |
 | Vice of Thorns | 37005 | ✅ | Consumes Thorned Flourish. |
 | Grand Impact | 37006 | ✅ | +3 W/+3 B; consumes Grand Impact Ready. |
@@ -56,8 +56,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Dualcast | ✅ | Buff granted on cast completion; consumed by any non-ability action (Acceleration-reduced casts excepted). The next spell is made instant by answering the client's cast-time query. |
 
 ## Role actions
-Addle, Sleep, Lucid Dreaming, Surecast — ➖. Swiftcast ✅ (167 → next spell instant; priority Acceleration → Dualcast → Swiftcast).
+Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant; priority Acceleration → Dualcast → Swiftcast).
 
 ## Not simulated
-- **Unbalanced mana** — White/Black clamp independently; the |White − Black| > 30 penalty (lower colour generates at half rate) and crystal recolour are unmodelled (`// TODO`).
-- **Conditional proc guarantees** — procs roll their flat chance (Verthunder III/Veraero III/Impact 50%, Verflare/Verholy 20%) even where the game guarantees 100%: while Acceleration is up, and (for Verflare/Verholy) when the opposite mana colour is higher.
+- **Verflare / Verholy** always roll 20%, though it is certain while the other colour is higher.

@@ -19,7 +19,7 @@ public class TankActionTests
 
     private FakeGame fake = null!;
     private Game game = null!;
-    private PassageOfArmsHandler passage = null!;
+    private HeldActionHandler passage = null!;
 
     private SimPlayer Player => game.World.Party.Player!;
     private FakeLocalPlayerInput Input => (FakeLocalPlayerInput)Natives.PlayerInput;
@@ -37,7 +37,7 @@ public class TankActionTests
         game = new Game();
         DalamudServices.Install(nameof(Plugin.Game), game);
         game.GodMode = true;
-        passage = new PassageOfArmsHandler();
+        passage = new HeldActionHandler();
         game.ZoneIn(Scenario.Phase.Zone, SessionMode.Local);
         Run();
         Player.SetPosition(new Placement(Vector3.Zero, 0f));
@@ -259,7 +259,7 @@ public class TankActionTests
         });
         Input.MovementInputActive = true;
         Wait(5.1f);
-        Assert.That(Member(PartyRole.RegenHealer).HasStatus(PassageOfArmsHandler.ArmsUp), Is.False);
+        Assert.That(Member(PartyRole.RegenHealer).HasStatus(HeldActionHandler.ArmsUp), Is.False);
     }
 
     [Test]

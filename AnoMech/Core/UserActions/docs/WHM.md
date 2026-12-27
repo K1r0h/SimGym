@@ -13,34 +13,34 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Stone II | 127 | ➖ | |
 | Cure II | 135 | ✅ | Consumes Freecure (155). |
 | Presence of Mind | 136 | ✅ | Grants haste (157, 15s) + Sacred Sight (3879, 3 stk, 30s). |
-| Regen | 137 | ➖ | |
+| Regen | 137 | ✅ | 158. |
 | Cure III | 131 | ➖ | |
 | Aetherial Shift | 37008 | ➖ | |
 | Holy | 139 | ➖ | Stun is on the enemy. |
 | Aero II | 132 | ➖ | |
-| Medica II | 133 | ➖ | |
+| Medica II | 133 | ✅ | 150. |
 | Benediction | 140 | ➖ | |
 | Afflatus Solace | 16531 | ✅ | −1 Lily (cost 57), +1 Blood Lily. |
-| Asylum | 3569 | ➖ | |
+| Asylum | 3569 | ✅ | 1911; the area gives 1912 to whoever stands in it. |
 | Stone III | 3568 | ➖ | |
 | Assize | 3571 | ➖ | MP restore not modelled. |
-| Thin Air | 7430 | ➖ | MP not simulated. |
+| Thin Air | 7430 | ✅ | 1217, spent by the next spell that costs MP. |
 | Tetragrammaton | 3570 | ➖ | |
 | Stone IV | 7431 | ➖ | |
-| Divine Benison | 7432 | ➖ | |
-| Plenary Indulgence | 7433 | ➖ | Party status, no self-gate. |
+| Divine Benison | 7432 | ✅ | 1218 (barrier). |
+| Plenary Indulgence | 7433 | ✅ | 1219 on the party. |
 | Dia | 16532 | ➖ | |
 | Glare | 16533 | ➖ | |
 | Afflatus Misery | 16535 | ✅ | −3 Blood Lily (cost 56); full-bloom gate reads the gauge. |
 | Afflatus Rapture | 16534 | ✅ | −1 Lily (cost 57), +1 Blood Lily. |
-| Temperance | 16536 | ✅ | Grants Divine Grace (3881, 30s). |
+| Temperance | 16536 | ✅ | 1872 + Divine Grace (3881); 1873 on the party around. |
 | Glare III | 25859 | ➖ | |
 | Holy III | 25860 | ➖ | Stun is on the enemy. |
-| Aquaveil | 25861 | ➖ | |
-| Liturgy of the Bell | 25862 | ➖ | |
+| Aquaveil | 25861 | ✅ | 2708. |
+| Liturgy of the Bell | 25862 | ✅ | 2709, 5 stacks, one per hit on the White Mage, at most one a second; the second press ends it. |
 | Glare IV | 37009 | ✅ | Consumes 1 Sacred Sight (3879) per cast. |
-| Medica III | 37010 | ➖ | |
-| Divine Caress | 37011 | ✅ | Consumes Divine Grace (3881). |
+| Medica III | 37010 | ✅ | 3880. |
+| Divine Caress | 37011 | ✅ | 3903 (barrier), then Divine Aura (3904); consumes Divine Grace. |
 
 ## Traits
 | Trait | Status | Note |
@@ -51,4 +51,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 All other traits are potency or native button-swaps → ➖.
 
 ## Role actions
-Repose, Esuna, Lucid Dreaming, Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
+Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
+
+## Not simulated
+- **Healing amounts and MP**.
+- **Asylum's healing boost** has no effect.

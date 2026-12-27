@@ -7,52 +7,53 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 |--------|----|:------:|------|
 | Dosis | 24283 | ➖ | |
 | Diagnosis | 24284 | ➖ | |
-| Kardia | 24285 | ➖ | Self-buff icon, no gate. |
+| Kardia | 24285 | ✅ | Kardia (2604) and Kardion (2605), moved by the next press. |
 | Prognosis | 24286 | ➖ | |
 | Egeiro | 24287 | ➖ | Raise. |
-| Physis | 24288 | ➖ | |
+| Physis | 24288 | ✅ | 2617. |
 | Phlegma | 24289 | ➖ | |
 | Eukrasia | 24290 | ✅ | Grants Eukrasia status (2606) and sets the gauge byte (`SgeEukrasia` in `JobActions`); every Eukrasian spell clears both. |
-| Eukrasian Diagnosis | 24291 | ✅ | Consumes Eukrasia (in clear list). |
-| Eukrasian Prognosis | 24292 | ✅ | Consumes Eukrasia (in clear list); at cap resolves to 37034. |
+| Eukrasian Diagnosis | 24291 | ✅ | 2607 on the target; Addersting once a hit uses it up. |
+| Eukrasian Prognosis | 24292 | ✅ | 2609 on the party; Addersting once a hit uses up the Sage's own. |
 | Eukrasian Dosis | 24293 | ✅ | Consumes Eukrasia (in clear list) — the level-synced version, e.g. UWU at 70; at cap resolves to 24314. |
-| Soteria | 24294 | ➖ | |
+| Soteria | 24294 | ✅ | 2610, 4 stacks, one per Kardia spell. |
 | Icarus | 24295 | ➖ | |
 | Druochole | 24296 | ✅ | −1 Addersgall. |
 | Dyskrasia | 24297 | ➖ | |
-| Kerachole | 24298 | ✅ | −1 Addersgall. |
+| Kerachole | 24298 | ✅ | −1 Addersgall; 2618 + 2938 on the party. |
 | Ixochole | 24299 | ✅ | −1 Addersgall. |
-| Zoe | 24300 | ➖ | |
-| Pepsis | 24301 | ➖ | |
-| Physis II | 24302 | ➖ | |
-| Taurochole | 24303 | ✅ | −1 Addersgall. |
-| Toxikon | 24304 | ⚠️ | −1 Addersting wired, but Addersting never generated in-sim → unusable. |
-| Haima | 24305 | ➖ | |
+| Zoe | 24300 | ✅ | 2611, spent by the next healing spell. |
+| Pepsis | 24301 | ✅ | Takes the Eukrasian barriers away. |
+| Physis II | 24302 | ✅ | 2620 + 2621. |
+| Taurochole | 24303 | ✅ | −1 Addersgall; 2619. |
+| Toxikon | 24304 | ✅ | −1 Addersting. |
+| Haima | 24305 | ✅ | 2612, back after each hit while Haimatinon (2642) has stacks. |
 | Dosis II | 24306 | ➖ | |
 | Phlegma II | 24307 | ➖ | |
 | Eukrasian Dosis II | 24308 | ✅ | Consumes Eukrasia (in clear list); at cap resolves to 24314. |
 | Rhizomata | 24309 | ✅ | +1 Addersgall. |
-| Holos | 24310 | ➖ | |
-| Panhaima | 24311 | ➖ | |
+| Holos | 24310 | ✅ | 3003 + 3365 (barrier) on the party. |
+| Panhaima | 24311 | ✅ | 2613 on the party, back after each hit while 2643 has stacks. |
 | Dosis III | 24312 | ➖ | |
 | Phlegma III | 24313 | ➖ | |
 | Eukrasian Dosis III | 24314 | ✅ | Consumes Eukrasia (in clear list). |
 | Dyskrasia II | 24315 | ➖ | |
-| Toxikon II | 24316 | ⚠️ | Same as Toxikon — Addersting never generated. |
-| Krasis | 24317 | ➖ | |
+| Toxikon II | 24316 | ✅ | −1 Addersting. |
+| Krasis | 24317 | ✅ | 2622. |
 | Pneuma | 24318 | ➖ | |
 | Eukrasian Dyskrasia | 37032 | ✅ | Consumes Eukrasia (in clear list). |
 | Psyche | 37033 | ➖ | |
-| Eukrasian Prognosis II | 37034 | ✅ | Consumes Eukrasia (in clear list). |
-| Philosophia | 37035 | ✅ | Grants Philosophia (3898) + Eudaimonia (3899), 20s. |
+| Eukrasian Prognosis II | 37034 | ✅ | As Eukrasian Prognosis. |
+| Philosophia | 37035 | ✅ | Philosophia (3898) + Eudaimonia (3899) on the party. |
 
 ## Traits
 | Trait | Status | Note |
 |-------|:------:|------|
-| Addersting | ⚠️ | Gain-on-barrier-absorb (Max 3) — the source of the un-generated Addersting gauge; not simulated. |
+| Addersting | ✅ | One when a hit uses up the barrier (max 3). |
 
 ## Role actions
-Repose, Esuna, Lucid Dreaming, Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
+Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Toxikon / Toxikon II (24304 / 24316)** — Addersting spend is wired (`CostGauges[69]`) but the gauge is never generated in-sim; its only source is a fully-absorbed barrier, and the sim has no incoming damage, so it stays at 0 and both actions are permanently unusable.
+- **Barriers have no HP of their own**: any hit but an auto-attack uses a whole one up. In real pulls a small hit may leave some of it.
+- **Healing** when Haima or Panhaima ends with stacks left.

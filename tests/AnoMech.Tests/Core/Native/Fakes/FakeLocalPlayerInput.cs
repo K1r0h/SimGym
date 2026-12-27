@@ -10,6 +10,7 @@ internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted { add { } remove { } }
 
+    public System.Numerics.Vector3? ActionLocation { get; set; }
     public bool MovementInputActive { get; set; }
     public bool HoldMovement { get; set; }
     public bool FreezeActions { get; set; }

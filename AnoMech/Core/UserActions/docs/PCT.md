@@ -7,9 +7,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 |--------|----|:------:|------|
 | Fire in Red | 34650 | ✅ | |
 | Aero in Green | 34651 | ✅ | |
-| Tempera Coat | 34685 | ✅ | Grants self-status 3686, driving the Tempera Grassa swap; barrier out of scope |
+| Tempera Coat | 34685 | ✅ | 3686, a barrier of 20% max HP; 60s off its recast once a hit uses it up. |
 | Water in Blue | 34652 | ✅ | +25 Palette, +1 Paint; consumes Aetherhues II |
-| Smudge | 34684 | ➖ | Movement-speed utility buff; gates nothing |
+| Smudge | 34684 | ✅ | 3684. |
 | Fire II in Red | 34656 | ✅ | |
 | Creature Motif | 34689 | ✅ | Resolves to the painted creature variant (canvas) |
 | Living Muse | 35347 | ✅ | Resolves to Pom/Winged/Clawed/Fanged Muse |
@@ -35,13 +35,13 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Landscape Motif | 34691 | ✅ | Resolves to Starry Sky Motif (Landscape canvas) |
 | Scenic Muse | 35349 | ✅ | Resolves to Starry Muse |
 | Starry Sky Motif | 34669 | ✅ | Paints Landscape canvas |
-| Starry Muse | 34675 | ✅ | Grants Subtractive Spectrum + Inspiration + Hyperphantasia ×5 + Starstruck |
+| Starry Muse | 34675 | ✅ | 3685 on the party; Subtractive Spectrum, Hyperphantasia ×5, Starstruck; Inspiration (3689) inside the landscape. |
 | Holy in White | 34662 | ✅ | −1 Paint; Monochrome swap ↔ Comet |
 | Hammer Brush | 34679 | ✅ | Combo step; consumes Hammer Time |
 | Polishing Hammer | 34680 | ✅ | Combo step; consumes Hammer Time |
-| Tempera Grassa | 34686 | ➖ | AoE barrier, out of scope |
+| Tempera Grassa | 34686 | ✅ | 3687 on the party, 10% max HP; 30s off Tempera Coat once used up. |
 | Comet in Black | 34663 | ✅ | −1 Paint; consumes Monochrome Tones |
-| Rainbow Drip | 34688 | ✅ | +1 Paint; consumes Rainbow Bright when present (see Not simulated) |
+| Rainbow Drip | 34688 | ✅ | +1 Paint; consumes Rainbow Bright. |
 | Claw Motif | 34666 | ✅ | Paints Claw canvas |
 | Maw Motif | 34667 | ✅ | Paints Maw canvas |
 | Clawed Muse | 34672 | ✅ | Spends Claw canvas; advances cycle |
@@ -53,12 +53,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Trait | Status | Note |
 |-------|:------:|------|
 | Enhanced Tempera | ✅ | Tempera Coat grants status 3686, driving the Grassa swap |
-| Enhanced Pictomancy III | ❌ | Grants Rainbow Bright (3679) after all 5 Hyperphantasia consumed — never granted |
+| Enhanced Pictomancy III | ✅ | Rainbow Bright (3679) with the fifth Hyperphantasia. |
 
 ## Role actions
-Addle, Sleep, Lucid Dreaming, Surecast — ➖. Swiftcast ✅ (167 → next spell instant).
+Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Rainbow Bright (3679) never granted** — it's a conditional grant when the 5th Hyperphantasia stack is consumed (Enhanced Pictomancy III), which the flat table can't express; Rainbow Drip's consume is wired but its instant-cast state is unreachable.
-- **CreatureFlags creature-cycle encoding unconfirmed** — the `PictomancerStateHandler` writes the Pom→Wings→Claw→Maw progression + portrait-ready bits, but the packing is inferred from action descriptions, not confirmed in-game.
-- **Hyperphantasia decrements on any GCD** — `StatusClearedOnAction[3688] = AnyGcd()`; strictly only aetherhue spells + Holy/Comet/Star Prism consume it, so motif GCDs also decrement it (minor).
+- **CreatureFlags encoding unconfirmed in-game.**
+- **The landscape's reach** is a guess (8y).
+- **Whether the client casts faster under a granted Inspiration** is unknown (README).

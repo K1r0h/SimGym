@@ -1,6 +1,7 @@
 using System;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.UserActions;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
 namespace AnoMech.Core.SimObjects;
@@ -36,6 +37,14 @@ public sealed class SimStatus : ISimObject
 
     // 0 = permanent until removed.
     public float RemainingTime => duration > 0f ? Math.Max(0f, duration - elapsed) : 0f;
+
+    // What it brings about once a hit has used it up, each time its holder is hit, and when its time runs out.
+    internal Action? Broken { get; set; }
+    internal Action? Struck { get; set; }
+    internal Action? RanOut { get; set; }
+
+    // What it mitigates where that isn't its id's usual (Mitigation.ByStatusId).
+    internal Mitigation? Worth { get; set; }
 
     // The status of the same exclusion group this one takes the place of when it shows.
     private SimStatus? replaces;
@@ -121,6 +130,7 @@ public sealed class SimStatus : ISimObject
             if (listed) target.StatusListChanged();
             if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, ShownSource ?? SourceObject);
         }
+        if (reason is StatusLossReason.Expired && RanOut is { } ranOut) target.AfterStatusTick(ranOut);
         if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));
     }
 }

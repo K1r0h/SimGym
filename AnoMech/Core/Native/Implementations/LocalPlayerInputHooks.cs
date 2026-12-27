@@ -113,6 +113,8 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private readonly Hook<ActionManager.Delegates.GetAdjustedCastTime> adjustedCastTimeHook;
     private readonly Hook<ActionManager.Delegates.GetActionStatus> actionStatusHook;
 
+    public Vector3? ActionLocation { get; private set; }
+
     public Func<uint, uint?>? AdjustActionId { get; set; }
     public Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     public Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
@@ -291,6 +293,8 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         if (result)
         {
             actionUsedSincePoll = true;
+            // UseAction ends up here for whatever goes off at once, so this always runs first.
+            ActionLocation = location == null ? null : *location;
             ActionExecuted?.Invoke(actionType, ran, targetId);
         }
         return result;

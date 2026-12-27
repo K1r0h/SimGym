@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.EnemyActions;
 
@@ -165,9 +166,11 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var (hit, reason) = split.Assign(ctx, hits, i, target);
             var hitSeverity = hit?.Severity ?? severity;
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
+            var held = target.ActiveStatuses;
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party);
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
+            else StatusReactions.Hit(target, held, ctx.Action.ActionId);
         }
     }
 

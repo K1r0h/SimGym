@@ -13,7 +13,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Scathe | 156 | ➖ | |
 | Fire II | 147 | ✅ | |
 | Thunder II | 7447 | ✅ | |
-| Manaward | 157 | ➖ | |
+| Manaward | 157 | ✅ | 168, a barrier of 30% max HP. |
 | Manafont | 158 | ✅ | AF III + 3 Umbral Hearts + Paradox marker + Thunderhead |
 | Fire III | 152 | ✅ | consumes Firestarter |
 | Blizzard III | 154 | ✅ | |
@@ -22,7 +22,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Thunder III | 153 | ✅ | |
 | Aetherial Manipulation | 155 | ➖ | |
 | Flare | 162 | ✅ | AF III + 3 Astral Soul + consumes Umbral Hearts |
-| Ley Lines | 3573 | ✅ | |
+| Ley Lines | 3573 | ✅ | 737; Circle of Power (738) while inside. |
 | Blizzard IV | 3576 | ✅ | 3 Umbral Hearts |
 | Fire IV | 3577 | ✅ | +1 Astral Soul |
 | Between the Lines | 7419 | ➖ | |
@@ -34,19 +34,19 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | High Fire II | 25794 | ✅ | |
 | High Blizzard II | 25795 | ✅ | |
 | Amplifier | 25796 | ✅ | +1 Polyglot |
-| Paradox | 25797 | ⚠️ | marker consume + native Fire/Blizzard→Paradox swap handled; the Astral-Fire Firestarter grant is not applied |
+| Paradox | 25797 | ✅ | Firestarter under Astral Fire. |
 | High Thunder | 36986 | ✅ | |
 | High Thunder II | 36987 | ✅ | |
-| Retrace | 36988 | ➖ | |
+| Retrace | 36988 | ✅ | Moves the Ley Lines. |
 | Flare Star | 36989 | ✅ | gated on full Astral Gauge (6 Astral Soul), spent on use |
 
 ## Traits
 All BLM traits are potency bumps, native action upgrades/swaps, or gauge mechanics now driven by the state handler → ➖.
 
 ## Role actions
-Addle, Sleep, Lucid Dreaming, Surecast — ➖. Swiftcast ✅ (167 → next spell instant).
+Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Paradox Firestarter** — Paradox's "Astral Fire Bonus: grants Firestarter" is not applied (only the marker consume + native button-swap are).
-- **Polyglot passive regen** — modelled as an always-on +1/30s; real generation requires active Enochian under Astral Fire/Umbral Ice.
-- **Elemental-gauge encoding unverified in-game** — Fire/Blizzard stance transitions from the opposite aspect, the Paradox arm condition, and whether the Umbral-Ice Enochian timer pauses are approximations pending in-game confirmation.
+- **Polyglot passive regen** runs always, +1/30s; it needs Enochian.
+- **Elemental-gauge encoding unverified in-game.**
+- **Whether the client casts faster under a granted Circle of Power** is unknown (README).

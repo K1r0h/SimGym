@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -28,6 +29,10 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
     private const int SoulVoicePerRepertoire = 5, SoulVoiceLevel = 80, SoulVoiceMax = 100;
     private const float BloodletterChargeSeconds = 15f;
     private const SongFlags SongMask = (SongFlags)3;
+    private const SongFlags Codas = SongFlags.MagesBalladCoda | SongFlags.ArmysPaeonCoda | SongFlags.WanderersMinuetCoda;
+    private const uint ApexArrow = 16496, RadiantFinale = 25785;
+    private const ushort BlastArrowReady = 2692;
+    private const int ApexArrowCost = 20, BlastArrowFrom = 80, BlastArrowLevel = 86, CodaLevel = 90;
 
     private readonly Random rng = new();
     private float tickIn;
@@ -45,11 +50,20 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
         var g = &jgm->Bard;
         switch (actionId)
         {
-            case MagesBallad: Sing(g, SongFlags.MagesBallad, SongFlags.MagesBalladLastPlayed); break;
-            case ArmysPaeon: Sing(g, SongFlags.ArmysPaeon, SongFlags.ArmysPaeonLastPlayed); break;
-            case WanderersMinuet: Sing(g, SongFlags.WanderersMinuet, SongFlags.WanderersMinuetLastPlayed); break;
+            case MagesBallad: Sing(g, SongFlags.MagesBallad, SongFlags.MagesBalladLastPlayed, SongFlags.MagesBalladCoda); break;
+            case ArmysPaeon: Sing(g, SongFlags.ArmysPaeon, SongFlags.ArmysPaeonLastPlayed, SongFlags.ArmysPaeonCoda); break;
+            case WanderersMinuet: Sing(g, SongFlags.WanderersMinuet, SongFlags.WanderersMinuetLastPlayed, SongFlags.WanderersMinuetCoda); break;
             case PitchPerfect: g->Repertoire = 0; break;
             case EmpyrealArrow: Repertoire(g); break;
+            // The generic cost pass took the minimum already.
+            case ApexArrow:
+                if (g->SoulVoice + ApexArrowCost >= BlastArrowFrom && Plugin.ObjectTable.LocalPlayer?.Level >= BlastArrowLevel) Plugin.Game?.Player?.AddStatus(BlastArrowReady, 10f);
+                g->SoulVoice = 0;
+                break;
+            case RadiantFinale:
+                g->RadiantFinaleCoda = (byte)BitOperations.PopCount((uint)(g->SongFlags & Codas));
+                g->SongFlags &= ~Codas;
+                break;
         }
     }
 
@@ -88,8 +102,9 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
             enemy.AddStatus(dot, DotSeconds);
     }
 
-    private void Sing(BardGauge* g, SongFlags song, SongFlags lastPlayed)
+    private void Sing(BardGauge* g, SongFlags song, SongFlags lastPlayed, SongFlags coda)
     {
+        if (Plugin.ObjectTable.LocalPlayer?.Level >= CodaLevel) g->SongFlags |= coda;
         g->SongFlags = (g->SongFlags & ~(SongMask | SongFlags.WanderersMinuetLastPlayed)) | song | lastPlayed;
         g->SongTimer = SongMs;
         g->Repertoire = 0;

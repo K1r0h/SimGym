@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AnoMech.Core.Native.Interfaces;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -22,14 +23,17 @@ internal sealed class JobActionHandler : IUserActionHandler
         var player = Plugin.Game?.Player;
         if (player == null) return;
 
+        IReadOnlyList<ushort> spent = [];
         if (Natives.UserActions.Enabled)
         {
             var free = JobActions.IsFree(player, actionId);
             // Clear first so a line action can re-grant after its own weaponskill clear.
-            JobActions.ClearStatuses(player, actionId);
+            PlayerCombo.Meikyo = JobActions.SpendsMeikyo(player, actionId) ? actionId : 0;
+            spent = JobActions.ClearStatuses(player, actionId);
             if (!free) JobActions.ApplyCost(actionId);   // generic spender pass (sheet PrimaryCost)
         }
 
         JobActions.ApplyEffects(player, actionId, targetId, rng);
+        JobActions.ApplySpent(player, spent, actionId, targetId, rng);
     }
 }

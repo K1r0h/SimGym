@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -6,8 +7,10 @@ namespace AnoMech.Core.UserActions;
 
 // Instant-cast enablers for the player's own spells. Cast time is resolved client-side, so for
 // Swiftcast/Acceleration granting the status is enough for the client to make the next cast instant.
-// The client ignores a granted Dualcast status, so under it the handler answers the client's cast-time
-// question itself (AdjustCastTime): 0 for a spell. Driving the cast directly instead glitched the UI.
+// Under Dualcast and Lightspeed the handler answers the client's cast-time question itself
+// (AdjustCastTime): the client ignored both while they were granted with another id (Dualcast) and without
+// their param (Lightspeed), and nobody has checked since whether it still does. Driving the cast directly
+// instead glitched the UI.
 //
 // The server-driven status removal is firewalled, so we consume the enablers. Consumption differs:
 //  - Swiftcast / Triplecast — consumed by the next cast-time spell (priority below Dualcast; skipped
@@ -23,11 +26,10 @@ namespace AnoMech.Core.UserActions;
 // before JobActionHandler so the spell-specific statuses are still present when we check them.
 internal sealed class CastTimeHandler : IUserActionHandler
 {
-    private const ushort SwiftcastStatus = 167, DualcastStatus = 1393, TriplecastStatus = 1211;
+    private const ushort SwiftcastStatus = 167, DualcastStatus = 1249, TriplecastStatus = 1211;
     private const ushort Acceleration = 1238, Firestarter = 165, Thunderhead = 3870;
-    // The client ignores this one too. In ms.
     private const ushort LightspeedStatus = 841;
-    private const int LightspeedCuts = 2500;
+    private const int LightspeedCuts = 2500;   // ms
     private const uint SwiftcastAction = 7561, TriplecastAction = 7421, Foul = 7422;
 
     // The hard cast in progress (0 = none), and whether resolving it grants Dualcast.
@@ -39,8 +41,17 @@ internal sealed class CastTimeHandler : IUserActionHandler
     public void OnCastStart(ActionType actionType, uint actionId)
     {
         castAction = actionId;
+        LogSpeed(actionType, actionId);
         castGrantsDualcast = OnPress(actionType, actionId);
     }
+
+    // Whether the client shortens casts and recasts by itself under a granted Presence of Mind, Circle of Power
+    // or Inspiration can only be read off a live one.
+    private static unsafe void LogSpeed(ActionType actionType, uint actionId)
+        => DiagnosticLog.Info($"[CastTime] {actionId}: cast {ActionManager.GetAdjustedCastTime(actionType, actionId)} ms, recast {ActionManager.GetAdjustedRecastTime(actionType, actionId)} ms, "
+                              + $"hastened by [{string.Join(", ", Plugin.Game?.Player?.ActiveStatuses.Select(s => s.StatusId).Where(HasteStatuses.Contains) ?? [])}].");
+
+    private static readonly ushort[] HasteStatuses = [157, 738, 3689, 1299, 1932, 841, 1249];
 
     public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
 

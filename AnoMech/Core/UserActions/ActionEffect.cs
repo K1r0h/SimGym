@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
@@ -35,16 +36,22 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
 
     // From inside OnServer: counts there now, and shows when the player hears back. Listed as the caster's own, as in the
     // logs. UNVERIFIED: that the client turns the wings of Passage of Arms by it.
-    public void Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam)
+    public SimStatus Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam = null)
     {
-        if (link is not { Ping: > 0f })
-        {
-            who.AddStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
-            return;
-        }
-        var status = who.AddUnseenStatus(statusId, duration, statusParam).ShownAsFrom(Caster);
-        link.AfterOneWay(() => status.Reveal(announceGain: true));
+        var status = link is { Ping: > 0f }
+            ? who.AddUnseenStatus(statusId, duration, statusParam)
+            : who.AddStatus(statusId, duration, statusParam);
+        if (link is { Ping: > 0f }) link.AfterOneWay(() => status.Reveal(announceGain: true));
+        status.ShownAsFrom(Caster);
+        // An earlier press's, where this one refreshed it.
+        status.Broken = status.Struck = status.RanOut = null;
+        status.Worth = null;
+        return status;
     }
+
+    // Where the action was placed, or its caster. Read it at the press: the next one overwrites it.
+    public Vector3 PlacedAt()
+        => CasterIsPlayer && Natives.PlayerInput.ActionLocation is { } at && Plugin.Game is { } game ? game.World.Coordinates.ToLocal(at) : Caster.Position;
 }
 
 // Leaf: add an amount to a job gauge (ResourceGauge.Add clamps to [0, Max]).
@@ -174,6 +181,33 @@ internal sealed class RandomEffect(float chance, IActionEffect[] inner) : IActio
     public void Apply(ActionContext ctx)
     {
         if (ctx.Rng.NextSingle() >= chance) return;
+        foreach (var e in inner) e.Apply(ctx);
+    }
+}
+
+// Leaf: whatever the ones above don't say (SupportEffects), once the press has reached the server.
+internal sealed class DoEffect(Action<ActionContext> act) : IActionEffect
+{
+    public void Apply(ActionContext ctx) => ctx.OnServer(() => act(ctx));
+}
+
+// Wrapper: one set of effects while the caster holds a status, which `spend` then takes, and another without it.
+internal sealed class HoldingEffect(ushort statusId, bool spend, IActionEffect[] held, IActionEffect[] otherwise) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        var holds = ctx.Caster.HasStatus(statusId);
+        if (holds && spend) ctx.Caster.RemoveStatus(statusId);
+        foreach (var e in holds ? held : otherwise) e.Apply(ctx);
+    }
+}
+
+// Wrapper: apply the inner effects only for a weaponskill Meikyo Shisui let out of its combo.
+internal sealed class MeikyoEffect(IActionEffect[] inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer || PlayerCombo.Meikyo != ctx.ActionId) return;
         foreach (var e in inner) e.Apply(ctx);
     }
 }

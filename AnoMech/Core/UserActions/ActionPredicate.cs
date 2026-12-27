@@ -1,3 +1,4 @@
+using System.Linq;
 using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Core.UserActions;
@@ -14,9 +15,14 @@ internal sealed class ActionIdPredicate(uint id) : IActionPredicate
     public bool Matches(uint actionId) => actionId == id;
 }
 
-internal sealed class AnyWeaponskillPredicate : IActionPredicate
+internal sealed class AnyWeaponskillPredicate(uint but = 0) : IActionPredicate
 {
-    public bool Matches(uint actionId) => Natives.Data.Action(actionId)?.ActionCategory == 3;
+    public bool Matches(uint actionId) => actionId != but && Natives.Data.Action(actionId)?.ActionCategory == 3;
+}
+
+internal sealed class SpellPredicate(uint[] but) : IActionPredicate
+{
+    public bool Matches(uint actionId) => !but.Contains(actionId) && Natives.Data.Action(actionId)?.ActionCategory == 2;
 }
 
 // Any GCD — Weaponskill (3) or Spell (2). For procs consumed by the "next spell/GCD".

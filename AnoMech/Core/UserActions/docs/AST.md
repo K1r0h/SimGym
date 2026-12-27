@@ -9,41 +9,41 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Benefic | 3594 | ✅ | 15% chance to grant Enhanced Benefic II (815). |
 | Combust | 3599 | ➖ | |
 | Lightspeed | 3606 | ✅ | Cast times cut by 2.5s through AdjustCastTime. |
-| Helios | 3600 | ➖ | |
+| Helios | 3600 | ✅ | Turns Horoscope into Horoscope Helios. |
 | Ascend | 3603 | ➖ | |
 | Essential Dignity | 3614 | ➖ | |
 | Benefic II | 3610 | ✅ | Consumes Enhanced Benefic II (815). |
 | Astral Draw | 37017 | ✅ | Packs Balance/Arrow/Spire+Lord, CurrentDraw→Umbral. |
 | Umbral Draw | 37018 | ✅ | Packs Spear/Bole/Ewer+Lady, CurrentDraw→Astral. |
-| Play I | 37019 | ✅ | Clears card slot 0 (base + swapped 37023/37026). |
-| Play II | 37020 | ✅ | Clears card slot 1 (base + swapped 37024/37027). |
-| Play III | 37021 | ✅ | Clears card slot 2 (base + swapped 37025/37028). |
-| Aspected Benefic | 3595 | ➖ | |
-| Aspected Helios | 3601 | ➖ | |
+| Play I | 37019 | ✅ | The Balance 3887 / The Spear 3889 on the target; clears card slot 0. |
+| Play II | 37020 | ✅ | The Arrow 3888 / The Bole 3890 on the target; clears card slot 1. |
+| Play III | 37021 | ✅ | The Spire 3892 / The Ewer 3891 on the target; clears card slot 2. |
+| Aspected Benefic | 3595 | ✅ | 835; + 1921 (barrier) under Neutral Sect |
+| Aspected Helios | 3601 | ✅ | 836; + 1921 under Neutral Sect; turns Horoscope |
 | Gravity | 3615 | ➖ | |
 | Combust II | 3608 | ➖ | |
-| Synastry | 3612 | ❌ | Self Synastry (845) icon not granted; no gate. |
-| Divination | 16552 | ✅ | +Divining (3893). |
+| Synastry | 3612 | ✅ | 845 on the Astrologian, 846 on the target. |
+| Divination | 16552 | ✅ | 1878 on the party + Divining (3893). |
 | Malefic II | 3598 | ➖ | |
-| Collective Unconscious | 3613 | ❌ | Wheel of Fortune (956/1206) self-buff icons not granted; no gate. |
-| Celestial Opposition | 16553 | ➖ | |
-| Earthly Star | 7439 | ✅ | Grants Earthly Dominance (1224), enabling Stellar Detonation. |
-| Stellar Detonation | 8324 | ✅ | Consumes Earthly Dominance (1224). |
+| Collective Unconscious | 3613 | ✅ | 849 on the party once, 848 until moving, turning or acting, 956 in the circle meanwhile. |
+| Celestial Opposition | 16553 | ✅ | 1879 on the party. |
+| Earthly Star | 7439 | ✅ | Earthly Dominance (1224) for 10s, then Giant Dominance (1248) for 10s. |
+| Stellar Detonation | 8324 | ✅ | Consumes either Dominance. |
 | Malefic III | 7442 | ➖ | |
 | Minor Arcana | 37022 | ✅ | Clears arcana slot (base + swapped Lord/Lady of Crowns 7444/7445). |
 | Combust III | 16554 | ➖ | |
 | Malefic IV | 16555 | ➖ | |
-| Celestial Intersection | 16556 | ➖ | |
-| Horoscope | 16557 | ❌ | Self Horoscope (1890/1891) + re-press behaviour not modelled. |
-| Neutral Sect | 16559 | ✅ | Grants Suntouched (3895), enabling Sun Sign. |
+| Celestial Intersection | 16556 | ✅ | Intersection (1889), a barrier. |
+| Horoscope | 16557 | ✅ | 1890 on the party, 1891 after a Helios; the second press (16558) takes it. |
+| Neutral Sect | 16559 | ✅ | 1892 + Suntouched (3895); Aspected spells add a barrier. |
 | Fall Malefic | 25871 | ➖ | |
 | Gravity II | 25872 | ➖ | |
-| Exaltation | 25873 | ➖ | |
-| Macrocosmos | 25874 | ✅ | Grants Macrocosmos (2718), enabling Microcosmos. |
+| Exaltation | 25873 | ✅ | 2717. |
+| Macrocosmos | 25874 | ✅ | 2718 on the party, enabling Microcosmos. |
 | Microcosmos | 25875 | ✅ | Consumes Macrocosmos (2718). |
 | Oracle | 37029 | ✅ | Consumes Divining (3893). |
-| Helios Conjunction | 37030 | ➖ | |
-| Sun Sign | 37031 | ✅ | Consumes Suntouched (3895). |
+| Helios Conjunction | 37030 | ✅ | 3894; + 1921 under Neutral Sect; turns Horoscope. |
+| Sun Sign | 37031 | ✅ | 3896 on the party; consumes Suntouched. |
 
 ## Traits
 | Trait | Status | Note |
@@ -52,9 +52,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Enhanced Neutral Sect | ✅ | Neutral Sect grants Suntouched (3895). |
 
 ## Role actions
-Repose, Esuna, Rescue, Surecast, Lucid Dreaming — ➖. Swiftcast ✅ (167 → next spell instant).
+Repose, Esuna, Rescue, Surecast, Lucid Dreaming (✅ 1204) — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Earthly Star post-10s stage unverified** — Earthly Star grants Earthly Dominance (1224) to gate Stellar Detonation, but the Giant Dominance (1248) transition after 10s and the exact gating mechanic aren't verified in-game.
-- **Card deck encoding unconfirmed in-game** — the handler packs `AstrologianGauge.Cards` + `CurrentDraw`, but the exact card set each draw grants and the `CurrentDraw` direction are not verified against the live game.
-- **Minor self-buff icons** (no follow-up gate): Synastry (845), Collective Unconscious Wheel of Fortune (956/1206), Horoscope (1890/1891).
+- **Card encoding unconfirmed in-game**: the pull opens with the Astral cards dealt and Umbral Draw next; the direction of `CurrentDraw` is an assumption.
+- **Healing** of Macrocosmos, Horoscope, Synastry and Exaltation.
