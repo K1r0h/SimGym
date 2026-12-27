@@ -13,11 +13,12 @@ using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Scenarios.Fru.P2Usurper;
 
-public sealed class FruP2Ai(string name, string group, IScenarioAi<FruP2DiamondDustState> diamondDust, IScenarioAi<FruP2LightRampantState> lightRampant)
+public sealed class FruP2Ai(string name, string group, IScenarioAi<FruP2DiamondDustState> diamondDust, IScenarioAi<FruP2LightRampantState> lightRampant, bool lpdu = false)
     : IScenarioAi<FruP2State>
 {
     public static FruP2Ai Na() => new("NA · Partner Swap, Conga", "NA", new FruP2DiamondDustAi(), new FruP2LightRampantAi());
     public static FruP2Ai Jp() => new("JP · Mana", "JP", new FruP2DiamondDustJpAi(), new FruP2LightRampantJpAi());
+    public static FruP2Ai Lpdu() => new("EU", "EU", new FruP2DiamondDustJpAi(lpdu: true), new FruP2LightRampantAi(lpdu: true), lpdu: true);
 
     public string Name => name;
     public string Group => group;
@@ -63,9 +64,9 @@ public sealed class FruP2Ai(string name, string group, IScenarioAi<FruP2DiamondD
         world.Events.Add(Judging.None, FruP2DiamondDust.PhaseStart, () => diamondDust.Run(state.DiamondDust, world));
         ai.Move(73f, () => LineStack(), jitter: TightJitter);
         ai.Move(FruP2Interludes.HallowedRayAt + 0.3f, () => AiMove.Single(MainTank, new(0, -5.1f)));
-        world.Events.Add(Judging.None, FruP2MirrorMirror.PhaseStart, () => new FruP2MirrorMirrorAi().Run(state.MirrorMirror, world));
+        world.Events.Add(Judging.None, FruP2MirrorMirror.PhaseStart, () => new FruP2MirrorMirrorAi(lpdu).Run(state.MirrorMirror, world));
         world.Events.Add(Judging.None, FruP2LightRampant.PhaseStart, () => lightRampant.Run(state.LightRampant, world));
-        world.Events.Add(Judging.None, FruP2AbsoluteZero.PhaseStart, () => new FruP2IntermissionAi().Run(state.Intermission, world));
+        world.Events.Add(Judging.None, FruP2AbsoluteZero.PhaseStart, () => new FruP2IntermissionAi(lpdu).Run(state.Intermission, world));
     }
 
     private static IAiMove LineStack()

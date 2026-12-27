@@ -11,7 +11,7 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
     public string Name => "Paradise Regained";
     public IPhase Phase => FruZone.P5;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5ParadiseRegainedAi(), new FruP5ParadiseRegainedJpAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5ParadiseRegainedAi(), new FruP5ParadiseRegainedJpAi(), new FruP5ParadiseRegainedAi(lpdu: true)];
 
     public ScenarioSettings Settings => new(FruP5ParadiseRegainedSettings.Describe(overrides));
     public object SettingsOverrides => overrides;

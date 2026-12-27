@@ -8,15 +8,19 @@ using static AnoMech.Scenarios.Fru.P3UltimateRelativity.FruP3UltimateRelativityS
 
 namespace AnoMech.Scenarios.Fru.P3UltimateRelativity;
 
-public sealed class FruP3UltimateRelativityAi : IScenarioAi<FruP3UltimateRelativityState>
+public sealed class FruP3UltimateRelativityAi(bool lpdu = false) : IScenarioAi<FruP3UltimateRelativityState>
 {
-    public string Name => "NA";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "NA";
+    public string Group => lpdu ? "EU" : "NA";
 
     private const float S = 1f / 2.358f;
 
     private static readonly PartyRole[] DpsPriority = [PartyRole.CasterDps, PartyRole.PhysRangedDps, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB];
     private static readonly PartyRole[] SupportPriority = [PartyRole.ShieldHealer, PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.OffTank];
+
+    // The guide gives R M M R. UNVERIFIED: M1 west of M2.
+    private static readonly PartyRole[] LpduDpsWestToEast = [PartyRole.PhysRangedDps, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.CasterDps];
+    private static readonly PartyRole[] LpduSupportsWestToEast = [PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.OffTank, PartyRole.ShieldHealer];
 
     private FruP3UltimateRelativityState state = null!;
 
@@ -60,11 +64,11 @@ public sealed class FruP3UltimateRelativityAi : IScenarioAi<FruP3UltimateRelativ
         var debuff = state.Debuff(role);
         return debuff switch
         {
-            RelativityDebuff.ShortDps => IsWestOfPair(role, DpsPriority) ? 5 : 3,
+            RelativityDebuff.ShortDps => IsWestOfPair(role, lpdu ? LpduDpsWestToEast : DpsPriority) ? 5 : 3,
             RelativityDebuff.ShortSupport => 0,
             RelativityDebuff.MediumDps => 2,
             RelativityDebuff.MediumSupport => 6,
-            RelativityDebuff.LongSupport => IsWestOfPair(role, SupportPriority) ? 7 : 1,
+            RelativityDebuff.LongSupport => IsWestOfPair(role, lpdu ? LpduSupportsWestToEast : SupportPriority) ? 7 : 1,
             _ => 4,
         };
     }

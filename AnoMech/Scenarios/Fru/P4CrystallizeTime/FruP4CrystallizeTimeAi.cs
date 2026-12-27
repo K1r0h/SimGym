@@ -14,10 +14,11 @@ namespace AnoMech.Scenarios.Fru.P4CrystallizeTime;
 
 internal enum CrystallizeTimeAssignment { AeroWest, IceWest, Eruption, Ice, Darkness, Water, AeroEast, IceEast }
 
-public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeState>
+public sealed class FruP4CrystallizeTimeAi(bool lpdu = false) : IScenarioAi<FruP4CrystallizeTimeState>, IFruP4LightPartyAkhMorn
 {
-    public string Name => "NA priority";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "NA priority";
+    public string Group => lpdu ? "EU" : "NA";
+    public bool LightPartyAkhMorn => lpdu;
 
     private const float RunSpeed = 6f;
     private const float ReferenceScale = 10f / 23.74f;
@@ -85,7 +86,7 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
         }, arriveBy: 40.5f));
         world.Events.Add(StopCleansingAt, () => MoveEveryBot(RewindSpot, arriveBy: 42.5f));
         world.Events.Add(45.9f, spreadSpots.Clear);
-        world.Events.Add(61.7f, () => MoveEveryBot(role => state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : AkhMornSpot(role), arriveBy: 68.9f));
+        world.Events.Add(61.7f, () => MoveEveryBot(role => state.LightPartyAkhMorn ? FruP4AkhMorn.LightPartySpot(role) : state.SixTwoAkhMorn ? FruP4AkhMorn.SixTwoSpot(role) : AkhMornSpot(role), arriveBy: 68.9f));
     }
 
     public void Tick(FruP4CrystallizeTimeState stateParam, SimWorld worldParam, float delta)
@@ -249,6 +250,30 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
         return new Vector3(east * ReferenceScale, 0, -north * ReferenceScale);
     }
 
+    // The guide shows the southwest corner. UNVERIFIED: the others are turned from it.
+    private Vector3 TanksToTheWallHealersStayDpsInward(PartyRole role)
+    {
+        var besideTheFragment = state.Corner == CrystallizeCorner.NE;
+        var southwest = role switch
+        {
+            PartyRole.MainTank => new Vector3(-9.8f, 0, 16.2f),
+            PartyRole.OffTank => new Vector3(-16.2f, 0, 9.7f),
+            PartyRole.RegenHealer => besideTheFragment ? new Vector3(-7f, 0, 9.9f) : new Vector3(-5f, 0, 11.5f),
+            PartyRole.ShieldHealer => besideTheFragment ? new Vector3(-11.5f, 0, 5f) : new Vector3(-9.9f, 0, 7f),
+            PartyRole.MeleeDpsA => new Vector3(3.5f, 0, 2.2f),
+            PartyRole.PhysRangedDps => new Vector3(-1.6f, 0, 5.4f),
+            PartyRole.MeleeDpsB => new Vector3(-6.9f, 0, -0.5f),
+            _ => new Vector3(-1.2f, 0, -3.5f),
+        };
+        return state.Corner switch
+        {
+            CrystallizeCorner.SW => southwest,
+            CrystallizeCorner.NW => new Vector3(-southwest.Z, 0, southwest.X),
+            CrystallizeCorner.NE => -southwest,
+            _ => new Vector3(southwest.Z, 0, -southwest.X),
+        };
+    }
+
     private static Vector3 AkhMornSpot(PartyRole role) => role == PartyRole.MainTank ? new Vector3(-9.3f, 0, 0) : Vector3.Zero;
 
     private static Vector3[] CreateSpreadCandidates()
@@ -273,7 +298,8 @@ public sealed class FruP4CrystallizeTimeAi : IScenarioAi<FruP4CrystallizeTimeSta
                 (!player.IsAlive() || world.Party.IsBotDriven(player!) || Vector3.Distance(spot, player!.Position) >= SpreadClearance)
                 && spreadSpots.All(s => s.Key == role || Vector3.Distance(spot, s.Value) >= SpreadClearance);
             if (spreadSpots.TryGetValue(role, out var current) && Clear(current)) continue;
-            var spot = SpreadCandidates.Where(Clear).OrderBy(c => Vector3.DistanceSquared(bot.Position, c)).Cast<Vector3?>().FirstOrDefault();
+            var candidates = SpreadCandidates.Where(Clear).OrderBy(c => Vector3.DistanceSquared(bot.Position, c));
+            var spot = (lpdu ? candidates.Prepend(TanksToTheWallHealersStayDpsInward(role)).Where(Clear) : candidates).Cast<Vector3?>().FirstOrDefault();
             if (spot is not { } chosen) continue;
             spreadSpots[role] = chosen;
             bot.MoveTo(chosen, RunSpeed);

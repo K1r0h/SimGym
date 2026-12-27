@@ -12,7 +12,7 @@ public sealed class FruP2DiamondDustScenario : IScenario
     public string Name => "Diamond Dust";
     public IPhase Phase => FruZone.P2;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2DiamondDustAi(), new FruP2DiamondDustJpAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2DiamondDustAi(), new FruP2DiamondDustJpAi(), new FruP2DiamondDustJpAi(lpdu: true)];
 
     public ScenarioSettings Settings => new(FruP2DiamondDustSettings.Describe(overrides));
     public object SettingsOverrides => overrides;

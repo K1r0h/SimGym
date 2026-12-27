@@ -16,7 +16,7 @@ public sealed class FruP2FullScenario : IScenario
     public IPhase Phase => FruZone.P2;
     public ScenarioScope Scope => ScenarioScope.FullPhase;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [FruP2Ai.Na(), FruP2Ai.Jp()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [FruP2Ai.Na(), FruP2Ai.Jp(), FruP2Ai.Lpdu()];
 
     public ScenarioSettings Settings => new(FruP2Settings.Describe(overrides));
     public object SettingsOverrides => overrides;

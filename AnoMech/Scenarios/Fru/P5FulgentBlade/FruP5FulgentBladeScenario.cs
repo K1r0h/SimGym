@@ -12,7 +12,7 @@ public sealed class FruP5FulgentBladeScenario : IScenario
     public IPhase Phase => FruZone.P5;
     public bool SupportsSolo => true;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5FulgentBladeAi(), new FruP5FulgentBladeJpAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP5FulgentBladeAi(), new FruP5FulgentBladeJpAi(), new FruP5FulgentBladeAi(lpdu: true)];
 
     public ScenarioSettings Settings => new(FruP5FulgentBladeSettings.Describe(overrides));
     public object SettingsOverrides => overrides;

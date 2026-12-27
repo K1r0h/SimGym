@@ -8,10 +8,10 @@ using static AnoMech.Scenarios.Fru.P5ParadiseRegained.FruP5ParadiseRegainedState
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
-public sealed class FruP5ParadiseRegainedAi : IFruP5ParadiseRegainedAi
+public sealed class FruP5ParadiseRegainedAi(bool lpdu = false) : IFruP5ParadiseRegainedAi
 {
-    public string Name => "H first / M1-R1 NW / M2-R2 NE; lines T-M-R-H";
-    public string Group => "NA";
+    public string Name => lpdu ? "EU" : "H first / M1-R1 NW / M2-R2 NE; lines T-M-R-H";
+    public string Group => lpdu ? "EU" : "NA";
 
     private FruP5ParadiseRegainedState state = null!;
 
@@ -26,8 +26,8 @@ public sealed class FruP5ParadiseRegainedAi : IFruP5ParadiseRegainedAi
     {
         state = stateParam;
         ai.Move(2f, () => ByRole(StackUnderFirstTower), jitter: 0f, arrivalTime: 8.3f);
-        ai.Move(10f, () => ByRole(role => state.Rotate(FirstWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(0));
-        ai.Move(16.5f, () => ByRole(role => state.Rotate(SecondWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(1));
+        ai.Move(10f, () => ByRole(role => state.Rotate(lpdu ? LpduFirstWingSpot(role) : FirstWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(0));
+        ai.Move(16.5f, () => ByRole(role => state.Rotate(lpdu ? LpduSecondWingSpot(role) : SecondWingSpot(role))), jitter: 0f, arrivalTime: TowerHitAt(1));
     }
 
     private Vector3? StackUnderFirstTower(PartyRole role) => state.Rotate(new Vector3(((int)role - 3.5f) * 0.35f, 0f, 7f));
@@ -54,6 +54,25 @@ public sealed class FruP5ParadiseRegainedAi : IFruP5ParadiseRegainedAi
         PartyRole.PhysRangedDps => new(-5.2f, 0f, -4.7f),
         PartyRole.MeleeDpsB => new(5f, 0f, -4.5f),
         _ => new(5.2f, 0f, -4.7f),
+    };
+
+    private Vector3 LpduFirstWingSpot(PartyRole role) => role switch
+    {
+        PartyRole.OffTank => state.DarkFirst ? new(0f, 0f, 1.5f) : new(8f, 0f, 8f),
+        _ when role.IsDps() => (state.DarkFirst ? new Vector3(4.2f, 0f, 6.2f) : new Vector3(0f, 0f, 2.6f)) + new Vector3(((int)role - 5.5f) * 0.3f, 0f, 0f),
+        _ => FirstWingSpot(role),
+    };
+
+    private Vector3 LpduSecondWingSpot(PartyRole role) => role switch
+    {
+        PartyRole.MainTank => new(0f, 0f, state.DarkFirst ? -10.5f : -1.5f),
+        PartyRole.RegenHealer => new(-1f, 0f, state.DarkFirst ? -3.5f : -7.8f),
+        PartyRole.ShieldHealer => new(1f, 0f, state.DarkFirst ? -3.5f : -7.8f),
+        PartyRole.MeleeDpsA => new(-4.7f, 0f, -5.2f),
+        PartyRole.PhysRangedDps => new(-5.7f, 0f, -5.2f),
+        PartyRole.MeleeDpsB => new(4.7f, 0f, -5.2f),
+        PartyRole.CasterDps => new(5.7f, 0f, -5.2f),
+        _ => SecondWingSpot(role),
     };
 
     private static IAiMove ByRole(Func<PartyRole, Vector3?> at)

@@ -19,7 +19,7 @@ public sealed class FruP5FullScenario : IScenario
     public float BgmSecondsAtStart => -FruP5Interludes.MusicAt;
 
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
-    private readonly IReadOnlyList<IScenarioAi> strats = [FruP5Ai.Na(), FruP5Ai.Jp()];
+    private readonly IReadOnlyList<IScenarioAi> strats = [FruP5Ai.Na(), FruP5Ai.Jp(), FruP5Ai.Lpdu()];
 
     public ScenarioSettings Settings => new(FruP5Settings.Describe(overrides));
     public object SettingsOverrides => overrides;

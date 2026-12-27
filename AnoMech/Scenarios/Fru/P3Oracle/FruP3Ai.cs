@@ -13,11 +13,12 @@ using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Scenarios.Fru.P3Oracle;
 
-public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3UltimateRelativityState> relativity, IScenarioAi<FruP3ApocalypseState> apocalypse)
+public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3UltimateRelativityState> relativity, IScenarioAi<FruP3ApocalypseState> apocalypse, bool tanksShareBlackHalo = false)
     : IScenarioAi<FruP3State>
 {
     public static FruP3Ai Na() => new("NA · Priority", "NA", new FruP3UltimateRelativityAi(), new FruP3ApocalypseAi());
     public static FruP3Ai Jp() => new("JP · Mana", "JP", new FruP3UltimateRelativityJpAi(), new FruP3ApocalypseJpAi());
+    public static FruP3Ai Lpdu() => new("EU", "EU", new FruP3UltimateRelativityAi(lpdu: true), new FruP3ApocalypseJpAi(lpdu: true), tanksShareBlackHalo: true);
 
     public string Name => name;
     public string Group => group;
@@ -45,6 +46,8 @@ public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3Ultimate
         [PhysRangedDps] = new(0.1f, 5.7f),
         [CasterDps] = new(0.7f, 4.5f),
     };
+
+    private static readonly Vector2 BesideTheMainTank = new(0.6f, -7.6f);
 
     private static readonly Dictionary<PartyRole, Vector2> TowardCenterAndSideOfTheOracle = new()
     {
@@ -75,12 +78,14 @@ public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3Ultimate
         var ai = new AiManager(world);
         ai.Move(0.5f, () => ByRole(role => ArrivalSpots[role]));
         world.Events.Add(Judging.None, FruP3UltimateRelativity.PhaseStart, () => relativity.Run(state.UltimateRelativity, world));
-        ai.Move(75.4f, () => ByRole(role => role == MainTank ? BlackHaloSpots[role] : null));
-        ai.Move(76f, () => ByRole(role => role == MainTank ? null : BlackHaloSpots[role]));
+        ai.Move(75.4f, () => ByRole(role => role == MainTank ? BlackHaloSpots[role] : SharesBlackHalo(role) ? BesideTheMainTank : null));
+        ai.Move(76f, () => ByRole(role => role == MainTank || SharesBlackHalo(role) ? null : BlackHaloSpots[role]));
         world.Events.Add(Judging.None, FruP3Apocalypse.PhaseStart, () => apocalypse.Run(state.Apocalypse, world));
         ai.Move(144.9f, () => ByRole(role => BesideTheOracle(world, TowardCenterAndSideOfTheOracle[role])));
         ai.Move(164.5f, () => ByRole(role => CenterSpots[role]));
     }
+
+    private bool SharesBlackHalo(PartyRole role) => tanksShareBlackHalo && role == OffTank;
 
     private static Vector2 BesideTheOracle(SimWorld world, Vector2 spot)
     {

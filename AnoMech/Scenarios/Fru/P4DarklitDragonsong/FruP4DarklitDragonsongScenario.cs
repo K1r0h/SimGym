@@ -13,7 +13,8 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
     public string Name => "Darklit Dragonsong";
     public IPhase Phase => FruZone.P4;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false), new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true), new FruP4DarklitDragonsongJpAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false), new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true), new FruP4DarklitDragonsongJpAi(),
+        new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false, lpdu: true), new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true, lpdu: true)];
 
     public ScenarioSettings Settings => new([.. FruP4DarklitDragonsongSettings.Describe(overrides), FruP4AkhMorn.Setting(() => overrides.SixTwoAkhMorn, v => overrides.SixTwoAkhMorn = v)]);
     public object SettingsOverrides => overrides;
@@ -23,9 +24,9 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new FruP4DarklitDragonsongState(world.Rng, overrides);
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<FruP4DarklitDragonsongState>)AiStrats[idx]).Run(state, world);
+        var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP4DarklitDragonsongState>)AiStrats[idx] : null;
+        var state = new FruP4DarklitDragonsongState(world.Rng, overrides, (ai as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true);
+        ai?.Run(state, world);
 
         var stage = new FruP4Stage(world);
         world.Events.Add(0f, () =>
