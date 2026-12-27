@@ -36,13 +36,16 @@ internal static unsafe class PlayerCombo
 
     // Actions the sheet doesn't chain but the game combos as another: RDM's enchanted melee, whose swap
     // is gone by the time the press resolves, having spent the mana it read, and Verholy, which leads
-    // into Scorch as Verflare does though the sheet names only Verflare.
+    // into Scorch as Verflare does though the sheet names only Verflare. VPR's Reaving Fangs and Maw open the
+    // Stings and Bites as Steel Fangs and Maw do, though the sheet names only those.
     private static readonly Dictionary<uint, uint> ComboForms = new()
     {
         [7527] = 7504, [45960] = 7504, // Enchanted Riposte
         [7528] = 7512, [45961] = 7512, // Enchanted Zwerchhau
         [7529] = 7516, [45962] = 7516, // Enchanted Redoublement
         [7526] = 7525,                 // Verholy
+        [34607] = 34606,               // Reaving Fangs
+        [34615] = 34614,               // Reaving Maw
     };
 
     private static uint ComboId(uint actionId) => ComboForms.GetValueOrDefault(actionId, actionId);
@@ -76,7 +79,10 @@ internal static unsafe class PlayerCombo
     }
 
     // True while using `actionId` correctly continues the active combo (gets its bonus).
-    public static bool IsActiveContinuation(uint actionId) => RoleOf(actionId) == ComboRole.Continuation;
+    public static bool IsActiveContinuation(uint actionId) => Meikyo == actionId || RoleOf(actionId) == ComboRole.Continuation;
+
+    // The weaponskill resolving now if it spends a Meikyo Shisui, which gives it its combo bonus anyhow; 0 otherwise.
+    public static uint Meikyo { get; set; }
 
     // Whether two action ids denote the same action once level upgrades are applied.
     private static bool Same(ActionManager* am, uint a, uint b)
