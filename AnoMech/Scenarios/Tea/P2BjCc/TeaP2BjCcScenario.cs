@@ -16,7 +16,7 @@ using static AnoMech.Core.EnemyActions.Targets;
 namespace AnoMech.Scenarios.Tea.P2BjCc;
 
 // Brute Justice and Cruise Chaser from J Kick to the slowest real kill, which beats their double
-// enrage by 0.08s; the Temporal Stasis intermission that follows is its own scenario.
+// enrage by 0.08s, or to that enrage for a party short on damage; the Temporal Stasis intermission that follows is its own scenario.
 // Scenario time 0 is 2s before J Kick.
 public sealed class TeaP2BjCcScenario : IScenario
 {
@@ -55,6 +55,7 @@ public sealed class TeaP2BjCcScenario : IScenario
     private const float HelperLead = 1f;
     // The slowest real kill.
     private const float RobotsLeave = 195.87f;
+    private const float EnrageAt = 187.95f;
     private const float AutoEvery = 3.03f;
 
     private static readonly (ushort Status, uint Lockon)[] Compressed =
@@ -253,15 +254,19 @@ public sealed class TeaP2BjCcScenario : IScenario
             world.Events.Add(t, RayHit);
         world.Events.Add(167.57f, () => CastBy(Robot.CruiseChaser, TeaActions.Whirlwind));
         world.Events.Add(175.69f, () => CastBy(Robot.CruiseChaser, TeaActions.Whirlwind));
-        world.Events.Add(187.95f, () =>
+        world.Events.Add(EnrageAt, () =>
         {
             CastBy(Robot.BruteJustice, TeaActions.FinalSentenceEnrage);
             CastBy(Robot.CruiseChaser, TeaActions.EternalDarknessP2);
         });
         world.Events.Add(RobotsLeave, () =>
         {
-            Leave(Robot.BruteJustice);
-            Leave(Robot.CruiseChaser);
+            world.Damage.Decide(within: EnrageAt + TeaDamageChecks.P2EnrageLandsAfter - RobotsLeave);
+            world.Damage.AfterCheck(() =>
+            {
+                Leave(Robot.BruteJustice);
+                Leave(Robot.CruiseChaser);
+            });
         });
     }
 
@@ -309,6 +314,9 @@ public sealed class TeaP2BjCcScenario : IScenario
             BNpcBaseId: BNpcBaseId.CruiseChaser, NameId: BNpcNameId.CruiseChaser, Level: Level,
             Targetable: false, EnemyList: EnemyListMode.Manual, Visibility: SpawnVisibility.HiddenUntilShown,
             Placement: new Placement(new Vector3(4f, 0f, 0f), 0f)));
+        world.Damage.Begin(TeaDamageChecks.P2);
+        world.Damage.Track(bruteJustice, TeaDamageChecks.RobotHealth);
+        world.Damage.Track(cruiseChaser, TeaDamageChecks.RobotHealth);
         punisher = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Helper, NameId: BNpcNameId.BruteJustice, Level: Level,
             Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper,
