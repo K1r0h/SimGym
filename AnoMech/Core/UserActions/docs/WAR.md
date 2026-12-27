@@ -13,39 +13,38 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Release Defiance | 32066 | ✅ | Ends the stance. |
 | Tomahawk | 46 | ➖ | |
 | Storm's Path | 42 | ✅ | Combo +20 Beast. |
-| Thrill of Battle | 40 | ➖ | Self max-HP buff. |
+| Thrill of Battle | 40 | ✅ | 87. |
 | Inner Beast → Fell Cleave | 49 / 3549 | ✅ | Spends 50 Beast; consumes 1 Inner Release stk. |
-| Vengeance → Damnation | 44 / 36923 | ➖ | Mitigation. |
-| Mythril Tempest | 16462 | ✅ | AoE combo: +20 Beast + Surging Tempest. |
-| Holmgang | 43 | ➖ | Invuln. |
+| Vengeance → Damnation | 44 / 36923 | ✅ | 3832; Primeval Impulse (3900) with the first hit or as it ends. |
+| Mythril Tempest | 16462 | ✅ | AoE combo: +20 Beast, +30s Surging Tempest up to 60s. |
+| Holmgang | 43 | ✅ | 409. |
 | Steel Cyclone → Decimate | 51 / 3550 | ✅ | Spends 50 Beast; consumes 1 Inner Release stk. |
-| Storm's Eye | 45 | ✅ | Combo +10 Beast + Surging Tempest. |
+| Storm's Eye | 45 | ✅ | Combo +10 Beast, +30s Surging Tempest up to 60s. |
 | Infuriate | 52 | ✅ | +50 Beast + Nascent Chaos; drives Fell Cleave→Inner Chaos / Decimate→Chaotic Cyclone swap. |
 | Fell Cleave | 3549 | ✅ | Spends 50 Beast; consumes Inner Release stk. |
-| Raw Intuition → Bloodwhetting | 3551 / 25751 | ➖ | Mitigation. |
-| Equilibrium | 3552 | ➖ | Self heal/HoT. |
+| Raw Intuition → Bloodwhetting | 3551 / 25751 | ✅ | 2678, 2679, 2680. |
+| Equilibrium | 3552 | ✅ | 2681. |
 | Decimate | 3550 | ✅ | Spends 50 Beast; consumes Inner Release stk. |
 | Onslaught | 7386 | ➖ | Gap-closer, charges native. |
 | Upheaval | 7387 | ➖ | |
-| Shake It Off | 7388 | ➖ | Party barrier + self HoT. |
-| Inner Release | 7389 | ⚠️ | Grants Inner Release (3 stk) + Primal Rend Ready; missing Burgeoning Fury→Wrathful→Primal Wrath chain + Inner Strength icon. |
+| Shake It Off | 7388 | ✅ | 1457 + 2108 on the party; ends Thrill of Battle, Damnation and Bloodwhetting for 2% more barrier each. |
+| Inner Release | 7389 | ✅ | 3 stacks, Primal Rend Ready, Inner Strength, +10s Surging Tempest; Fell Cleave and Decimate cost nothing. |
 | Chaotic Cyclone | 16463 | ✅ | Spends 50 Beast; consumes Nascent Chaos. |
-| Nascent Flash | 16464 | ➖ | Party heal/mit. |
+| Nascent Flash | 16464 | ✅ | 1857; 1858, 2679, 2680 on the target. |
 | Inner Chaos | 16465 | ✅ | Spends 50 Beast; consumes Nascent Chaos. |
 | Orogeny | 25752 | ➖ | AoE damage. |
 | Primal Rend | 25753 | ✅ | Consumes Primal Rend Ready → grants Primal Ruination Ready. |
-| Primal Wrath | 36924 | ❌ | Gated on Wrathful (3901); swap never appears — Burgeoning Fury/Wrathful not modelled. |
+| Primal Wrath | 36924 | ✅ | After three Fell Cleaves or Decimates under Inner Release (3833 → 3901). |
 | Primal Ruination | 36925 | ✅ | Consumes Primal Ruination Ready. |
 
 ## Traits
 | Trait | Status | Note |
 |-------|:------:|------|
 | Mastering the Beast | ✅ | Mythril Tempest AoE combo grants +20 Beast. |
-| Enhanced Inner Release | ❌ | Burgeoning Fury (max 3)→Wrathful→Primal Wrath swap not modelled. |
+| Enhanced Inner Release | ✅ | Burgeoning Fury (max 3) → Wrathful → Primal Wrath. |
 
 ## Role actions
-Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart, Low Blow, Interject, Reprisal, Arm's Length — all ➖.
+Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart ✅, Reprisal ✅ (on the enemies in range). Low Blow, Interject — ➖. Arm's Length ✅ against knockbacks it works on.
 
 ## Not simulated
-- **Primal Wrath chain (Lv96+).** Inner Release doesn't grant Burgeoning Fury (3833), so Wrathful (3901) never sets and the Inner Release→Primal Wrath (36924) swap never fires. Needs a conditional per-hit grant on Fell Cleave/Decimate while Inner Release is active — not expressible in the per-cast table.
-- **Inner Strength (2663).** Inner Release's CC-immunity icon not applied.
+- **Healing** of Bloodwhetting and the rest.

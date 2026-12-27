@@ -12,20 +12,20 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Gauss Round → Double Check | 36979 | ➖ | |
 | Spread Shot → Scattergun | 25786 | ✅ | Heat +10. |
 | Clean Shot → Heated Clean Shot | 7413 | ✅ | Heat +5, Battery +10 (combo). |
-| Hypercharge | 17209 | ⚠️ | Overheated (2688) ×5 correct, but always drains 50 Heat even when Hypercharged makes it free. |
+| Hypercharge | 17209 | ✅ | Overheated ×5; free under Hypercharged. |
 | Heat Blast → Blazing Shot | 36978 | ✅ | Consumes Overheated. |
 | Rook Autoturret → Automaton Queen | 16501 | ➖ | Battery −50 handled; pet not modelled. |
 | Rook Overdrive → Queen Overdrive | 16502 | ➖ | |
-| Wildfire | 2878 | ✅ | Grants Wildfire (1946, 10s), driving the Detonator swap. |
+| Wildfire | 2878 | ✅ | 861 on the enemy, 1946 on the Machinist. |
 | Detonator | 16766 | ✅ | Consumes Wildfire (1946). |
 | Ricochet → Checkmate | 36980 | ➖ | |
 | Auto Crossbow | 16497 | ✅ | Consumes Overheated. |
-| Tactician | 16889 | ➖ | |
+| Tactician | 16889 | ✅ | 1951 on the party, 15%. |
 | Drill | 16498 | ➖ | |
-| Dismantle | 2887 | ➖ | |
+| Dismantle | 2887 | ✅ | 860 on the enemy, 10%. |
 | Barrel Stabilizer | 7414 | ✅ | Hypercharged (3864) + Full Metal Machinist (3866), 30s each. |
 | Blazing Shot | 36978 | ✅ | Consumes Overheated. |
-| Flamethrower | 7418 | ❌ | Channel self-status (1205) not applied. |
+| Flamethrower | 7418 | ✅ | 1205 until moving, turning or acting. |
 | Bioblaster | 16499 | ➖ | |
 | Air Anchor | 16500 | ✅ | Battery +20. |
 | Automaton Queen | 16501 | ➖ | Battery −50 handled; pet not modelled. |
@@ -36,7 +36,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Double Check | 36979 | ➖ | |
 | Checkmate | 36980 | ➖ | |
 | Excavator | 36981 | ✅ | Battery +20; consumes Excavator Ready. |
-| Full Metal Field | 36982 | ⚠️ | Consumes Full Metal Machinist correctly, but any-WS clear also wrongly consumes Reassembled. |
+| Full Metal Field | 36982 | ✅ | Leaves Reassembled alone. |
 
 ## Traits
 All potency or native button-swaps → ➖.
@@ -45,7 +45,4 @@ All potency or native button-swaps → ➖.
 Leg Graze, Second Wind, Foot Graze, Peloton, Head Graze, Arm's Length — all ➖.
 
 ## Not simulated
-- **Flamethrower channel status (1205)** not applied — cosmetic channel buff icon.
-- **Hypercharge over-drains Heat.** `ApplyCost` subtracts 50 Heat every cast; when Hypercharged (3864) is active the real cost is 0.
-- **Full Metal Field clears Reassembled.** `StatusClearedOnAction[851] = AnyWeaponskill()` matches FMF (36982), but FMF is not affected by Reassemble and shouldn't consume it.
-- **Automaton Queen / Rook pet** not modelled (out of scope — damage entity). Player-side Battery spend via `CostGauges[62]` is handled; the pet, its `SummonTimeRemaining` timer, and `LastSummonBatteryPower` scaling are not.
+- **Automaton Queen / Rook** and its gauge timer.

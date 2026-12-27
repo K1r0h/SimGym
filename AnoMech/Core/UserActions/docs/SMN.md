@@ -8,8 +8,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Ruin / Ruin II / Ruin III | 163/172/3579 | ➖ | |
 | Physick | 16230 | ➖ | |
 | Summon Carbuncle | 25798 | ➖ | server-side pet |
-| Radiant Aegis | 25799 | ➖ | self shield |
-| Aethercharge | 25800 | ❌ | grants Ruby/Topaz/Emerald Arcanum (summon-select gauge bits) — unmodelled; native-upgrades to Summon Bahamut at cap |
+| Radiant Aegis | 25799 | ✅ | 2702, a barrier of 20% max HP. |
+| Aethercharge | 25800 | ✅ | Readies the three elemental summons; upgrades to Summon Bahamut. |
 | Gemshine | 25883 | ✅ | spends 1 Attunement; native swap to aspected Rite keys on the gauge we write |
 | Precious Brilliance | 25884 | ✅ | AoE attunement spender |
 | Outburst | 16511 | ➖ | AoE nuke |
@@ -31,12 +31,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Astral Impulse / Astral Flare | 25820/25821 | ➖ | in-trance nuke; gate we set |
 | Deathflare | 3582 | ➖ | in-trance; gate we set |
 | Astral Flow | 25822 | ✅ | native swap per trance/favor; all gates set |
-| Searing Light | 25801 | ✅ | Searing Light (2703, 20s) + Ruby's Glimmer (3873, 30s) |
+| Searing Light | 25801 | ✅ | 2703 on the party; Ruby's Glimmer. |
 | Summon Bahamut | 7427 | ✅ | Dreadwyrm Trance (3228) + summon-timer gauge |
 | Enkindle Bahamut | 7429 | ➖ | pet damage |
-| Summon Phoenix | 25831 | ✅ | Firebird Trance (3229, 15s) + summon-timer gauge |
+| Summon Phoenix | 25831 | ✅ | Firebird Trance; Everlasting Flight (1868) on the party around. |
 | Fountain of Fire / Brand of Purgatory | 16514/16515 | ➖ | in-trance nuke; gate we set |
-| Rekindle | 25830 | ➖ | heal (Firebird Astral Flow) |
+| Rekindle | 25830 | ✅ | 2704, then Undying Flame (2705). |
 | Enkindle Phoenix | 16516 | ➖ | pet damage |
 | Crimson Cyclone | 25835 | ✅ | consumes Ifrit's Favor; grants Crimson Strike Ready (4403) |
 | Crimson Strike | 25885 | ✅ | consumes Crimson Strike Ready |
@@ -53,8 +53,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 All potency or native button-swaps → ➖.
 
 ## Role actions
-Addle, Sleep, Lucid Dreaming, Surecast — ➖. Swiftcast ✅ (167 → next spell instant).
+Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Arcanum (Ruby/Topaz/Emerald) unmodelled.** Aethercharge and the four demi-summons (Summon Bahamut / Phoenix / Solar Bahamut / Dreadwyrm Trance) grant the three Arcanum — the `AetherFlags` Ifrit/Titan/Garuda-Ready bits that gate the elemental summon buttons and the gauge's summon-select indicator. Nothing sets them, so summon availability/order isn't reproduced. (Those actions' trance status + timer, their primary effect, do work.)
-- **Attunement type codes assumed, not confirmed in-game.** The handler packs Fire/Earth/Wind = 1/2/3 into the Attunement byte; count/spend and the aetherflow-stack + demi-summon primed bits are layout-confirmed against FFXIVClientStructs, but which type value maps to which element (hence which aspect Gemshine/Precious Brilliance display after each elemental summon) is unverified.
+- **Attunement and Arcanum codes** assumed, not confirmed in-game.
+- **Pets**; Everlasting Flight comes from the Summoner's own position.

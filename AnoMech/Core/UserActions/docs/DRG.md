@@ -18,7 +18,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Winged Glide | 36951 | ➖ | |
 | Chaos Thrust | 88 | ➖ | DoT only |
 | Dragonfire Dive | 96 | ✅ | Dragon's Flight (3845), gates Rise of the Dragon |
-| Battle Litany | 3557 | ✅ | Battle Litany (786) |
+| Battle Litany | 3557 | ✅ | 786 on the party. |
 | Fang and Claw | 3554 | ➖ | native Drakesbane swap |
 | Wheeling Thrust | 3556 | ➖ | native Drakesbane swap |
 | Geirskogul | 3555 | ✅ | Life of the Dragon (3177) + Nastrond Ready (3844) |
@@ -43,7 +43,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 All potency or native button-swaps → ➖.
 
 ## Role actions
-Second Wind, Leg Sweep, Bloodbath, Feint, Arm's Length, True North — all ➖.
+Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
 ## Not simulated
 - Draconian Fire (1863) is cleared only by Raiden Thrust / Draconian Fury; the trait text is "any melee weaponskill." Outcomes coincide in normal play (the next melee WS is always the swapped starter), so this is not a functional gap.
