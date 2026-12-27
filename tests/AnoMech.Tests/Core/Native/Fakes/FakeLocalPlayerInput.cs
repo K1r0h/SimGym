@@ -12,6 +12,7 @@ internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
 
     public bool MovementInputActive { get; set; }
     public bool HoldMovement { get; set; }
+    public bool FreezeActions { get; set; }
     public bool IsJumping => false;
     public bool IsAutoAttacking => false;
     public bool PollActionUsed() => false;

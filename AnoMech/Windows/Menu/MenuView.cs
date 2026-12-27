@@ -109,7 +109,7 @@ public sealed record MenuView
             Stop = new(facts.RunLive ? "Stop" : "Leave", facts.RunLive || facts.InInstance),
             StopsRun = facts.RunLive,
             Pause = facts.RunLive
-                ? new(facts.Held && facts.ResumesIn is null ? "Resume" : "Pause", facts.Held || facts.CanPause, "Stops the fight where it is. Resume puts you back where you were.")
+                ? new(facts.Held && facts.ResumesIn is null ? "Resume" : "Pause", facts.Held || facts.CanPause, "Stops the fight where it is, with your cooldowns, combo and buffs. Resume puts you back where you were.")
                 : null,
             Solo = new(model.Scenario is { SupportsSolo: true }, !facts.RunLive, model.SoloMode,
                 facts.RunLive ? "Stop the current scenario before changing the run mode." : "Run without simulated party members or party AI."),

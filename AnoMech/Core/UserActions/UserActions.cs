@@ -63,6 +63,9 @@ public sealed unsafe class UserActions : IUserActions
     // so the one the sim zone loaded with is sent back when the session ends.
     private ActorGaugePacket? gaugeSnapshot;
 
+    // What a pause caught the player with: their gauge, and how far their cast was.
+    private (ActorGaugePacket? Gauge, float CastTime)? frozen;
+
     public bool Enabled { get; private set; }
 
     public event Action<PlayerAction>? Acted;
@@ -95,6 +98,7 @@ public sealed unsafe class UserActions : IUserActions
     public void OnScenarioStart()
     {
         pendingResolve = false;
+        frozen = null;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
     }
@@ -113,6 +117,7 @@ public sealed unsafe class UserActions : IUserActions
     // Called by Game when the player leaves the sim zone.
     public void OnSessionEnd()
     {
+        frozen = null;
         if (gaugeSnapshot is { } snapshot) JobGaugeEdit.Restore(snapshot);
         gaugeSnapshot = null;
     }
@@ -120,9 +125,27 @@ public sealed unsafe class UserActions : IUserActions
     // Called each frame by Plugin.OnFrameworkUpdate.
     public void Tick(float deltaSeconds)
     {
-        if (!SimActive) return;
+        if (!SimActive || StandsStill()) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnTick(deltaSeconds);
         ResolvePendingCast();
+    }
+
+    private bool StandsStill()
+    {
+        var player = (BattleChara*)(Plugin.ObjectTable.LocalPlayer?.Address ?? 0);
+        if (hooks.FreezeActions)
+        {
+            var casting = player != null && player->CastInfo.IsCasting;
+            frozen ??= (JobGaugeEdit.Capture(), casting ? player->CastInfo.CurrentCastTime : 0f);
+            if (casting) player->CastInfo.CurrentCastTime = frozen.Value.CastTime;
+            return true;
+        }
+        if (frozen is not { } caught) return false;
+        frozen = null;
+        // Walking about in the pause doesn't break the cast.
+        hooks.PollCancelCast();
+        if (caught.Gauge is { } gauge) JobGaugeEdit.Restore(gauge);
+        return false;
     }
 
     private void OnActionExecuted(ActionType actionType, uint actionId, ulong targetId)
