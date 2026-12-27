@@ -145,6 +145,11 @@ Thanks to AnoMech's contributors:
 * [Linqx](https://github.com/Linqx) - success/failure checkmarks
 * [AppleCronch](https://github.com/AppleCronch) - extra strategies
 
+The Epic of Alexander's phases, with their strategies and tests, are ported from
+[AsuMech](https://github.com/Asunnya/AsuMech) (AGPL-3.0) by [Asunnya](https://github.com/Asunnya), another fork of
+AnoMech. AsuMech credits [Evernow](https://github.com/Evernow) and [AlexisLynd](https://github.com/AlexisLynd) for
+their work on that fight.
+
 AnoMech leans heavily on the work of other Dalamud plugins. Huge thanks to their authors!  
 Without them, the following would not be possible:
 

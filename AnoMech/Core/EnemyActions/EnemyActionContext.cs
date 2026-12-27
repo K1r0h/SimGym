@@ -19,7 +19,8 @@ public sealed class EnemyActionContext
     // Surecast, Arm's Length, Inner Strength.
     internal static readonly ushort[] KnockbackImmunityStatuses = [160, 1209, 2663];
 
-    internal EnemyActionContext(EnemyAction action, SimCharacter caster, SimCharacter? target, SimCharacter? originator, Placement origin, SimParty party, float releaseDelay)
+    internal EnemyActionContext(EnemyAction action, SimCharacter caster, SimCharacter? target, SimCharacter? originator, Placement origin, SimParty party, float releaseDelay,
+        EventScheduler events)
     {
         this.releaseDelay = releaseDelay;
         Action = action;
@@ -28,6 +29,7 @@ public sealed class EnemyActionContext
         Originator = originator;
         Origin = origin;
         Party = party;
+        Events = events;
     }
 
     // From this resolve to the ActionEffect: a cast's CastSpec.ActionEffectOffset, 0 for an instant action.
@@ -41,6 +43,8 @@ public sealed class EnemyActionContext
     public SimCharacter? Originator { get; }
     public Placement Origin { get; }
     public SimParty Party { get; }
+    // For an effect whose consequence comes later than this action's own hit.
+    public EventScheduler Events { get; }
 
     // The NPCs the area caught, the caster aside; effects reach them only through OnNpcs.
     public IReadOnlyList<SimEnemy> NpcHits { get; internal set; } = [];

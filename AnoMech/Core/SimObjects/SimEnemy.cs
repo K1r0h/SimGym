@@ -241,6 +241,25 @@ public sealed class SimEnemy : SimNpc
         chara.SetHealth(health, maxHealth);
     }
 
+    public float HpFraction => Proxy is { Exists: true, MaxHealth: > 0 } chara ? (float)chara.Health / chara.MaxHealth : 1f;
+
+    public void SetHpFraction(float fraction)
+    {
+        if (Proxy is { Exists: true } chara) SetHealth((uint)(chara.MaxHealth * Math.Clamp(fraction, 0f, 1f)), chara.MaxHealth);
+    }
+
+    // A party member's attack landed on it, for a scenario that hands it to its first attacker.
+    internal event Action<SimCharacter>? Attacked;
+
+    internal void NoteAttack(SimCharacter by) => Attacked?.Invoke(by);
+
+    // Follow, stopping `reach` past touching hitboxes: the distance an enemy closes to.
+    public void Follow(SimCharacter? target, float speed, float reach)
+    {
+        if (MovementLocked && target.IsAlive()) return;
+        motion.Follow(target, speed, reach);
+    }
+
     // Nothing reads it on its own: a cast aims at it only when the scenario passes it.
     public SimCharacter? Target { get; private set; }
 
@@ -472,9 +491,12 @@ public sealed class SimEnemy : SimNpc
 
     private const float FadeOutDuration = 1.3f;
 
+    public bool FadingOut { get; private set; }
+
     // A spent add or a boss leaving at a phase transition: gone without dying.
     public void FadeOut()
     {
+        FadingOut = true;
         ActorControl.FadeOut();
         events.Add(FadeOutDuration, Despawn);
     }

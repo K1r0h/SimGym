@@ -253,13 +253,13 @@ internal static unsafe class JobActions
         new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
-    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, Shirk = 7537, PassageOfArms = 7385;
+    public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, Shirk = 7537, PassageOfArms = 7385, WardensPaean = 3561;
     public const ushort PassageOfArmsStatus = 1175;
     public const ushort SprintStatus = 50;
 
     // Resolved even with the module off: they change how a mechanic plays out, not just a rotation.
     private static readonly HashSet<uint> AlwaysResolved =
-        [Sprint, ArmsLength, Surecast, Provoke, Shirk, .. TankStances.All.SelectMany(stance => new[] { stance.Action, stance.Release })];
+        [Sprint, ArmsLength, Surecast, Provoke, Shirk, Esuna.ActionId, WardensPaean, .. TankStances.All.SelectMany(stance => new[] { stance.Action, stance.Release })];
 
     private static readonly Dictionary<uint, IActionEffect[]> Actions = new()
     {
@@ -302,8 +302,8 @@ internal static unsafe class JobActions
         [Shirk] = [new ShirkEffect()],
 
         // Cleanses
-        [7568] = [Dispel()],   // Esuna
-        [3561] = [Dispel()],   // The Warden's Paean (its barrier on an unafflicted target is not modelled)
+        [Esuna.ActionId] = [Dispel()],   // Esuna
+        [WardensPaean] = [Dispel()],   // The Warden's Paean (its barrier on an unafflicted target is not modelled)
 
         // Tank LB3
         [199]   = [TargetStatus(196, 8f)],    // Last Bastion

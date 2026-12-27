@@ -44,6 +44,7 @@ public sealed unsafe class UserActions : IUserActions
         new TimedGaugeHandler(),
         new CastInterruptHandler(),
         new AutoAttackHandler(),
+        new EnemyHitHandler(),
     ];
 
     // A hard cast whose effects are deferred until it completes.

@@ -86,10 +86,11 @@ public class SimNpc : SimCharacter
     // Limit Cut. Effects (statuses, damage) stay the caller's job, exactly as for an enemy Cast.
     // Not for the local player: an effect the client sees itself cast ends its cast bar mid-cast
     // and leaves the Casting condition set.
-    public void PlayAction(uint actionId, float animationLock = 0.6f)
+    public void PlayAction(uint actionId, float animationLock = 0.6f, SimCharacter? target = null)
     {
+        var aimedAt = (target ?? this).GameObjectId;
         Casting.NativeActionEffect(actionId, animationLock, (ushort)actionId, 0, ActionType.Action, 0,
-            animationTargetId: GameObjectId, targets: [new ActionEffectTarget(GameObjectId)]);
+            animationTargetId: aimedAt, targets: [new ActionEffectTarget(aimedAt)]);
     }
 
     public override void Tick(float deltaSeconds)

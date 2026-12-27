@@ -59,6 +59,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         var actionId = ActionIdOf(job);
         swingCooldown = WeaponDelay();
         Swing(actionId, enemy);
+        enemy.NoteAttack(game.Player);
         Swung?.Invoke(actionId, (ulong)enemy.GameObjectId);
         JobActions.ApplyAutoAttack(game.Player, actionId, enemy.GameObjectId, rng);
     }
@@ -87,7 +88,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
     }
 
     // Dancer's chakram throw is Attack at range; Shot plays nothing on it.
-    private static uint ActionIdOf(JobId job)
+    public static uint ActionIdOf(JobId job)
         => job is JobId.Archer or JobId.Bard or JobId.Machinist ? ShotActionId : AttackActionId;
 
     // Casters and healers swing in melee like everyone else.

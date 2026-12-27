@@ -49,7 +49,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     public void UseAction(uint actionId, SimCharacter? target = null)
     {
-        if (DebugBotControl.Enabled && !Dead && !ActionsLocked) JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
+        if (!DebugBotControl.Enabled || Dead || ActionsLocked) return;
+        JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
+        if (target is SimEnemy enemy) enemy.NoteAttack(this);
     }
 
     public override void Tick(float deltaSeconds)

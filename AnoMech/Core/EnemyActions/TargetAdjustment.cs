@@ -62,6 +62,9 @@ public static class Targets
         return counted;
     });
 
+    // The caster before everyone the area caught, for a player their own action hits too.
+    public static readonly ITargetAdjustment CasterFirst = new Pick((ctx, hits) => hits.Where(h => h != ctx.Caster).Prepend(ctx.Caster));
+
     private static Pick Where(Func<EnemyActionContext, SimCharacter, bool> keep)
         => new((ctx, hits) => hits.Where(h => keep(ctx, h)));
 

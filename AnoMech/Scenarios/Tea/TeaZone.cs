@@ -11,6 +11,8 @@ public sealed class TeaZone : IZone
 {
     public static readonly TeaZone Instance = new();
 
+    // The first intermission, Limit Cut, runs to the P1 track.
+    public static readonly Phase P1 = new(Instance, "P1", Weather.FairSkies, Bgm.P1);
     public static readonly Phase I1 = new(Instance, "I1", Weather.FairSkies, Bgm.P1);
 
     // Arena slot 2 rests on Alexander Prime's floor from Temporal Stasis on.

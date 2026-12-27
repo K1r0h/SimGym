@@ -87,8 +87,9 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     public void UseAction(uint actionId, SimCharacter? target = null)
     {
         if (!this.IsAlive() || ActionsLocked) return;
-        PlayAction(actionId);
+        PlayAction(actionId, target: target);
         JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
+        if (target is SimEnemy enemy) enemy.NoteAttack(this);
     }
 
     public override void Despawn()
