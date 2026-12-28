@@ -220,10 +220,10 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         role.String = "Role:";
         roleIcon = Add(full, new SimpleImageNode
         {
-            Position = new Vector2(362, 57), Size = new Vector2(28, 28), TexturePath = "ui/uld/ContentsFinder.tex", TextureSize = new Vector2(28, 28),
+            Position = new Vector2(356, 57), Size = new Vector2(28, 28), TexturePath = "ui/uld/ContentsFinder.tex", TextureSize = new Vector2(28, 28),
             WrapMode = WrapMode.Stretch,
         });
-        roleName = Add(full, Text(396, 58, 70, 26, 23, MenuColors.Heading));
+        roleName = Add(full, Text(387, 58, 70, 26, 23, MenuColors.Heading));
         roleName.FontType = FontType.TrumpGothic;
 
         fightSwitch = Add(full, new SwitchPartNode { Text = "Fight", Part = SwitchPart.Left, Position = new Vector2(18, 97), Size = new Vector2(224, 24) });
