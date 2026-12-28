@@ -82,7 +82,7 @@ public class FruP5FullScenarioTests
             Assert.That(run.Passed, Is.True, run.ToString);
             Assert.That(status, Is.EqualTo(SessionStatus.Succeeded));
             Assert.That(alive, Is.EqualTo(8));
-            Assert.That(run.Elapsed, Is.InRange(276.2f, 279f));
+            Assert.That(run.Elapsed, Is.InRange(271f, 276.2f), "she dies before the enrage");
         });
     }
 
