@@ -421,6 +421,27 @@ public class FruDamageCheckTests
         });
     }
 
+    private static void Become(JobId job) => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+
+    [Test]
+    public void ARefreshTakesThePlaceOfTheTicksItRefreshes()
+    {
+        var bard = ActionDamage.Of((byte)JobId.Bard)!.Actions;
+        var done = Damage((_, boss) => { Become(JobId.Bard); Press(7406, boss); Press(7407, boss); Press(3560, boss); }, forSeconds: 5f);
+        Assert.That(done, Is.EqualTo(bard[7406].Damage + bard[7407].Damage + bard[3560].Damage + bard[3560].Dot!.Value.Tick).Within(3));
+    }
+
+    [Test]
+    public void WhatFightsForThePlayerNeedsNoTarget()
+        => Assert.That(Damage((_, _) => { Become(JobId.DarkKnight); Press(16472, null); }), Is.EqualTo(ActionDamage.Of((byte)JobId.DarkKnight)!.Actions[16472].Damage).Within(3));
+
+    [Test]
+    public void AJobWithoutNumbersIsAverage()
+    {
+        var played = Play(typeof(FruP3FullScenario), idle: true, mortalFrom: float.PositiveInfinity, probe: _ => Become(JobId.BlueMage));
+        Assert.That(played.Checks.Single(), Has.Property(nameof(CheckResult.Met)).True.And.Property(nameof(CheckResult.OwnIsAverage)).True);
+    }
+
     [Test]
     public void WithTheirActionsUnresolvedThePlayerIsAverage()
     {

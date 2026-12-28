@@ -165,13 +165,14 @@ public class TeaFullPullTests
     }
 
     [Test]
-    public void ThePaladinsNumbersFollowTheSync()
+    public void AJobsNumbersFollowTheSync()
     {
         FakeGame.Install();
         Assert.Multiple(() =>
         {
             Assert.That(ActionDamage.Of((byte)JobId.Paladin, 80)!.Actions[9].Damage, Is.LessThan(ActionDamage.Of((byte)JobId.Paladin)!.Actions[9].Damage / 5));
-            Assert.That(ActionDamage.Of((byte)JobId.Gunbreaker, 80), Is.Null, "counts as an average player");
+            Assert.That(ActionDamage.Of((byte)JobId.Gunbreaker, 80)!.Actions[16137].Damage, Is.LessThan(ActionDamage.Of((byte)JobId.Gunbreaker)!.Actions[16137].Damage / 5));
+            Assert.That(ActionDamage.Of((byte)JobId.BlueMage, 80), Is.Null, "counts as an average player");
             Assert.That(ActionDamage.Of((byte)JobId.Paladin, 100), Is.SameAs(ActionDamage.Of((byte)JobId.Paladin)));
         });
     }
