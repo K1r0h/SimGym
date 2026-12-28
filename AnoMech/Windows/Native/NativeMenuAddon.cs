@@ -123,7 +123,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
     // Survives closing the window.
     private bool showOptions;
-    private bool boundsLogged;
+    private int shows;
 
     protected override void Build()
     {
@@ -141,6 +141,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     protected override void Forget()
     {
         shownSignature = null;
+        shows = 0;
         always.Clear();
         full.Clear();
         fightTab.Clear();
@@ -164,9 +165,9 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         if (WindowNode is not { } window) return;
         window.Position = new Vector2(0, top);
         window.Size = size;
-        // The game takes no click outside this node, so it has to reach up over the bar.
-        window.CollisionNode.Position = new Vector2(0, -top);
-        window.CollisionNode.Size = Size;
+        // Or the game sizes it to the frame again.
+        window.CollisionNode.RemoveNodeFlags(NodeFlags.Fill);
+        KeepClickArea();
     }
 
     private T Add<T>(List<NodeBase> group, T node) where T : NodeBase
@@ -408,13 +409,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     public void Show(MenuView view, bool inInstance)
     {
         ShowCoachOnceLoaded();
-        var clicks = InternalAddon->WindowCollisionNode;
-        if (!boundsLogged && clicks is not null && WindowNode is { } own)
-        {
-            boundsLogged = true;
-            AtkCollisionNode* expected = own.CollisionNode;
-            Plugin.Log.Information($"[NativeMenu] Click area: own node {clicks == expected}, y {clicks->ScreenY - InternalAddon->Y}, height {clicks->Height}.");
-        }
+        KeepClickArea();
+        LogClickArea();
         // A stay's way out stays in reach, so Escape and the X leave it alone.
         RespectCloseAll = !inInstance;
         if (WindowNode is { } window && window.ShowCloseButton == inInstance) window.ShowCloseButton = !inInstance;
@@ -439,6 +435,26 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         ShowOptions(view);
         ShowFooter(view, ShowOptionGroups(view));
         InternalAddon->UpdateCollisionNodeList(false);
+    }
+
+    // The game takes no click outside the window's own collision node, so that has to cover the bar and all of the
+    // window under it. Anything that sizes the window sets it back to the frame alone.
+    private void KeepClickArea()
+    {
+        if (WindowNode is not { } window) return;
+        var above = new Vector2(0, compact ? 0 : -BarHeight);
+        if (window.CollisionNode.Position == above && window.CollisionNode.Size == Size) return;
+        if (shows > 0) Plugin.Log.Information($"[NativeMenu] The click area had become {window.CollisionNode.Position} {window.CollisionNode.Size}.");
+        window.CollisionNode.Position = above;
+        window.CollisionNode.Size = Size;
+    }
+
+    private void LogClickArea()
+    {
+        if (++shows is not (2 or 120)) return;
+        FFXIVClientStructs.FFXIV.Common.Math.Bounds area;
+        InternalAddon->GetWindowBounds(&area);
+        Plugin.Log.Information($"[NativeMenu] Click area {area.Pos1.X},{area.Pos1.Y} to {area.Pos2.X},{area.Pos2.Y}; window at {InternalAddon->X},{InternalAddon->Y}, {Size} x {InternalAddon->Scale}.");
     }
 
     private void ShowBar(MenuView view)
