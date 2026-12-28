@@ -57,11 +57,13 @@ public class FruP1FatebreakerScenarioTests
             .TeleportAt(14.1f, to: new(-6.5f, 2.7f))
             .ShouldKill(ActionId.Sinsmite, RegenHealer, MeleeDpsA);
 
+    // The bot counts as mitigated enough; FruTankMitigationTests has what a human needs.
     [Test]
-    public void TanksTogetherDieToBurnMark()
+    public void AnUnmitigatedTankWithTheOtherDiesToBurnMark()
         => Fatebreaker(OffTank)
+            .WithMitigationChecks()
             .TeleportAt(37.9f, to: new(4f, -18.8f))
-            .ShouldKill(ActionId.BurnMark, MainTank, OffTank);
+            .ShouldKill(ActionId.BurnMark, OffTank);
 
     [Test]
     public void NonTankNearestTheMarkDies()

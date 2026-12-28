@@ -50,11 +50,13 @@ public class FruP1TowersScenarioTests
             .TeleportAt(23.2f, to: new Vector2(6, 5))
             .ShouldKillSomeone(explosion);
 
+    // The bot counts as mitigated enough; FruTankMitigationTests has what a human needs.
     [Test]
-    public void TanksTooCloseTakeBothBurnMarks()
+    public void AnUnmitigatedTankTooCloseDiesToBothBurnMarks()
         => Towers(OffTank, knockback: false)
+            .WithMitigationChecks()
             .TeleportAt(24f, to: new Vector2(-6, 0))
-            .ShouldKill(ActionId.BurnMark, MainTank, OffTank);
+            .ShouldKill(ActionId.BurnMark, OffTank);
 
     [Test]
     public void StandingNearestTheMarkDies()

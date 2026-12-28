@@ -91,10 +91,11 @@ public static class FruActions
     public static readonly EnemyAction BurnMark = new(ActionId.BurnMark)
     {
         Cast = new() { AnimationLock = 0.6f },
-        // About 265k.
-        Effects = [Damage(VulnerableTo(StatusId.BurnMarkHit), AnyMitigation), ApplyStatus(StatusId.BurnMarkHit, 1f)],
+        // About 265k. Tanks who stand together take both, about 530k, and live on it: real pairs do so with
+        // half or more of it mitigated.
+        Effects = [Damage(VulnerableTo(StatusId.BurnMarkHit, requiredMitigation: 0.5f), AnyMitigation), ApplyStatus(StatusId.BurnMarkHit, 1f)],
         Timing = new() { ImpactDelay = 0.63f },
-        DeathExplanation = "the tanks take one Burn Mark each, 10y from everyone else",
+        DeathExplanation = "the tanks take one Burn Mark each, or both together with a lot of mitigation, 10y from everyone else",
     };
 
     public static readonly EnemyAction BlastingZone = new(ActionId.BlastingZone)

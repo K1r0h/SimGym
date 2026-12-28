@@ -88,6 +88,27 @@ public class FruTankMitigationTests
             Judge(lives, tank, ActionId.BurnMark, ping => Play(typeof(FruP1FullScenario), tank, at, pressed, ping));
     }
 
+    // The human stands with the other tank, so each takes both Burn Marks.
+    [TestCase(false)]
+    [TestCase(false, Rampart)]
+    [TestCase(false, Guardian)]
+    [TestCase(false, Rampart, HolySheltron)]
+    [TestCase(true, Rampart, Guardian)]
+    [TestCase(true, Guardian, HolySheltron)]
+    [TestCase(true, HallowedGround)]
+    public void BothBurnMarksOnTheTanksTogether(bool lives, params uint[] pressed)
+    {
+        foreach (var tank in new[] { MainTank, OffTank })
+        foreach (var at in new[] { 38.06f, 144.14f })
+        {
+            var other = tank == MainTank ? OffTank : MainTank;
+            Judge(lives, tank, ActionId.BurnMark, ping => Play(typeof(FruP1FullScenario), tank, at, pressed, ping, probe: p =>
+            {
+                if (p.Crossed(at - 0.1f)) p.Member(tank)!.SetPosition(p.Member(other)!.Position);
+            }));
+        }
+    }
+
     // -- P2 --
 
     [TestCase(false)]
