@@ -183,7 +183,7 @@ public class FruJpStratTests
     public void R2StaysSouthFromTheLinesToTheStacksUnlessTethered([Range(1, 40)] int seed)
     {
         var (bound, at) = Turn(seed, 19.2f, 20.8f, 24f, 28f, 33f);
-        if (bound.Contains(CasterDps)) Assert.Ignore("tethered");
+        if (bound.Contains(CasterDps)) return;
         Assert.That(at.Values.Select(spots => spots[CasterDps].Y), Is.All.GreaterThan(4f));
     }
 

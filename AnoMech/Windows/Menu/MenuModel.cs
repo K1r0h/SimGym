@@ -149,7 +149,7 @@ public sealed class MenuModel
         ReconcileStrat();
     }
 
-    // The same in every fight, however its strats are listed. JP comes last: some mechanics have none.
+    // The same in every fight, however its strats are listed.
     public static readonly string[] RegionOrder = ["NA", "EU", "JP"];
 
     // Distinct region labels from the strats' IScenarioAi.Group; empty = ungrouped. One RegionOrder doesn't know comes last.

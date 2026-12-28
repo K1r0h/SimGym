@@ -100,11 +100,11 @@ public class MenuModelTests
     [Test]
     public void ARegionWithoutStratsIsNotTaken()
     {
-        var scenario = catalog.Scenarios.First(s => s.AiStrats.Any(ai => ai.Group == "NA") && s.AiStrats.All(ai => ai.Group != "JP"));
+        var scenario = catalog.Scenarios.First(s => s.AiStrats.Any(ai => ai.Group == "NA"));
         model.Select(scenario);
         model.SelectStratGroup("NA");
         var strat = model.Strat;
-        model.SelectStratGroup("JP");
+        model.SelectStratGroup("KR");
         Assert.That((model.StratGroup, model.Strat), Is.EqualTo(("NA", strat)));
     }
 
