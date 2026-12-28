@@ -33,12 +33,17 @@ public static class TeaActions
     private static IEnemyActionEffect WaterDamage(Severity? severity = null)
         => new TankOrOtherEffect(Damage(TankWater, severity), Damage(Water, severity));
 
+    // The mitigation asked of a human tank comes from each hit's size in real pulls on level 80 sync, before
+    // mitigation and on 46.5k HP, less a little: the sim has no healers' shields or party mitigation to help. A tank
+    // who lives through a hit at full HP with nothing up isn't asked for any.
+
     // -- P1 --
     public static readonly EnemyAction LivingLiquidAttack = AutoAttack(ActionId.LivingLiquidAttack, 0.52f);
     public static readonly EnemyAction LiquidHandAttack = AutoAttack(ActionId.LiquidHandAttack, 0.53f);
     public static readonly EnemyAction JagdDollAttack = AutoAttack(ActionId.JagdDollAttack, 0.52f);
 
-    // Both cleaves are 90° wide: their tank takes them, anyone else in one dies.
+    // Both cleaves are 90° wide: their tank takes them, anyone else in one dies. Each is about 25.7k, 55% of a tank's
+    // HP: real tanks live through one at full HP on nothing.
     public static readonly EnemyAction FluidSwing = new(ActionId.FluidSwing)
     {
         Cast = new() { AnimationLock = 2.1f },
@@ -53,6 +58,13 @@ public static class TeaActions
         Area = new() { Size = MathF.PI / 4f },
         Effects = [On(OnlyCastTarget, Damage(TankBuster), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
         Timing = new() { ImpactDelay = 0.78f },
+    };
+
+    // On the tank Fluid Swing has just hit: the two come to about 51k, 1.1x a tank's HP. Any one button.
+    public static readonly EnemyAction FluidStrikeOnFluidSwing = FluidStrike with
+    {
+        Effects = [On(OnlyCastTarget, Damage(TankBuster.MinMit(0.08f)), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
+        DeathExplanation = "took Fluid Swing and Fluid Strike together",
     };
 
     public static readonly EnemyAction Cascade = Raidwide(ActionId.Cascade, 4.1f, 1.60f) with { Effects = [WaterDamage()] };
@@ -166,7 +178,7 @@ public static class TeaActions
 
     public static readonly EnemyAction Splash = Raidwide(ActionId.Splash, 1.1f, 0.54f) with { Effects = [WaterDamage()] };
 
-    // Its holder takes it; anyone else within 6y dies short of an invuln.
+    // Its holder takes it, about 39k, 84% of a tank's HP; anyone else within 6y dies short of an invuln.
     public static readonly EnemyAction Drainage = new(ActionId.Drainage)
     {
         Cast = new() { AnimationLock = 1.1f },
@@ -462,7 +474,7 @@ public static class TeaActions
         Timing = new() { ImpactDelay = 0.8f },
     };
 
-    // Shared by the two tanks.
+    // Shared by the two tanks, about 43k each: 92% of a tank's HP.
     public static readonly EnemyAction DoubleRocketPunch = new(ActionId.DoubleRocketPunch)
     {
         Cast = new() { AnimationLock = 2.1f },
@@ -560,10 +572,11 @@ public static class TeaActions
     // -- P3 --
     public static readonly EnemyAction AlexanderPrimeAttack = AutoAttack(ActionId.AlexanderPrimeAttack, 0.5f);
 
+    // About 64k, 1.38x a tank's HP.
     public static readonly EnemyAction ChasteningHeat = new(ActionId.ChasteningHeat)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 10f)],
+        Effects = [Damage(TankBuster.MinMit(0.25f)), ApplyStatus(StatusId.MagicVulnerabilityUp, 10f)],
         Timing = new() { ImpactDelay = 1.10f },
     };
 
@@ -597,7 +610,7 @@ public static class TeaActions
 
     public static readonly EnemyAction DivineJudgmentCountdown = Visual(ActionId.DivineJudgmentCountdown, 13.4f);
 
-    // On Physical Vulnerability Up the landing is a tank's to take: 22-29k on a tank, 43k on anyone else.
+    // On Physical Vulnerability Up the landing is a tank's to take: about 28k on a tank, 60% of their HP, 43k on anyone else.
     public static readonly EnemyAction SuperJumpLandingVulnerable = SuperJumpLanding with
     {
         Effects = [On(OnlyCastTarget, Damage(TankBuster)), On(ExceptCastTarget, Damage(Lethal))],

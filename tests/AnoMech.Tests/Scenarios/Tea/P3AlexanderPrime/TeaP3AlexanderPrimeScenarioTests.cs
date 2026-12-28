@@ -129,7 +129,10 @@ public class TeaP3AlexanderPrimeScenarioTests
         => AlexanderPrime(OffTank)
             .WithMitigationChecks()
             .FreezeAt(10f)
+            .At(10.5f, SentinelForChasteningHeat)
             .ShouldKill(ActionId.DivineSpear, OffTank);
+
+    private static void SentinelForChasteningHeat(ScenarioProbe p) => p.Member(OffTank)!.AddStatus(74, 15f);
 
     [Test]
     public void HolmgangOutlastsTheDivineSpears()
@@ -141,7 +144,11 @@ public class TeaP3AlexanderPrimeScenarioTests
             UserActionsEnabled = true,
             Overrides = o => Pin((TeaP3AlexanderPrimeStateOverrides)o),
             Takeovers = [new Takeover(10f, null)],
-            Probe = p => { if (p.Crossed(14.5f)) p.Member(OffTank)!.AddStatus(409, 10f); },
+            Probe = p =>
+            {
+                if (p.Crossed(10.5f)) SentinelForChasteningHeat(p);
+                if (p.Crossed(14.5f)) p.Member(OffTank)!.AddStatus(409, 10f);
+            },
         });
         Assert.That(run.Passed, run.ToString);
     }

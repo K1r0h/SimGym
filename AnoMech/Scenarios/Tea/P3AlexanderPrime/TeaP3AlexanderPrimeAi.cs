@@ -417,8 +417,22 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
     private Vector2 SevenWaitsForSecondSoak => Mirrored ? new(-17.5f, -3.0f) : new(-18.0f, 1.5f);
     private Vector2 EightWaitsForSecondSoak => Mirrored ? new(18.5f, 2.5f) : new(18.3f, -3.0f);
 
+    private Vector2 HitSpot(int number) => number switch
+    {
+        1 or 5 => NorthWestDot,
+        2 or 6 => NorthEastDot,
+        3 or 7 => SouthWestSlashSpot,
+        _ => SouthEastChargeSpot,
+    };
+
     private void PlanWormhole()
     {
+        if (TeaP3AlexanderPrimePractice.Covers(state.Practice, WormholeRoom.IntoThePhase + 24f))
+        {
+            var startsAt = startedAt + WormholeRoom.IntoThePhase;
+            WormholeRoom.Make(world, startsAt, state.Numbers, Mirrored, () => state.Objects.CruiseChaser, () => state.Objects.BruteJustice,
+                state.Objects.Chakrams, HitSpot).Start(startsAt);
+        }
         At(132.95f, TakeNumberSpots);
         At(133.75f, StepOutOfChakramLines);
         At(134.8f, StepOutOfChakramLines);

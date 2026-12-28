@@ -43,6 +43,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private const byte HandOfPartingTell = 20;
     // A provoked boss turns to its new tank 1.1-1.6s after the press.
     private const float ProvokeTurnSeconds = 1.3f;
+    private const float SwipesTogether = 1f;
     // A doll fed at this HP or more sets off a lethal Reducible Complexity.
     private const float DollFeedHp = 0.25f;
 
@@ -81,6 +82,8 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private readonly Dictionary<SimCharacter, float> dropsy = [];
     private PartyRole livingLiquidTank = PartyRole.MainTank;
     private PartyRole liquidHandTank = PartyRole.OffTank;
+    private SimCharacter? swungAt;
+    private float swungAtTime;
     private bool liquidHandWalks;
     private byte handMechanic;
     private float bossProteanFacing;
@@ -107,6 +110,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         dropsy.Clear();
         livingLiquidTank = PartyRole.MainTank;
         liquidHandTank = PartyRole.OffTank;
+        swungAt = null;
         liquidHandWalks = false;
         outburst = false;
         livingLiquidDead = over = false;
@@ -400,10 +404,18 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     }
 
     private void FluidSwing()
-        => state.Objects.LivingLiquid?.Cast(TeaActions.FluidSwing, LivingOrNext(livingLiquidTank));
+    {
+        (swungAt, swungAtTime) = (LivingOrNext(livingLiquidTank), world.Events.Elapsed);
+        state.Objects.LivingLiquid?.Cast(TeaActions.FluidSwing, swungAt);
+    }
 
+    // The tank who holds both takes them within a quarter second, too fast for a heal between.
     private void FluidStrike()
-        => state.Objects.LiquidHand?.Cast(TeaActions.FluidStrike, LivingOrNext(liquidHandTank));
+    {
+        var tank = LivingOrNext(liquidHandTank);
+        var both = tank is not null && tank == swungAt && world.Events.Elapsed - swungAtTime < SwipesTogether;
+        state.Objects.LiquidHand?.Cast(both ? TeaActions.FluidStrikeOnFluidSwing : TeaActions.FluidStrike, tank);
+    }
 
     // Parting when the bosses stand apart at the tell, Prayer when close.
     private void ShowHandTell()
