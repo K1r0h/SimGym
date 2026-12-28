@@ -1,0 +1,138 @@
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+using AnoMech.Scenarios.Tea.P1LivingLiquid;
+using AnoMech.Scenarios.Tea.P3AlexanderPrime;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.TeaConstants;
+
+namespace AnoMech.Tests;
+
+// The hits that ask a human tank for mitigation, and those that real tanks live through without. The numbers behind
+// the thresholds are in TeaActions.
+public class TeaTankMitigationTests
+{
+    private const uint HallowedGround = 30, Rampart = 7531, Sentinel = 17, Sheltron = 3542, DivineVeil = 3540;
+    private static readonly int[] Pings = [0, 80];
+    private const float Lead = 2f;
+
+    private static ScenarioRun Play(Type scenario, PartyRole tank, float hitAt, uint[] pressed, int pingMs, float lasts = 0f)
+        => ScenarioRun.Execute(scenario, 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = tank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = hitAt + lasts + 1.5f,
+            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+            Takeovers = [new Takeover(hitAt - 0.3f, null)],
+            Probe = p =>
+            {
+                for (var i = 0; i < pressed.Length; i++)
+                    if (p.Crossed(hitAt - Lead + 0.1f * i)) JobActions.ApplyEffects(p.Member(tank)!, pressed[i], (ulong)p.Member(tank)!.GameObjectId, new Random(1));
+            },
+        });
+
+    private static void Judge(bool lives, PartyRole tank, uint actionId, Func<int, ScenarioRun> play)
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var pingMs in Pings)
+            {
+                var run = play(pingMs);
+                Assert.That(run.Failure, Is.Null);
+                Assert.That(run.Deaths.Where(d => d.Role == tank).Select(d => d.ActionId), lives ? Is.Empty : Is.EqualTo(new uint?[] { actionId }), () => $"ping {pingMs}: {run}");
+            }
+        });
+    }
+
+    // -- P1 --
+
+    private const float FirstSwing = 10.15f, BothSwipes = 36.61f, ThirdSwing = 55.61f, ThirdStrike = 55.85f;
+
+    // One swipe is 55% of a tank's HP.
+    [Test]
+    public void OneSwipeAloneIsSurvivable()
+    {
+        foreach (var at in new[] { FirstSwing, ThirdSwing })
+            Judge(true, MainTank, ActionId.FluidSwing, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, at, [], ping));
+        Judge(true, OffTank, ActionId.FluidStrike, ping => Play(typeof(TeaP1LivingLiquidScenario), OffTank, ThirdStrike, [], ping));
+    }
+
+    // MT provokes Liquid Hand for the second pair of them and holds both.
+    [TestCase(false)]
+    [TestCase(true, Rampart)]
+    [TestCase(true, Sentinel)]
+    [TestCase(true, Sheltron)]
+    [TestCase(true, HallowedGround)]
+    public void BothSwipesOnOneTank(bool lives, params uint[] pressed)
+        => Judge(lives, MainTank, ActionId.FluidStrike, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, BothSwipes, pressed, ping));
+
+    // -- P3 --
+
+    private const float FirstChastening = 11.9f, SecondChastening = 101.36f;
+
+    private static PartyRole ChastenedAt(float at) => at == FirstChastening ? OffTank : MainTank;
+
+    [TestCase(false)]
+    [TestCase(false, Rampart)]
+    [TestCase(false, DivineVeil)]
+    [TestCase(true, Sentinel)]
+    [TestCase(true, Rampart, Sheltron)]
+    [TestCase(true, HallowedGround)]
+    public void ChasteningHeat(bool lives, params uint[] pressed)
+    {
+        foreach (var at in new[] { FirstChastening, SecondChastening })
+            Judge(lives, ChastenedAt(at), ActionId.ChasteningHeat, ping => Play(typeof(TeaP3AlexanderPrimeScenario), ChastenedAt(at), at, pressed, ping));
+    }
+
+    // Each tank's long cooldown alone, or Rampart with the short one, as the buttons are at level 80.
+    [TestCase(74)]          // Sentinel
+    [TestCase(1191, 728)]   // Rampart, Sheltron
+    [TestCase(89)]          // Vengeance
+    [TestCase(1191, 735)]   // Rampart, Raw Intuition
+    [TestCase(747)]         // Shadow Wall
+    [TestCase(1191, 746)]   // Rampart, Dark Mind
+    [TestCase(1834)]        // Nebula
+    [TestCase(1191, 1840)]  // Rampart, Heart of Stone
+    public void EveryTankHasEnoughForChasteningHeat(params int[] statuses)
+        => Assert.That(Mitigation.Effective(statuses.Select(s => (ushort)s), new DamageType(5, 0)), Is.GreaterThanOrEqualTo(0.25f));
+
+    private static readonly Dictionary<uint, float> Recast = new() { [HallowedGround] = 420f, [Rampart] = 90f, [Sentinel] = 120f, [Sheltron] = 5f };
+
+    // The strat has OT take the first Chastening Heat with its Divine Spears and MT the second. The spears, on Chastening
+    // Heat's vulnerability, take the invulnerability.
+    private static readonly (float At, uint Action)[] OffTankPlan = [(9.9f, Sentinel), (14.5f, HallowedGround)];
+    private static readonly (float At, uint Action)[] MainTankPlan = [(99.4f, Rampart), (99.6f, Sheltron), (104f, HallowedGround)];
+
+    private static readonly float[] HitsAt = [FirstChastening, 15.37f, 17.46f, 19.56f, SecondChastening, 106.83f, 108.93f, 111.03f];
+
+    private static ScenarioRun Phase(PartyRole tank, (float At, uint Action)[] plan)
+        => ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = tank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = 113f,
+            Probe = p =>
+            {
+                foreach (var press in plan)
+                    if (p.Crossed(press.At)) JobActions.ApplyEffects(p.Member(tank)!, press.Action, 0, new Random(1));
+                // The player counts as a human while the hits are decided, and follows the strat the rest of the time.
+                DebugBotControl.Enabled = !HitsAt.Any(at => MathF.Abs(p.Time - at) < 0.15f);
+            },
+        });
+
+    [TestCase(OffTank)]
+    [TestCase(MainTank)]
+    public void APaladinsCooldownsCoverAlexanderPrime(PartyRole tank)
+    {
+        var plan = tank == OffTank ? OffTankPlan : MainTankPlan;
+        foreach (var group in plan.GroupBy(press => press.Action))
+        foreach (var (first, second) in group.Zip(group.Skip(1)))
+            Assert.That(second.At - first.At, Is.GreaterThanOrEqualTo(Recast[group.Key]), $"action {group.Key} at {second.At}");
+        var run = Phase(tank, plan);
+        Assert.That(run.Passed, Is.True, run.ToString);
+        Assert.That(Phase(tank, []).Deaths[0].ActionId, Is.EqualTo(ActionId.ChasteningHeat), "and without them");
+    }
+}
