@@ -5,11 +5,12 @@
     "InternalName": "SimGym",
     "Punchline": "Practice raid mechanics with bots. Go to an inn and start.",
     "Description": "Unofficial fork of AnoMech by Anomek. Spawns fake party members and bosses client-side so you can practice raid mechanics without a full party.",
-    "AssemblyVersion": "0.3.3.0",
+    "AssemblyVersion": "0.4.0.0",
     "RepoUrl": "https://github.com/K1r0h/SimGym",
     "ApplicableVersion": "any",
     "Tags": [
       "fru",
+      "tea",
       "ultimate",
       "practice",
       "simulator"
@@ -22,6 +23,6 @@
     "DownloadLinkTesting": "https://github.com/K1r0h/SimGym/releases/latest/download/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": "1798389766"
+    "LastUpdate": "1798416736"
   }
 ]

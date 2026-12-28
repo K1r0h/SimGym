@@ -7,18 +7,22 @@ the simulator it runs on and are credited below. Please don't ask them for suppo
 license, AGPL-3.0-or-later.
 
 **This is an early test version.** What SimGym adds:
-- Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA strats
+- Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA or EU strats
+- The Epic of Alexander (Ultimate) as one pull or by phase, on NA, EU or JP strats
+- **experimental:** the buttons of all 21 jobs, with their cooldowns, gauges and combos
 - a countdown before a full pull, timed like the real fight
 - bots that move more like people (Perfect, Human or Messy), with random looks
 - bots that face the boss, carry weapons and play their job's rotation
-- bosses with HP, and enrages that wipe you when the damage falls short (you can turn this off)
+- bosses with HP that die when it runs out, and enrages that wipe you when the damage falls short (you can turn this off)
 - a pause button, also as `/simgym pause`
 - working tank stances, Passage of Arms, Provoke and Shirk
 - simulated ping and real animation locks
 - big tank hits that kill you without enough mitigation
 - a menu in the game's own style
+- an anonymous bug report form
 
-The menu lists only Futures Rewritten for now, and there is no multiplayer.
+The menu lists only these two fights for now, and there is no multiplayer. Heals don't restore real HP yet, and only
+Paladin has real damage numbers. The EU strats for Futures Rewritten still need a check by someone who raids on EU.
 
 ---
 
@@ -62,7 +66,7 @@ As this feature is still in beta, some edge cases and less common interactions m
 
 
 ## Scenarios in the code
-Carried over from AnoMech, with their authors. All but Futures Rewritten are hidden in the menu until they are checked in SimGym.
+Carried over from AnoMech, with their authors. All but Futures Rewritten and The Epic of Alexander are hidden in the menu until they are checked in SimGym.
 
 All using default NA pf strats unless noted otherwise:
 - Dancing Mad (Ultimate)
