@@ -28,8 +28,7 @@ internal sealed record MenuActions(
 // only changed after that; the game frees them with the window.
 internal sealed unsafe class NativeMenuAddon : WindowAddon
 {
-    // The bar on top and the window under it. The game's Duty Finder is made the same way: its bar lies within
-    // its own bounds, which is what lets it take clicks.
+    // The bar on top and the window under it, as in the game's Duty Finder.
     public static readonly Vector2 FullSize = new(482, 698);
     private static readonly Vector2 CompactSize = new(336, 160);
 
@@ -124,6 +123,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
     // Survives closing the window.
     private bool showOptions;
+    private bool boundsLogged;
 
     protected override void Build()
     {
@@ -164,6 +164,9 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         if (WindowNode is not { } window) return;
         window.Position = new Vector2(0, top);
         window.Size = size;
+        // The game takes no click outside this node, so it has to reach up over the bar.
+        window.CollisionNode.Position = new Vector2(0, -top);
+        window.CollisionNode.Size = Size;
     }
 
     private T Add<T>(List<NodeBase> group, T node) where T : NodeBase
@@ -184,12 +187,6 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     {
         bar = new ResNode { Position = BarAt, Size = BarSize };
         AddNode(bar);
-        // Under the buttons, so a click beside them doesn't fall through to the game.
-        new CollisionNode
-        {
-            Size = BarSize,
-            NodeFlags = NodeFlags.Visible | NodeFlags.Enabled | NodeFlags.HasCollision | NodeFlags.RespondToMouse | NodeFlags.EmitsEvents,
-        }.AttachNode(bar);
         new BarNode { Size = BarSize }.AttachNode(bar);
         new CircleButtonNode
         {
@@ -402,6 +399,13 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     public void Show(MenuView view, bool inInstance)
     {
         ShowCoachOnceLoaded();
+        var clicks = InternalAddon->WindowCollisionNode;
+        if (!boundsLogged && clicks is not null && WindowNode is { } own)
+        {
+            boundsLogged = true;
+            AtkCollisionNode* expected = own.CollisionNode;
+            Plugin.Log.Information($"[NativeMenu] Click area: own node {clicks == expected}, y {clicks->ScreenY - InternalAddon->Y}, height {clicks->Height}.");
+        }
         // A stay's way out stays in reach, so Escape and the X leave it alone.
         RespectCloseAll = !inInstance;
         if (WindowNode is { } window && window.ShowCloseButton == inInstance) window.ShowCloseButton = !inInstance;
