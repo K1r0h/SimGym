@@ -12,7 +12,7 @@ public sealed class FruP2IntermissionScenario : IScenario
     public string Name => "Intermission";
     public IPhase Phase => FruZone.P2;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2IntermissionAi(), new FruP2IntermissionAi(lpdu: true)];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2IntermissionAi(), new FruP2IntermissionAi(lpdu: true), new FruP2IntermissionAi(jp: true)];
 
     public ScenarioSettings Settings => new(FruP2IntermissionSettings.Describe(overrides));
     public object SettingsOverrides => overrides;

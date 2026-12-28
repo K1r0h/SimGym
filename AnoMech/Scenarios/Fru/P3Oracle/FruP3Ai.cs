@@ -17,11 +17,12 @@ public sealed class FruP3Ai(string name, string group, IScenarioAi<FruP3Ultimate
     : IScenarioAi<FruP3State>
 {
     public static FruP3Ai Na() => new("NA · Priority", "NA", new FruP3UltimateRelativityAi(), new FruP3ApocalypseAi());
-    public static FruP3Ai Jp() => new("JP · Mana", "JP", new FruP3UltimateRelativityJpAi(), new FruP3ApocalypseJpAi());
+    public static FruP3Ai Jp() => new("JP · Mana", "JP", new FruP3UltimateRelativityJpAi(), new FruP3ApocalypseJpAi(), tanksShareBlackHalo: true);
     public static FruP3Ai Lpdu() => new("EU", "EU", new FruP3UltimateRelativityAi(lpdu: true), new FruP3ApocalypseJpAi(lpdu: true), tanksShareBlackHalo: true);
 
     public string Name => name;
     public string Group => group;
+    public IReadOnlyList<IScenarioAi> Parts => [relativity, apocalypse];
 
     private static readonly Dictionary<PartyRole, Vector2> ArrivalSpots = new()
     {

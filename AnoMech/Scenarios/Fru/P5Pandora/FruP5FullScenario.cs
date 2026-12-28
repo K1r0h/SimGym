@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Fru.P5Pandora;
 
 // All of P5 on its real timeline, to the end of the enrage. The clock's zero is 10s before the first
 // Fulgent Blade.
-// UNVERIFIED: the JP party's spots between the mechanics, which are the NA party's.
+// The spots between the mechanics are one for every region: main tank north, party south of her. UNVERIFIED for JP: the distances.
 public sealed class FruP5FullScenario : IScenario
 {
     public string Name => "Full phase";

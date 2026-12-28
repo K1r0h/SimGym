@@ -3,6 +3,7 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Fru.P5FulgentBlade;
 
+// The same as NA on purpose: in and out of the diamond, then MT H1 D1 D3 left and ST H2 D2 D4 right of her, facing her.
 public sealed class FruP5FulgentBladeJpAi : IScenarioAi<FruP5FulgentBladeState>
 {
     public string Name => "JP · Mana";

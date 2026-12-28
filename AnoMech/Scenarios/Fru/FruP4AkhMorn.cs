@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
@@ -9,15 +10,25 @@ using AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 namespace AnoMech.Scenarios.Fru;
 
 // The Akh Morns of P4. The Usurper's stack is on the main tank. 7-1 leaves one tank alone with a
-// stack; in 6-2 both tanks share the Usurper's and the other six take the Oracle's in the middle.
-// A strat that plays them as light parties when nothing is set, west and east of the middle.
-public interface IFruP4LightPartyAkhMorn
+// stack; in 6-2 both tanks share the Usurper's and the other six take the Oracle's in the middle; light
+// parties stand west and east of the middle.
+public enum FruP4AkhMornWay
 {
-    bool LightPartyAkhMorn { get; }
+    SixTwo,
+    SevenOne,
+    LightParties,
+}
+
+// How a strat plays them when nothing is set; one that doesn't say plays 6-2.
+public interface IFruP4AkhMornStrat
+{
+    FruP4AkhMornWay AkhMornWay { get; }
 }
 
 internal static class FruP4AkhMorn
 {
+    public static FruP4AkhMornWay WayOf(IScenarioAi? ai) => (ai as IFruP4AkhMornStrat)?.AkhMornWay ?? FruP4AkhMornWay.SixTwo;
+
     // On the C marker.
     private static readonly Vector3 TanksSpot = new(0, 0, 10f);
 
@@ -47,6 +58,6 @@ internal static class FruP4AkhMorn
 
     // Not a roll: the first choice is what the selected strat plays.
     public static ScenarioSetting Setting(Func<bool?> get, Action<bool?> set)
-        => new("Akh Morn", ["6-2; EU: 4-4", "7-1", "6-2 (both tanks on C)"], () => get() switch { null => 0, false => 1, true => 2 },
+        => new("Akh Morn", ["6-2; EU: 4-4; JP: 7-1", "7-1", "6-2 (both tanks on C)"], () => get() switch { null => 0, false => 1, true => 2 },
             index => set(index switch { 1 => false, 2 => true, _ => null }));
 }

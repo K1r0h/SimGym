@@ -13,7 +13,7 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Scenarios.Fru.P4UsurperAndOracle;
 
 public sealed class FruP4Ai(string name, string group, IScenarioAi<FruP4DarklitDragonsongState> darklit, IScenarioAi<FruP4CrystallizeTimeState> crystallize)
-    : IScenarioAi<FruP4State>, IFruP4LightPartyAkhMorn
+    : IScenarioAi<FruP4State>, IFruP4AkhMornStrat
 {
     public static FruP4Ai Na() => new("NA", "NA", new FruP4DarklitDragonsongAi(playerBaitsSomberDance: false), new FruP4CrystallizeTimeAi());
     public static FruP4Ai NaPlayerTakesSomberDance() => new("NA · you take Somber Dance", "NA", new FruP4DarklitDragonsongAi(playerBaitsSomberDance: true), new FruP4CrystallizeTimeAi());
@@ -24,7 +24,8 @@ public sealed class FruP4Ai(string name, string group, IScenarioAi<FruP4DarklitD
     public string Name => name;
     public string Group => group;
 
-    public bool LightPartyAkhMorn => (crystallize as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true;
+    public IReadOnlyList<IScenarioAi> Parts => [darklit, crystallize];
+    public FruP4AkhMornWay AkhMornWay => FruP4AkhMorn.WayOf(crystallize);
 
     internal IScenarioAi<FruP4CrystallizeTimeState> Crystallize => crystallize;
 

@@ -12,7 +12,7 @@ public sealed class FruP2MirrorMirrorScenario : IScenario
     public string Name => "Mirror, Mirror";
     public IPhase Phase => FruZone.P2;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2MirrorMirrorAi(), new FruP2MirrorMirrorAi(lpdu: true)];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP2MirrorMirrorAi(), new FruP2MirrorMirrorAi(lpdu: true), new FruP2MirrorMirrorAi(jp: true)];
 
     public ScenarioSettings Settings => new(FruP2MirrorMirrorSettings.Describe(overrides));
     public object SettingsOverrides => overrides;

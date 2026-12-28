@@ -28,7 +28,7 @@ public sealed class FruP4FullScenario : IScenario
     public void Run(SimWorld world, int? selectedAi)
     {
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (FruP4Ai)AiStrats[idx] : null;
-        var state = new FruP4State(world.Rng, world.Party.PlayerRole, overrides, (ai as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true);
+        var state = new FruP4State(world.Rng, world.Party.PlayerRole, overrides, FruP4AkhMorn.WayOf(ai));
         ai?.Run(state, world);
 
         darklit = null;

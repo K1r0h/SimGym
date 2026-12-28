@@ -7,7 +7,7 @@ the simulator it runs on and are credited below. Please don't ask them for suppo
 license, AGPL-3.0-or-later.
 
 **This is an early test version.** What SimGym adds:
-- Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA or EU strats
+- Futures Rewritten (Ultimate) as one pull from P1 to P5, or any phase or mechanic alone, on NA, EU or JP strats
 - The Epic of Alexander (Ultimate) as one pull or by phase, on NA, EU or JP strats
 - **experimental:** the buttons of all 21 jobs, with their cooldowns, gauges and combos
 - a countdown before a full pull, timed like the real fight

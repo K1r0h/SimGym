@@ -31,12 +31,12 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt, bool lp
     private static readonly int[] Clocks = [0, 2, 6, 4, 5, 3, 7, 1];
     private static readonly int[] WallClocks = [0, 1, 6, 4, 5, 3, 7, 2];
 
-    private sealed record ConeRadii(float[] Bait, float[] Resolve);
+    internal sealed record ConeRadii(float[] Bait, float[] Resolve);
 
-    private static readonly ConeRadii OpenerPairs = new([6.8f, 5.5f, 7f, 8.5f, 6.4f, 6.8f, 8.2f, 6.4f], [7.2f, 5.9f, 7.2f, 7.5f, 6.6f, 7.3f, 7.8f, 7.1f]);
+    internal static readonly ConeRadii OpenerPairs = new([6.8f, 5.5f, 7f, 8.5f, 6.4f, 6.8f, 8.2f, 6.4f], [7.2f, 5.9f, 7.2f, 7.5f, 6.6f, 7.3f, 7.8f, 7.1f]);
     private static readonly ConeRadii OpenerSpread = new([6f, 5.5f, 14.5f, 13.3f, 6.3f, 6.7f, 13.6f, 11.4f], [6f, 5.9f, 17.4f, 13.5f, 6.4f, 7f, 15f, 16.3f]);
 
-    private static readonly ConeRadii ImagePairs = new([10.2f, 10f, 7.1f, 4.5f, 7.5f, 8.8f, 10f, 10f], [10.3f, 9.6f, 7.9f, 7.8f, 7.5f, 9f, 9.7f, 9.8f]);
+    internal static readonly ConeRadii ImagePairs = new([10.2f, 10f, 7.1f, 4.5f, 7.5f, 8.8f, 10f, 10f], [10.3f, 9.6f, 7.9f, 7.8f, 7.5f, 9f, 9.7f, 9.8f]);
     private static readonly ConeRadii ImageSpread = new([6.4f, 10f, 8.3f, 5.1f, 7.4f, 8.8f, 13.1f, 12.9f], [6.3f, 7.2f, 17f, 12.1f, 6.3f, 7.1f, 15.9f, 16.5f]);
 
     private static readonly ConeRadii LpduImageSpread = new([6.4f, 10f, 8.3f, 9f, 7.4f, 7.4f, 13.1f, 12.9f], [6.3f, 6.3f, 13.5f, 14f, 6.3f, 6.3f, 13.5f, 13.5f]);
@@ -47,7 +47,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt, bool lp
     private static readonly Vector2[] WallSpots =
         [new(1f, -18.8f), new(13.2f, -13.5f), new(-16f, 0), new(0, 16.1f), new(-13.1f, 13.1f), new(13.2f, 13.1f), new(-13.5f, -13.5f), new(16.1f, 0)];
 
-    private static readonly Vector2[] PartySpots =
+    internal static readonly Vector2[] PartySpots =
         [new(0, -5.1f), new(1.2f, -6.2f), new(-1.4f, 4.8f), new(0.2f, 5.5f), new(-0.2f, 5.2f), new(0.6f, 4.8f), new(0, 5.6f), new(1.2f, 5.4f)];
 
     private static readonly PartyRole[] FixedSoakers = [PartyRole.RegenHealer, PartyRole.CasterDps, PartyRole.ShieldHealer];
@@ -287,7 +287,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt, bool lp
 
     private bool DodgesClockwise(PartyRole role, bool pairs) => role.IsDps() || role == PartyRole.ShieldHealer && !pairs && !lpdu;
 
-    private static Vector2 Spot(float octant, float radius)
+    internal static Vector2 Spot(float octant, float radius)
     {
         var point = Point(octant, radius);
         return new Vector2(point.X, point.Z);

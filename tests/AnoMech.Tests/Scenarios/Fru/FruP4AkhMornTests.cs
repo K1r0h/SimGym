@@ -14,15 +14,11 @@ public class FruP4AkhMornTests
         [Values(typeof(FruP4DarklitDragonsongScenario), typeof(FruP4CrystallizeTimeScenario))] Type scenario,
         [Values(0, 1)] int strat, [Range(1, 10)] int seed)
     {
+        if (((IScenario)Activator.CreateInstance(scenario)!).AiStrats[strat].Group != "NA") return;
         var at = scenario == typeof(FruP4DarklitDragonsongScenario) ? 58f : 69.2f;
         var spots = new Dictionary<PartyRole, Vector3>();
         var run = ScenarioRun.Execute(scenario, strat, seed, new ScenarioRunOptions
         {
-            Overrides = o =>
-            {
-                if (o is FruP4DarklitDragonsongStateOverrides darklit) darklit.SixTwoAkhMorn = null;
-                if (o is FruP4CrystallizeTimeStateOverrides crystallize) crystallize.SixTwoAkhMorn = null;
-            },
             Probe = p =>
             {
                 if (!p.Crossed(at)) return;

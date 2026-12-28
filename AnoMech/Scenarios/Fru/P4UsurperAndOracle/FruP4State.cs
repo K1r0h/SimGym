@@ -17,13 +17,13 @@ public sealed class FruP4State
     private readonly PartyRole firstMornAfahTarget;
     private readonly PartyRole secondMornAfahTarget;
 
-    public FruP4State(Rng rng, PartyRole playerRole, FruP4StateOverrides overrides, bool lightPartyAkhMorn = false)
+    public FruP4State(Rng rng, PartyRole playerRole, FruP4StateOverrides overrides, FruP4AkhMornWay akhMorn = FruP4AkhMornWay.SixTwo)
     {
         // One party plays both Akh Morns the same way.
         overrides.Darklit.SixTwoAkhMorn = overrides.SixTwoAkhMorn;
         overrides.Crystallize.SixTwoAkhMorn = overrides.SixTwoAkhMorn;
-        Darklit = new(rng, overrides.Darklit, lightPartyAkhMorn);
-        Crystallize = new(rng, playerRole, overrides.Crystallize, lightPartyAkhMorn);
+        Darklit = new(rng, overrides.Darklit, akhMorn);
+        Crystallize = new(rng, playerRole, overrides.Crystallize, akhMorn);
         UsurperArrivesNorth = overrides.UsurperArrivesNorth ?? rng.NextBool();
         Darklit.UsurperFromNorth = UsurperArrivesNorth;
         // UNVERIFIED: how retail picks; with the whole party in it the logs don't tell.

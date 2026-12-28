@@ -13,7 +13,8 @@ using Actions = AnoMech.Scenarios.Fru.FruActions;
 namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
 // What the pieces of P1 share: the clock, the Fatebreaker and his images, and the mechanics he repeats.
-internal sealed class FruP1Stage(SimWorld world, float startsAt)
+// In JP the off tank takes him at the first Powder Mark Trail and so gets the second; else the main tank gets both.
+internal sealed class FruP1Stage(SimWorld world, float startsAt, bool tanksSwapAtTheFirstMark = false)
 {
     public static readonly Placement Center = new(Vector3.Zero, MathF.PI);
 
@@ -22,10 +23,12 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
     private const float ChargeLandsAfter = 1f;
     // The Burnt Strikes are aimed from this far behind whoever swings them.
     private const float LineReach = 40f;
+    private const float FirstSwapAt = 22.6f;
+    private const float SecondSwapAt = 127.3f;
 
     public SimWorld World => world;
     public SimEnemy? Fatebreaker { get; private set; }
-    public FruTankHold Hold { get; } = new(world, PartyRole.MainTank);
+    public FruTankHold Hold { get; } = new(world, tanksSwapAtTheFirstMark && startsAt > FirstSwapAt ? PartyRole.OffTank : PartyRole.MainTank);
 
     private SimCharacter? marked;
 
@@ -121,6 +124,14 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt)
         image?.Cast(strike, origin);
         image?.CastFromHelper(followUp, origin, at: from);
     }
+
+    public void SwapTanksAfterTheFirstMark()
+    {
+        if (tanksSwapAtTheFirstMark) At(Judging.None, FirstSwapAt, () => Hold.SwapTo(PartyRole.OffTank));
+    }
+
+    public void SwapTanksAfterTheSecondMark()
+        => At(Judging.None, SecondSwapAt, () => Hold.SwapTo(tanksSwapAtTheFirstMark ? PartyRole.MainTank : PartyRole.OffTank));
 
     public void PowderMarkTrail()
     {

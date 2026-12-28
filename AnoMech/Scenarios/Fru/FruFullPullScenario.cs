@@ -16,5 +16,5 @@ public sealed class FruFullPullScenario() : ScenarioChain("Full pull", FruZone.F
 {
     // In 91 pulls the first Cyclonic Break's cast began 7.0s (6.2 to 7.3) after the countdown ran out; it is at 5s on Phase 1's clock.
     protected override float FirstLegStartsAfterPull => 2f;
-    protected override PullFormation FirstLegFormation => FruP1FatebreakerAi.PullFormation;
+    protected override PullFormation FirstLegFormation(string? region) => region == "JP" ? FruP1FatebreakerJpAi.PullFormation : FruP1FatebreakerAi.PullFormation;
 }

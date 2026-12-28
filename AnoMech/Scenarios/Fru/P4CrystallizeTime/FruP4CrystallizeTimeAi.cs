@@ -14,11 +14,11 @@ namespace AnoMech.Scenarios.Fru.P4CrystallizeTime;
 
 internal enum CrystallizeTimeAssignment { AeroWest, IceWest, Eruption, Ice, Darkness, Water, AeroEast, IceEast }
 
-public sealed class FruP4CrystallizeTimeAi(bool lpdu = false) : IScenarioAi<FruP4CrystallizeTimeState>, IFruP4LightPartyAkhMorn
+public sealed class FruP4CrystallizeTimeAi(bool lpdu = false) : IScenarioAi<FruP4CrystallizeTimeState>, IFruP4AkhMornStrat
 {
     public string Name => lpdu ? "EU" : "NA priority";
     public string Group => lpdu ? "EU" : "NA";
-    public bool LightPartyAkhMorn => lpdu;
+    public FruP4AkhMornWay AkhMornWay => lpdu ? FruP4AkhMornWay.LightParties : FruP4AkhMornWay.SixTwo;
 
     private const float RunSpeed = 6f;
     private const float ReferenceScale = 10f / 23.74f;

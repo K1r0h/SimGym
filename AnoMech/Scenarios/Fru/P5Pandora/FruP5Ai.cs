@@ -21,6 +21,7 @@ public sealed class FruP5Ai(string name, string group, Func<IScenarioAi<FruP5Ful
 
     public string Name => name;
     public string Group => group;
+    public IReadOnlyList<IScenarioAi> Parts => [fulgentBlade(), paradiseRegained()];
 
     private static readonly Dictionary<PartyRole, Vector2> LineUpSpots = new()
     {

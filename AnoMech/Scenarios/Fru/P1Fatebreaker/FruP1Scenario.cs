@@ -28,7 +28,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
     public ScenarioScope Scope => parts == FruP1Parts.All ? ScenarioScope.FullPhase : ScenarioScope.Mechanic;
     public float BgmSecondsAtStart => startsAt;
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt), new FruP1FatebreakerAi(parts, startsAt, lpdu: true)];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new FruP1FatebreakerAi(parts, startsAt), new FruP1FatebreakerAi(parts, startsAt, lpdu: true), new FruP1FatebreakerJpAi(parts, startsAt)];
 
     public ScenarioSettings Settings => new(FruP1FatebreakerSettings.Describe(overrides, parts));
     public object SettingsOverrides => overrides;
@@ -40,10 +40,10 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
     public void Run(SimWorld world, int? selectedAi)
     {
         var state = new FruP1FatebreakerState(world.Rng, overrides, world.Party.PlayerRole);
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<FruP1FatebreakerState>)AiStrats[idx]).Run(state, world);
+        var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP1FatebreakerState>)AiStrats[idx] : null;
+        ai?.Run(state, world);
 
-        stage = new FruP1Stage(world, startsAt);
+        stage = new FruP1Stage(world, startsAt, tanksSwapAtTheFirstMark: ai is FruP1FatebreakerJpAi);
         stage.SpawnFatebreaker(hidden: !parts.HasFlag(FruP1Parts.Opener) && parts.HasFlag(FruP1Parts.TurnOfTheHeavens));
         if (Scope == ScenarioScope.FullPhase)
         {

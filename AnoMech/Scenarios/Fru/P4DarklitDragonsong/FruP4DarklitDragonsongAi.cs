@@ -9,11 +9,11 @@ using static AnoMech.Scenarios.Fru.P4DarklitDragonsong.FruP4DarklitDragonsongSta
 
 namespace AnoMech.Scenarios.Fru.P4DarklitDragonsong;
 
-public sealed class FruP4DarklitDragonsongAi(bool playerBaitsSomberDance, bool lpdu = false) : IScenarioAi<FruP4DarklitDragonsongState>, IFruP4LightPartyAkhMorn
+public sealed class FruP4DarklitDragonsongAi(bool playerBaitsSomberDance, bool lpdu = false) : IScenarioAi<FruP4DarklitDragonsongState>, IFruP4AkhMornStrat
 {
     public string Name => playerBaitsSomberDance ? $"{Group} · you take Somber Dance" : Group;
     public string Group => lpdu ? "EU" : "NA";
-    public bool LightPartyAkhMorn => lpdu;
+    public FruP4AkhMornWay AkhMornWay => lpdu ? FruP4AkhMornWay.LightParties : FruP4AkhMornWay.SixTwo;
 
     private const float S = 1f / 2.358f;
 

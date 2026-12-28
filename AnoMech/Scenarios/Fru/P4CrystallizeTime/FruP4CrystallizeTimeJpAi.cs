@@ -12,10 +12,11 @@ using static AnoMech.Scenarios.Fru.P4CrystallizeTime.FruP4CrystallizeTimeState;
 
 namespace AnoMech.Scenarios.Fru.P4CrystallizeTime;
 
-public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeState>
+public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeState>, IFruP4AkhMornStrat
 {
     public string Name => "JP · Mana";
     public string Group => "JP";
+    public FruP4AkhMornWay AkhMornWay => FruP4AkhMornWay.SevenOne;
 
     private const float RunSpeed = 6f;
     private const float ReferenceScale = 10f / 23.74f;

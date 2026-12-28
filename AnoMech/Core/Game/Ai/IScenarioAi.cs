@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Game.Ai;
@@ -18,6 +19,9 @@ public interface IScenarioAi
     // picker to bucket strats under region buttons; must match one of the scenario's
     // IScenario.StratGroups. Null = ungrouped (scenario shows no region row).
     string? Group => null;
+
+    // The strats it plays, for one that strings several together; each belongs to its own region.
+    IReadOnlyList<IScenarioAi> Parts => [];
 }
 
 public interface IScenarioAi<TState> : IScenarioAi

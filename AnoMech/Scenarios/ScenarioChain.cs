@@ -20,6 +20,8 @@ public abstract class ScenarioChain : IScenario
     private readonly IReadOnlyList<ChainLeg> legs;
     private readonly List<(IScenario Scenario, float StartedAt)> started = [];
     private readonly ScenarioChainSettings settings;
+    // The one the last run was started with.
+    private string? region;
 
     protected ScenarioChain(string name, IPhase phase, params ChainLeg[] legs)
     {
@@ -28,7 +30,7 @@ public abstract class ScenarioChain : IScenario
         this.legs = legs;
         settings = new(legs.Select(leg => leg.Scenario.SettingsOverrides).ToList());
         AiStrats = legs.SelectMany(leg => leg.Scenario.AiStrats).Select(ai => ai.Group).Distinct()
-            .Select(IScenarioAi (group) => new ChainAi(group, legs.Select(leg => StratIn(leg.Scenario, group)).ToList())).ToList();
+            .Select(IScenarioAi (group) => new ChainAi(group, legs.Select(leg => leg.Scenario).ToList(), legs.Select(leg => StratIn(leg.Scenario, group)).ToList())).ToList();
     }
 
     public string Name { get; }
@@ -45,8 +47,8 @@ public abstract class ScenarioChain : IScenario
         if (Checkpoint == 0) legs[0].Scenario.OnCountdown(world, pullsIn);
     }
 
-    public PullFormation? PullFormation => Checkpoint == 0 ? FirstLegFormation : null;
-    protected virtual PullFormation? FirstLegFormation => null;
+    public PullFormation? PullFormation => Checkpoint == 0 ? FirstLegFormation(region) : null;
+    protected virtual PullFormation? FirstLegFormation(string? region) => null;
     public float BgmSecondsAtStart => legs[Checkpoint].Scenario.BgmSecondsAtStart;
     public bool SupportsSolo => legs.All(leg => leg.Scenario.SupportsSolo);
     public IReadOnlyList<IScenarioAi> AiStrats { get; }
@@ -97,14 +99,16 @@ public abstract class ScenarioChain : IScenario
         }
     }
 
-    // A phase without a strat of the group falls back to its first one.
+    // A phase without a strat of the group falls back to its first one; RegionTests fails on that.
     private static int StratIn(IScenario scenario, string? group)
         => scenario.AiStrats.Select((ai, index) => (ai, index)).FirstOrDefault(s => s.ai.Group == group).index;
 
     public void Run(SimWorld world, int? selectedAi)
     {
         started.Clear();
-        var strats = selectedAi is { } idx && idx < AiStrats.Count ? ((ChainAi)AiStrats[idx]).Strats : null;
+        var ai = selectedAi is { } idx && idx < AiStrats.Count ? (ChainAi)AiStrats[idx] : null;
+        var strats = ai?.Strats;
+        region = ai?.Group;
         var at = 0f;
         for (var i = Checkpoint; i < legs.Count; i++)
         {
@@ -146,11 +150,12 @@ public abstract class ScenarioChain : IScenario
     public void OnStatusLost(StatusLost lost) => started.ForEach(leg => leg.Scenario.OnStatusLost(lost));
     public void OnTetherEnded(TetherEnded ended) => started.ForEach(leg => leg.Scenario.OnTetherEnded(ended));
 
-    private sealed class ChainAi(string? group, IReadOnlyList<int> strats) : IScenarioAi
+    private sealed class ChainAi(string? group, IReadOnlyList<IScenario> legs, IReadOnlyList<int> strats) : IScenarioAi
     {
         public string Name => group ?? "Default";
         public string? Group => group;
         public IReadOnlyList<int> Strats => strats;
+        public IReadOnlyList<IScenarioAi> Parts => legs.Zip(strats, (leg, strat) => leg.AiStrats[strat]).ToList();
     }
 }
 

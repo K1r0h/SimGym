@@ -7,6 +7,7 @@ using static AnoMech.Scenarios.Fru.P5ParadiseRegained.FruP5PolarizingStrikes;
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
+// One for every region on purpose: the main tank's group southwest, tanks, melee, ranged and healers up front in turn, then across.
 internal static class FruP5PolarizingStrikesAi
 {
     public static void Run(AiManager ai, float castAt, float prepositionAt)

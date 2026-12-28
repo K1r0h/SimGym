@@ -32,7 +32,7 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
     public void Schedule()
     {
         stage.At(123.05f, stage.PowderMarkTrail);
-        stage.At(Judging.None, 127.3f, () => stage.Hold.SwapTo(PartyRole.OffTank));
+        stage.SwapTanksAfterTheSecondMark();
         // The line goes by his facing.
         stage.At(Judging.None, 131.02f, stage.Hold.StopFacing);
         stage.At(131.02f, () => stage.Fatebreaker?.SetPosition(FruP1Stage.Center));

@@ -37,7 +37,7 @@ public sealed class FruP4DarklitDragonsongState
     public bool SixTwoAkhMorn { get; }
     public PartyRole OracleAkhMornTarget { get; }
 
-    public FruP4DarklitDragonsongState(Rng rng, FruP4DarklitDragonsongStateOverrides overrides, bool lightPartyAkhMorn = false)
+    public FruP4DarklitDragonsongState(Rng rng, FruP4DarklitDragonsongStateOverrides overrides, FruP4AkhMornWay akhMorn = FruP4AkhMornWay.SixTwo)
     {
         var tank = overrides.ChainedTank ?? rng.NextTankRole();
         var healer = overrides.ChainedHealer ?? rng.NextHealerRole();
@@ -60,8 +60,8 @@ public sealed class FruP4DarklitDragonsongState
         if (shape == 1) (lineup[1], lineup[2]) = (lineup[2], lineup[1]);
         if (shape == 2) (lineup[1], lineup[3]) = (lineup[3], lineup[1]);
         LineupOrder = lineup;
-        LightPartyAkhMorn = lightPartyAkhMorn && overrides.SixTwoAkhMorn is null;
-        SixTwoAkhMorn = !LightPartyAkhMorn && overrides.SixTwoAkhMorn != false;
+        LightPartyAkhMorn = akhMorn == FruP4AkhMornWay.LightParties && overrides.SixTwoAkhMorn is null;
+        SixTwoAkhMorn = overrides.SixTwoAkhMorn ?? akhMorn == FruP4AkhMornWay.SixTwo;
         OracleAkhMornTarget = LightPartyAkhMorn ? FruP4AkhMorn.LightPartyOracleTarget(rng) : FruP4AkhMorn.OracleTarget(SixTwoAkhMorn, rng);
     }
 

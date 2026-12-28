@@ -25,7 +25,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
     public void Run(SimWorld world, int? selectedAi)
     {
         var ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<FruP4DarklitDragonsongState>)AiStrats[idx] : null;
-        var state = new FruP4DarklitDragonsongState(world.Rng, overrides, (ai as IFruP4LightPartyAkhMorn)?.LightPartyAkhMorn == true);
+        var state = new FruP4DarklitDragonsongState(world.Rng, overrides, FruP4AkhMorn.WayOf(ai));
         ai?.Run(state, world);
 
         var stage = new FruP4Stage(world);
