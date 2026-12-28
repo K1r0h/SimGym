@@ -386,12 +386,17 @@ internal sealed unsafe class TypedNode : TextInputNode
         Component->ComponentTextData.Flags2 |= TextInputFlags2.WordWrap | TextInputFlags2.MultiLine;
         CurrentTextNode.TextFlags = TextFlags.MultiLine | TextFlags.WordWrap;
         CurrentTextNode.LineSpacing = (uint)LineHeight;
+        PlaceholderTextNode.AlignmentType = AlignmentType.TopLeft;
+        TextLimitsNode.AlignmentType = AlignmentType.BottomRight;
     }
 
     protected override void OnSizeChanged()
     {
         base.OnSizeChanged();
         if (!lines) return;
+        // The hint where the typing starts, and the last line for the count of characters.
+        PlaceholderTextNode.Position = CurrentTextNode.Position;
+        CurrentTextNode.Size -= new Vector2(0, LineHeight);
         Component->ComponentTextData.MaxWidth = (uint)CurrentTextNode.Width;
         Component->ComponentTextData.MaxLine = (uint)(CurrentTextNode.Height / LineHeight);
     }
