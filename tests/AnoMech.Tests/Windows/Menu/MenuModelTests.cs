@@ -98,6 +98,39 @@ public class MenuModelTests
     }
 
     [Test]
+    public void ARegionWithoutStratsIsNotTaken()
+    {
+        var scenario = catalog.Scenarios.First(s => s.AiStrats.Any(ai => ai.Group == "NA") && s.AiStrats.All(ai => ai.Group != "JP"));
+        model.Select(scenario);
+        model.SelectStratGroup("NA");
+        var strat = model.Strat;
+        model.SelectStratGroup("JP");
+        Assert.That((model.StratGroup, model.Strat), Is.EqualTo(("NA", strat)));
+    }
+
+    [TestCase(1, 5)]
+    [TestCase(5, 5)]
+    [TestCase(23, 23)]
+    [TestCase(30, 30)]
+    [TestCase(int.MaxValue, 30)]
+    public void TheCountdownStaysWithinItsLimits(int seconds, int expected)
+    {
+        model.CountdownLength = seconds;
+        Assert.That(model.CountdownLength, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void TurningTheCountdownOffKeepsItsLength()
+    {
+        model.CountdownLength = 23;
+        model.CountdownOn = false;
+        model.CountdownLength = 7;
+        Assert.That(model.CountdownLength, Is.EqualTo(23));
+        model.CountdownOn = true;
+        Assert.That((model.CountdownOn, model.CountdownLength), Is.EqualTo((true, 23)));
+    }
+
+    [Test]
     public void AStratOutsideTheRegionIsNotTaken()
     {
         model.Select(DiamondDust);

@@ -56,7 +56,7 @@ Like every plugin, this is a third-party tool that the game's terms of service d
 
 Press the **!** button at the bottom left of the menu, write what happened and press **Send**. Reports are anonymous, and you can see everything that is sent first.
 
-To send a log by hand instead, leave the sim, open the **plugin settings** (the gear beside it) and press **Open bug report folder**. Those files can have character names in them. Send the newest one with what happened, your
+To send a log by hand instead, leave the sim, open the **plugin settings** (the gear at the left end of the bar over the menu) and press **Open bug report folder**. Those files can have character names in them. Send the newest one with what happened, your
 job and role, and the phase, in an [issue](https://github.com/K1r0h/SimGym/issues) or to whoever gave you the link.
 
 ## Beta: Advanced Simulation Resolution

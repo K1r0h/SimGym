@@ -38,8 +38,24 @@ public class Configuration : IPluginConfiguration
     public int CustomPingMs { get; set; } = 150;
     public string LastSelectedScenario { get; set; } = "";
 
-    // Before a full pull; 0 for none.
-    public int PullCountdownSeconds { get; set; } = 16;
+    // Before a full pull.
+    public bool PullCountdown { get; set; } = true;
+    public int CountdownLength { get; set; } = 16;
+
+    public const int MinCountdown = 5;
+    public const int MaxCountdown = 30;
+    public static int CountdownWithin(int seconds) => Math.Clamp(seconds, MinCountdown, MaxCountdown);
+
+    // What a start counts down; 0 for none. Older configs hold only this, so reading one sets both of the above.
+    public int PullCountdownSeconds
+    {
+        get => PullCountdown ? CountdownWithin(CountdownLength) : 0;
+        set
+        {
+            PullCountdown = value > 0;
+            if (PullCountdown) CountdownLength = CountdownWithin(value);
+        }
+    }
 
     public const int TypicalPingMs = 80;
     public const int MaxPingMs = 400;

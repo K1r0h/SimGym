@@ -108,7 +108,7 @@ public class MenuViewTests
                 Assert.That(group.Choices, Is.Unique, $"{scenario.FullName()} {group.Heading}");
             }
             // As many as the window has room for under the list.
-            Assert.That(view.Options, Has.Count.LessThanOrEqualTo(4), scenario.FullName());
+            Assert.That(view.Options, Has.Count.LessThanOrEqualTo(view.Countdown is null ? 3 : 2), scenario.FullName());
         }
     }
 
@@ -126,7 +126,55 @@ public class MenuViewTests
             Assert.That(view.Rows[0].Info, Is.EqualTo("from Phase 3"));
         });
         model.Select(DiamondDust);
-        Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Region, MenuOption.Role }));
+        Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Role }));
+    }
+
+    [Test]
+    public void EveryRegionKeepsItsPlace()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var scenario in catalog.Scenarios)
+            {
+                model.Select(scenario);
+                var regions = MenuView.Of(model, Inn).Regions;
+                var known = scenario.AiStrats.Select(ai => ai.Group).OfType<string>().ToHashSet();
+                if (known.Count == 0)
+                {
+                    Assert.That(regions, Is.Empty, scenario.FullName());
+                    continue;
+                }
+                Assert.That(regions.Select(region => region.Name), Is.EqualTo(new[] { "NA", "EU", "JP" }), scenario.FullName());
+                Assert.That(regions.Where(region => region.Available).Select(region => region.Name), Is.EquivalentTo(known), scenario.FullName());
+                Assert.That(regions.Single(region => region.Selected), Is.EqualTo(new MenuRegion(model.StratGroup!, true, true)), scenario.FullName());
+            }
+        });
+    }
+
+    [Test]
+    public void ThePickedRegionIsLit()
+    {
+        model.Select(DiamondDust);
+        var before = MenuView.Of(model, Inn).Signature();
+        model.SelectStratGroup("JP");
+        var view = MenuView.Of(model, Inn);
+        Assert.That(view.Regions.Single(region => region.Selected).Name, Is.EqualTo("JP"));
+        Assert.That(view.Signature(), Is.Not.EqualTo(before));
+    }
+
+    [Test]
+    public void OnlyAFullPullHasACountdown()
+    {
+        Assert.That(MenuView.Of(Selected(DiamondDust), Inn).Countdown, Is.Null);
+        var on = MenuView.Of(Selected(FullPull), Inn);
+        model.CountdownOn = false;
+        var off = MenuView.Of(model, Inn);
+        Assert.Multiple(() =>
+        {
+            Assert.That(on.Countdown, Is.EqualTo(new MenuCountdown(true, 16)));
+            Assert.That(off.Countdown, Is.EqualTo(new MenuCountdown(false, 16)));
+            Assert.That(off.Signature(), Is.Not.EqualTo(on.Signature()));
+        });
     }
 
     [Test]
@@ -209,6 +257,8 @@ public class MenuViewTests
             Assert.That(view.Rows, Is.Not.Empty);
             Assert.That(view.SelectedRow, Is.EqualTo(-1));
             Assert.That(view.Options, Is.Empty);
+            Assert.That(view.Regions, Is.Empty);
+            Assert.That(view.Countdown, Is.Null);
             Assert.That(view.StatusLine, Is.EqualTo("Select a scenario"));
         });
     }

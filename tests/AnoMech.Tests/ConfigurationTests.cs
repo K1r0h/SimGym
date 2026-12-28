@@ -1,5 +1,7 @@
 using AnoMech.Multiplayer;
 using AnoMech.Network;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AnoMech.Tests;
 
@@ -22,6 +24,31 @@ public class ConfigurationTests
     {
         var config = new Configuration { RelayServerUrl = "relay.example.com", RelayAccessToken = "secret" };
         Assert.That(config.TokenForRelay(url), Is.EqualTo(expected));
+    }
+
+    // Before the switch and the length were kept apart there was one number, 0 for off.
+    [TestCase("{\"PullCountdownSeconds\":0}", false, 16)]
+    [TestCase("{\"PullCountdownSeconds\":10}", true, 10)]
+    [TestCase("{\"PullCountdownSeconds\":16}", true, 16)]
+    [TestCase("{\"PullCountdownSeconds\":20}", true, 20)]
+    [TestCase("{\"PullCountdownSeconds\":60}", true, 30)]
+    [TestCase("{}", true, 16)]
+    public void AnOldCountdownIsCarriedOver(string saved, bool on, int length)
+    {
+        var config = JsonConvert.DeserializeObject<Configuration>(saved)!;
+        Assert.That((config.PullCountdown, config.CountdownLength, config.PullCountdownSeconds), Is.EqualTo((on, length, on ? length : 0)));
+    }
+
+    [Test]
+    public void ACountdownComesBackAsItWasSaved([Values] bool on, [Values(5, 23, 30)] int length, [Values] bool oldNumberLast)
+    {
+        var json = JObject.FromObject(new Configuration { PullCountdown = on, CountdownLength = length });
+        var old = json.Property("PullCountdownSeconds")!;
+        old.Remove();
+        if (oldNumberLast) json.Add(old);
+        else json.AddFirst(old);
+        var config = json.ToObject<Configuration>()!;
+        Assert.That((config.PullCountdown, config.CountdownLength, config.PullCountdownSeconds), Is.EqualTo((on, length, on ? length : 0)));
     }
 
     [Test]

@@ -6,6 +6,7 @@ using AnoMech.Windows.Menu;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
+using KamiToolKit.Services.Timelines;
 using KamiToolKit.UI;
 using KamiToolKit.UI.Nodes;
 using KamiToolKit.UI.Nodes.Components;
@@ -291,6 +292,106 @@ internal sealed class ChoiceListNode : ResNode
     }
 }
 
+// The Duty Finder's bar over its window. The game has the same gold one in every theme.
+internal sealed class BarNode : SimpleNineGridNode
+{
+    public BarNode()
+    {
+        TexturePath = "ui/uld/ContentsFinderDisplay.tex";
+        TextureCoordinates = new Vector2(1, 33);
+        TextureSize = new Vector2(30, 30);
+        TopOffset = BottomOffset = LeftOffset = RightOffset = 14;
+    }
+}
+
+// A region's name in the bar, lit and dim like the Duty Finder's languages.
+internal sealed class RegionNode : ButtonBase
+{
+    private const float Lit = 1f;
+    private const float Dim = 0.3f;
+    private const float Unavailable = 0.1f;
+
+    private readonly TextNode label;
+
+    public RegionNode(string name)
+    {
+        label = new TextNode
+        {
+            FontType = FontType.MiedingerMed, FontSize = 14, AlignmentType = AlignmentType.Left, TextColor = MenuColors.White, TextOutlineColor = MenuColors.Edge,
+        };
+        label.AttachNode(this);
+        label.String = name;
+        // The states of a button. None of them sets the label's alpha: that tells the regions apart.
+        AddTimeline(new TimelineBuilder()
+            .BeginFrameSet(1, 59)
+            .AddLabelPair(1, 9, 1)
+            .AddLabelPair(10, 19, 2)
+            .AddLabelPair(20, 29, 3)
+            .AddLabelPair(30, 39, 7)
+            .AddLabelPair(40, 49, 6)
+            .AddLabelPair(50, 59, 4)
+            .EndFrameSet()
+            .Build());
+        label.AddTimeline(new TimelineBuilder()
+            .AddFrameSetWithFrame(1, 19, 1, Vector2.Zero)
+            .AddFrameSetWithFrame(20, 29, 20, new Vector2(0, 1))
+            .AddFrameSetWithFrame(30, 59, 30, Vector2.Zero)
+            .Build());
+        InitializeComponentEvents();
+    }
+
+    public void Show(MenuRegion region)
+    {
+        label.Alpha = !region.Available ? Unavailable : region.Selected ? Lit : Dim;
+        IsEnabled = region.Available;
+    }
+
+    protected override void OnSizeChanged()
+    {
+        base.OnSizeChanged();
+        label.Size = Size;
+    }
+}
+
+// The box the seconds are typed in.
+//
+// The game takes the number over when typing ends, and reads an empty box as 0. So the box is watched rather than
+// asked to report: what was typed is still there after that.
+internal sealed unsafe class SecondsNode : NumericInputNode
+{
+    private readonly NumberWatch watch = new();
+
+    public SecondsNode()
+    {
+        Min = Configuration.MinCountdown;
+        Max = Configuration.MaxCountdown;
+        Step = 1;
+        Component->WrapValue = false;
+    }
+
+    // The number to keep now, if it is a new one. leaving: typing ends here, whatever the box says.
+    public int? Changed(int kept, bool leaving = false)
+    {
+        var changed = watch.Look(Component->IsActive, Component->EvaluatedString.ToString(), Value, kept, leaving);
+        if (changed is null) PutBack(kept);
+        return changed;
+    }
+
+    // Leaves what is being typed alone.
+    public void PutBack(int seconds)
+    {
+        if (!Component->IsActive && Value != seconds) SetValueSilent(seconds);
+    }
+
+    public void Show(MenuCountdown countdown)
+    {
+        IsEnabled = countdown.On;
+        AddButton.IsEnabled = countdown.On;
+        SubtractButton.IsEnabled = countdown.On;
+        PutBack(countdown.Seconds);
+    }
+}
+
 // A small grey heading over its choices: side by side when they fit, else a dropdown. The nodes are
 // made once and reused, whatever is selected.
 internal sealed class OptionNodes
@@ -303,20 +404,20 @@ internal sealed class OptionNodes
     private readonly ChoiceListNode dropdown;
     private readonly float width;
 
-    public OptionNodes(NativeMenuAddon addon, MenuOption option, int inline, float width, Action<MenuOption, int> picked)
+    public OptionNodes(ResNode parent, MenuOption option, int inline, float width, Action<MenuOption, int> picked)
     {
         this.width = width;
         heading = new TextNode { FontSize = 12, TextColor = MenuColors.Heading, TextOutlineColor = MenuColors.Edge, Size = new Vector2(width, HeadingHeight) };
-        addon.AddNode(heading);
+        heading.AttachNode(parent);
         for (var i = 0; i < inline; i++)
         {
             var index = i;
             var radio = new RadioNode { Size = new Vector2(48, RadioNode.RadioHeight), OnClick = () => picked(option, index) };
             radios.Add(radio);
-            addon.AddNode(radio);
+            radio.AttachNode(parent);
         }
         dropdown = new ChoiceListNode { Size = new Vector2(width - 16, 24), Picked = index => picked(option, index) };
-        addon.AddNode(dropdown);
+        dropdown.AttachNode(parent);
         Hide();
     }
 

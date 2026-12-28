@@ -65,16 +65,26 @@ public sealed class MenuModel
         set => RoleOverride = value == 0 ? null : (PartyRole)(value - 1);
     }
 
-    private static readonly int[] Countdowns = [0, 10, 16, 20];
-    public static readonly IReadOnlyList<string> CountdownLabels = Countdowns.Select(s => s == 0 ? "Off" : $"{s}s").ToList();
-
-    // -1 for a length typed into the config by hand.
-    public int CountdownIndex => Array.IndexOf(Countdowns, config.PullCountdownSeconds);
-
-    public void SelectCountdown(int index)
+    public bool CountdownOn
     {
-        config.PullCountdownSeconds = Countdowns[index];
-        save();
+        get => config.PullCountdown;
+        set
+        {
+            config.PullCountdown = value;
+            save();
+        }
+    }
+
+    // Kept while the countdown is off, and not to be changed then.
+    public int CountdownLength
+    {
+        get => config.CountdownLength;
+        set
+        {
+            if (!config.PullCountdown || Configuration.CountdownWithin(value) is var length && length == config.CountdownLength) return;
+            config.CountdownLength = length;
+            save();
+        }
     }
 
     public void Restore()
@@ -140,7 +150,7 @@ public sealed class MenuModel
     }
 
     // The same in every fight, however its strats are listed. JP comes last: some mechanics have none.
-    private static readonly string[] RegionOrder = ["NA", "EU", "JP"];
+    public static readonly string[] RegionOrder = ["NA", "EU", "JP"];
 
     // Distinct region labels from the strats' IScenarioAi.Group; empty = ungrouped. One RegionOrder doesn't know comes last.
     public IReadOnlyList<string> StratGroups
@@ -171,7 +181,7 @@ public sealed class MenuModel
 
     public void SelectStratGroup(string group)
     {
-        if (Scenario is not { } scenario) return;
+        if (Scenario is not { } scenario || !StratGroups.Contains(group)) return;
         StratGroup = group;
         stratGroupMemory[scenario] = group;
         ReconcileStrat();

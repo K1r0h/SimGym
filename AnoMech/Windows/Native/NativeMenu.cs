@@ -28,6 +28,7 @@ internal sealed class NativeMenu : NativeWindow, INativeMenu
     protected override void Update()
     {
         model.Reconcile(inSession: false, guest: false);
+        addon.TakeSeconds();
         var now = facts();
         addon.Show(MenuView.Of(model, now), now.InInstance);
     }

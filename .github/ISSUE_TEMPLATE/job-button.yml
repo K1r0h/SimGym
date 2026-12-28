@@ -32,7 +32,7 @@ body:
     id: log
     attributes:
       label: Log file
-      description: Leave the sim, open the plugin settings (the gear at the bottom left of the menu) and press "Open bug report folder". Drag the newest file in here. If GitHub refuses the file, put it in a zip first. Issues are public, and so is anything in the file.
+      description: Leave the sim, open the plugin settings (the gear at the left end of the bar over the menu) and press "Open bug report folder". Drag the newest file in here. If GitHub refuses the file, put it in a zip first. Issues are public, and so is anything in the file.
   - type: input
     id: version
     attributes:

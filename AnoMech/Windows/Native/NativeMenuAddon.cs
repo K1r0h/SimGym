@@ -28,16 +28,29 @@ internal sealed record MenuActions(
 // only changed after that; the game frees them with the window.
 internal sealed unsafe class NativeMenuAddon : WindowAddon
 {
+    // The bar on top and the window under it. The game's Duty Finder is made the same way: its bar lies within
+    // its own bounds, which is what lets it take clicks.
     public static readonly Vector2 FullSize = new(482, 698);
     private static readonly Vector2 CompactSize = new(336, 160);
 
+    private const float BarHeight = 34;
+    private static readonly Vector2 BarAt = new(2, 2);
+    private static readonly Vector2 BarSize = new(478, 32);
+    // In the bar. The names stay where they are, whichever of them a scenario has.
+    private const float RegionLabelRight = 336;
+    private const float RegionLeft = 342;
+    private const float RegionStep = 39;
+    private static readonly Vector2 RegionSize = new(36, 20);
+
+    // From here on in the window, not counting the bar.
     private const float Left = 14;
     private const float ContentWidth = 455;
     private const float ListTop = 168;
     private const float ListHeight = 240;
     private const float BodyTop = 414;
-    private const float BodyBottom = 642;
-    private const float ButtonTop = 652;
+    private const float BodyBottom = 608;
+    private const float ButtonTop = 618;
+    private const float CompactButtonLeft = Left + 30;
     private const float CoachSize = 66;
     private const float NoteLineHeight = 16;
     private const int NoteChars = 58;
@@ -67,7 +80,14 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private readonly List<NodeBase> optionsTab = [];
     private readonly List<FightNode> fights = [];
     private readonly Dictionary<MenuOption, OptionNodes> options = [];
+    private readonly List<RegionNode> regions = [];
 
+    private ResNode bar = null!;
+    private ResNode body = null!;
+    private TextNode regionLabel = null!;
+    private CheckboxNode countdown = null!;
+    private SecondsNode seconds = null!;
+    private TextNode secondsLabel = null!;
     private IconImageNode jobIcon = null!;
     private TextNode level = null!;
     private TextNode jobName = null!;
@@ -107,8 +127,10 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
     protected override void Build()
     {
-        compact = false;
-        SetWindowSize(FullSize);
+        body = new ResNode();
+        AddNode(body);
+        BuildBar();
+        Resize(small: false);
         BuildHeader();
         BuildFightTab();
         BuildOptionsTab();
@@ -125,14 +147,28 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         optionsTab.Clear();
         fights.Clear();
         options.Clear();
+        regions.Clear();
         // Loaded or still loading with no node to own it.
         coachTexture?.ContinueWith(load => load.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
         coachTexture = null;
     }
 
+    private void Resize(bool small)
+    {
+        compact = small;
+        SetWindowSize(small ? CompactSize : FullSize);
+        var top = small ? 0 : BarHeight;
+        var size = Size - new Vector2(0, top);
+        body.Position = new Vector2(0, top);
+        body.Size = size;
+        if (WindowNode is not { } window) return;
+        window.Position = new Vector2(0, top);
+        window.Size = size;
+    }
+
     private T Add<T>(List<NodeBase> group, T node) where T : NodeBase
     {
-        AddNode(node);
+        node.AttachNode(body);
         group.Add(node);
         return node;
     }
@@ -143,6 +179,36 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
             Position = new Vector2(x, y), Size = new Vector2(width, height), FontSize = size, TextColor = color, TextOutlineColor = MenuColors.Edge,
             AlignmentType = alignment,
         };
+
+    private void BuildBar()
+    {
+        bar = new ResNode { Position = BarAt, Size = BarSize };
+        AddNode(bar);
+        // Under the buttons, so a click beside them doesn't fall through to the game.
+        new CollisionNode
+        {
+            Size = BarSize,
+            NodeFlags = NodeFlags.Visible | NodeFlags.Enabled | NodeFlags.HasCollision | NodeFlags.RespondToMouse | NodeFlags.EmitsEvents,
+        }.AttachNode(bar);
+        new BarNode { Size = BarSize }.AttachNode(bar);
+        new CircleButtonNode
+        {
+            Position = new Vector2(4, 2), Size = new Vector2(28, 28), Icon = CircleButtonIcon.GearCog,
+            TextTooltip = "Plugin settings: bots, ping, music, this menu", OnClick = () => queue(actions.Settings),
+        }.AttachNode(bar);
+        regionLabel = Text(RegionLabelRight - 128, 6, 128, 20, 12, MenuColors.White, AlignmentType.Right);
+        regionLabel.AttachNode(bar);
+        regionLabel.String = "Region";
+        foreach (var name in MenuModel.RegionOrder)
+        {
+            var region = new RegionNode(name)
+            {
+                Position = new Vector2(RegionLeft + regions.Count * RegionStep, 6), Size = RegionSize, OnClick = () => queue(() => model.SelectStratGroup(name)),
+            };
+            region.AttachNode(bar);
+            regions.Add(region);
+        }
+    }
 
     private void BuildHeader()
     {
@@ -194,14 +260,25 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         });
         Add(fightTab, new HorizontalLineNode { Position = new Vector2(Left, ListTop + ListHeight), Size = new Vector2(ContentWidth, 4) });
         AddOptions(MenuOption.StartFrom, 6);
-        AddOptions(MenuOption.Region, 5);
         AddOptions(MenuOption.Strategy, 5);
-        AddOptions(MenuOption.Countdown, 4);
+        BuildCountdown();
         AddOptions(MenuOption.Role, MenuModel.RoleLabels.Length);
     }
 
     private void AddOptions(MenuOption option, int inline)
-        => options[option] = new OptionNodes(this, option, inline, ContentWidth, (picked, index) => queue(() => PickOption(picked, index)));
+        => options[option] = new OptionNodes(body, option, inline, ContentWidth, (picked, index) => queue(() => PickOption(picked, index)));
+
+    private void BuildCountdown()
+    {
+        countdown = Add(fightTab, new CheckboxNode
+        {
+            Size = new Vector2(104, 20), String = "Countdown", OnChecked = on => queue(() => SwitchCountdown(on)),
+            TextTooltip = "Counts down to the pull, with the boss waiting. Applies from the next start.",
+        });
+        seconds = Add(fightTab, new SecondsNode { Size = new Vector2(100, 28) });
+        secondsLabel = Add(fightTab, Text(0, 0, 80, 20, 14, MenuColors.Text));
+        secondsLabel.String = "seconds";
+    }
 
     private void BuildOptionsTab()
     {
@@ -230,12 +307,31 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         notes.LineSpacing = (uint)NoteLineHeight;
         coach = Add(full, new ImGuiImageNode { Size = new Vector2(CoachSize, CoachSize), WrapMode = WrapMode.Stretch, Alpha = 0 });
 
-        AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings: bots, ping, music, this menu");
-        AddRound(full, CircleButtonIcon.Exclamation, 44, actions.ReportBug, "Report a bug");
-        compactButton = AddRound(always, CircleButtonIcon.UpArrow, 74, () => actions.Compact(!compact), "Shrink or grow this window");
+        AddRound(full, CircleButtonIcon.Exclamation, Left, actions.ReportBug, "Report a bug");
+        compactButton = AddRound(always, CircleButtonIcon.UpArrow, CompactButtonLeft, () => actions.Compact(!compact), "Shrink or grow this window");
         pause = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Pause) });
         stop = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Stop) });
-        start = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Start) });
+        start = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(StartRun) });
+    }
+
+    // With the seconds just typed, even if the box hasn't been left yet.
+    private void StartRun()
+    {
+        TakeSeconds(leaving: true);
+        actions.Start();
+    }
+
+    private void SwitchCountdown(bool on)
+    {
+        TakeSeconds(leaving: true);
+        model.CountdownOn = on;
+    }
+
+    // Before the view is made, so the box is never set back to a number it has just left behind.
+    public void TakeSeconds(bool leaving = false)
+    {
+        if (!model.CountdownOn) seconds.PutBack(model.CountdownLength);
+        else if (seconds.Changed(model.CountdownLength, leaving) is { } length) model.CountdownLength = length;
     }
 
     private CircleButtonNode AddRound(List<NodeBase> group, CircleButtonIcon icon, float x, Action click, string tooltip, float y = ButtonTop)
@@ -282,14 +378,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         if (index < 0) return;
         switch (option)
         {
-            case MenuOption.Region when index < model.StratGroups.Count:
-                model.SelectStratGroup(model.StratGroups[index]);
-                break;
             case MenuOption.Strategy when index < model.StratsInGroup.Count:
                 model.SelectStrat(model.StratsInGroup[index]);
-                break;
-            case MenuOption.Countdown:
-                model.SelectCountdown(index);
                 break;
             case MenuOption.Role:
                 model.RoleIndex = index;
@@ -321,11 +411,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         if (signature == shownSignature) return;
         shownSignature = signature;
 
-        if (compact != view.Compact)
-        {
-            compact = view.Compact;
-            SetWindowSize(compact ? CompactSize : FullSize);
-        }
+        if (compact != view.Compact) Resize(view.Compact);
+        ShowBar(view);
         // Before the hiding below: setting a text can show its node again.
         ShowJob(view);
         foreach (var node in full) node.IsVisible = !compact;
@@ -339,6 +426,18 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         ShowOptions(view);
         ShowFooter(view, ShowOptionGroups(view));
         InternalAddon->UpdateCollisionNodeList(false);
+    }
+
+    private void ShowBar(MenuView view)
+    {
+        bar.IsVisible = !compact;
+        regionLabel.IsVisible = !compact && view.Regions.Count > 0;
+        for (var i = 0; i < regions.Count; i++)
+        {
+            var shown = !compact && i < view.Regions.Count;
+            regions[i].IsVisible = shown;
+            if (shown) regions[i].Show(view.Regions[i]);
+        }
     }
 
     private void ShowJob(MenuView view)
@@ -398,8 +497,11 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
             if (!fightShown || view.Options.FirstOrDefault(group => group.Option == option) is not { } group)
             {
                 nodes.Hide();
+                if (option == MenuOption.Role) ShowCountdown(null, y);
                 continue;
             }
+            // Over the role, which every scenario has.
+            if (option == MenuOption.Role) y = ShowCountdown(view.Countdown, y);
             nodes.Show(group, new Vector2(Left, y));
             y += OptionNodes.Height;
         }
@@ -408,6 +510,22 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         if (!compact && showOptions && view.Waymarks is { } presets) waymarks.Show(presets, new Vector2(Left, AutoRestartTop(view) + 32));
         else waymarks.Hide();
         return showOptions ? AutoRestartTop(view) + (view.Waymarks is null ? 28 : 76) : y;
+    }
+
+    // Returns where it ends.
+    private float ShowCountdown(MenuCountdown? view, float y)
+    {
+        var shown = view is not null;
+        countdown.IsVisible = shown;
+        seconds.IsVisible = shown;
+        secondsLabel.IsVisible = shown;
+        if (view is not { } due) return y;
+        countdown.Position = new Vector2(Left + 12, y + 6);
+        seconds.Position = new Vector2(Left + 122, y + 2);
+        secondsLabel.Position = new Vector2(Left + 228, y + 6);
+        if (countdown.IsChecked != due.On) countdown.SetValueSilent(due.On);
+        seconds.Show(due);
+        return y + 34;
     }
 
     private void ShowOptions(MenuView view)
@@ -479,8 +597,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         notes.String = MenuView.FitNotes(view.Notes, (int)((height - 31) / NoteLineHeight), NoteChars);
         notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
         coach.Position = new Vector2(Left + ContentWidth - CoachSize - 5, BodyBottom - CoachSize - 3);
-        compactButton.Position = new Vector2(74, ButtonTop);
-        PlaceButtons(view, view.Pause is null ? 150 : 108, 468, ButtonTop);
+        compactButton.Position = new Vector2(CompactButtonLeft, ButtonTop);
+        PlaceButtons(view, view.Pause is null ? 120 : 78, 468, ButtonTop);
     }
 
     // Side by side over the whole stretch, Pause first while there is one.

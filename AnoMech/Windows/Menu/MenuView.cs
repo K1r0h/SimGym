@@ -38,10 +38,15 @@ public enum MenuRowKind { Scenario, Phase }
 // opens into its mechanics.
 public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int Depth, IScenario? Scenario, string? Folder, bool Open);
 
-public enum MenuOption { Region, Strategy, Role, StartFrom, Waymarks, Countdown }
+public enum MenuOption { Strategy, Role, StartFrom, Waymarks }
 
 // AsDropdown: the choices don't fit side by side, or the option is a list in every fight.
 public sealed record MenuOptionGroup(MenuOption Option, string Heading, IReadOnlyList<string> Choices, int Selected, bool AsDropdown);
+
+// Available: the scenario has strats for it.
+public sealed record MenuRegion(string Name, bool Available, bool Selected);
+
+public sealed record MenuCountdown(bool On, int Seconds);
 
 public sealed record MenuButton(string Label, bool Enabled, string? Tooltip = null);
 
@@ -58,6 +63,10 @@ public sealed record MenuView
     public required int SelectedRow { get; init; }
     public required IReadOnlyList<MenuOptionGroup> Options { get; init; }
     public required MenuOptionGroup? Waymarks { get; init; }
+    // All of them in their fixed order; empty for a scenario without any.
+    public required IReadOnlyList<MenuRegion> Regions { get; init; }
+    // Null for a scenario that never counts down.
+    public required MenuCountdown? Countdown { get; init; }
     public required string StatusLine { get; init; }
     public required RunTone Tone { get; init; }
     public required IReadOnlyList<string> Notes { get; init; }
@@ -102,6 +111,10 @@ public sealed record MenuView
             Waymarks = model.HasWaymarkChoice
                 ? Group(MenuOption.Waymarks, "Waymarks", model.Scenario!.Phase.Zone.WaymarkPresets.Select(preset => preset.Name).ToList(), model.Waymark)
                 : null,
+            Regions = model.StratGroups is { Count: > 0 } groups
+                ? MenuModel.RegionOrder.Select(region => new MenuRegion(region, groups.Contains(region), region == model.StratGroup)).ToList()
+                : [],
+            Countdown = model.Scenario?.StartsAfterPull is null ? null : new(model.CountdownOn, model.CountdownLength),
             StatusLine = model.Scenario is { } scenario ? $"{scenario.DisplayName()}: {label}" : "Select a scenario",
             Tone = tone,
             Notes = NotesOf(model, facts),
@@ -158,14 +171,11 @@ public sealed record MenuView
         if (scenario is ScenarioChain chain) options.Add(Group(MenuOption.StartFrom, "Start From", chain.Checkpoints, chain.Checkpoint, alwaysList: true));
         if (model.HasStratChoice)
         {
-            var groups = model.StratGroups;
-            if (groups.Count > 0) options.Add(Group(MenuOption.Region, "Region", groups, groups.ToList().IndexOf(model.StratGroup!)));
             var strats = model.StratsInGroup;
             // A single one is no choice; the region already says it.
             if (strats.Count > 1)
                 options.Add(Group(MenuOption.Strategy, "Strategy", strats.Select(i => scenario.AiStrats[i].Name).ToList(), strats.ToList().IndexOf(model.Strat)));
         }
-        if (scenario.StartsAfterPull != null) options.Add(Group(MenuOption.Countdown, "Countdown", MenuModel.CountdownLabels, model.CountdownIndex));
         options.Add(Group(MenuOption.Role, "Role", MenuModel.RoleLabels, model.RoleIndex));
         return options;
     }
@@ -218,5 +228,5 @@ public sealed record MenuView
     public string Signature() => string.Join('|',
         Fight, FightLocked, string.Join(';', Rows.Select(row => $"{row.Label},{row.Info},{row.Depth},{row.Open}")), SelectedRow,
         string.Join(';', Options.Append(Waymarks).Select(group => group is null ? "" : $"{group.Option},{string.Join(',', group.Choices)},{group.Selected}")),
-        StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Pause, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
+        string.Join(';', Regions), Countdown, StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Pause, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
 }
