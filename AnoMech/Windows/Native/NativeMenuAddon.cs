@@ -36,10 +36,10 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private static readonly Vector2 BarAt = new(2, 2);
     private static readonly Vector2 BarSize = new(478, 32);
     // In the bar. The names stay where they are, whichever of them a scenario has.
-    private const float RegionLabelRight = 336;
-    private const float RegionLeft = 342;
-    private const float RegionStep = 39;
-    private static readonly Vector2 RegionSize = new(36, 20);
+    private const float RegionLabelRight = 346;
+    private const float RegionLeft = 352;
+    private const float RegionStep = 34;
+    private static readonly Vector2 RegionSize = new(RegionStep, 20);
 
     // From here on in the window, not counting the bar.
     private const float Left = 14;
