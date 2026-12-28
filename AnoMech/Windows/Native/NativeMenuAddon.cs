@@ -183,6 +183,9 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
             fights.Add(fight);
         }
         fightName = Add(fightTab, Text(24 + model.Zones.Count * 35, 127, 196, 36, 14, MenuColors.White));
+        // Where the game's own Duty Finder has its round buttons.
+        AddRound(fightTab, CircleButtonIcon.Edit, Left + ContentWidth - 28, actions.ScenarioSettings,
+            "Scenario settings: what to force instead of leaving it to chance", y: 131);
         Add(fightTab, new HorizontalLineNode { Position = new Vector2(Left, 164), Size = new Vector2(ContentWidth, 4) });
         list = Add(fightTab, new ListNode<MenuRow, MenuRowNode>
         {
@@ -228,18 +231,17 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         coach = Add(full, new ImGuiImageNode { Size = new Vector2(CoachSize, CoachSize), WrapMode = WrapMode.Stretch, Alpha = 0 });
 
         AddRound(full, CircleButtonIcon.GearCog, 14, actions.Settings, "Plugin settings: bots, ping, music, this menu");
-        AddRound(full, CircleButtonIcon.Edit, 44, actions.ScenarioSettings, "Scenario settings: what to force instead of leaving it to chance");
-        AddRound(full, CircleButtonIcon.Exclamation, 74, actions.ReportBug, "Report a bug");
-        compactButton = AddRound(always, CircleButtonIcon.UpArrow, 104, () => actions.Compact(!compact), "Shrink or grow this window");
+        AddRound(full, CircleButtonIcon.Exclamation, 44, actions.ReportBug, "Report a bug");
+        compactButton = AddRound(always, CircleButtonIcon.UpArrow, 74, () => actions.Compact(!compact), "Shrink or grow this window");
         pause = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Pause) });
         stop = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Stop) });
         start = Add(always, new TextButtonNode { Size = ButtonSize, OnClick = () => queue(actions.Start) });
     }
 
-    private CircleButtonNode AddRound(List<NodeBase> group, CircleButtonIcon icon, float x, Action click, string tooltip)
+    private CircleButtonNode AddRound(List<NodeBase> group, CircleButtonIcon icon, float x, Action click, string tooltip, float y = ButtonTop)
         => Add(group, new CircleButtonNode
         {
-            Position = new Vector2(x, ButtonTop), Size = new Vector2(28, 28), Icon = icon, TextTooltip = tooltip, OnClick = () => queue(click),
+            Position = new Vector2(x, y), Size = new Vector2(28, 28), Icon = icon, TextTooltip = tooltip, OnClick = () => queue(click),
         });
 
     private void LoadCoach()
@@ -477,8 +479,8 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         notes.String = MenuView.FitNotes(view.Notes, (int)((height - 31) / NoteLineHeight), NoteChars);
         notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
         coach.Position = new Vector2(Left + ContentWidth - CoachSize - 5, BodyBottom - CoachSize - 3);
-        compactButton.Position = new Vector2(104, ButtonTop);
-        PlaceButtons(view, view.Pause is null ? 180 : 138, 468, ButtonTop);
+        compactButton.Position = new Vector2(74, ButtonTop);
+        PlaceButtons(view, view.Pause is null ? 150 : 108, 468, ButtonTop);
     }
 
     // Side by side over the whole stretch, Pause first while there is one.
