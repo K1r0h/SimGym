@@ -26,8 +26,9 @@ internal static class FruDamageChecks
     public const float EnrageLandsAfter = 9.97f;
     public const float ParadiseLostLandsAfter = 21.5f;
 
+    // 2% over the average party, or an average Dragoon misses it by a hair.
     public static readonly PhaseCheck P1 = new("Phase 1", ActionId.BurnishedGloryEnrage, 2.85f,
-        [20016, 20010, 14834, 13059, 34484, 33910, 28304, 32143], HitsFrom: -2.9f);
+        [20416, 20410, 15131, 13320, 35174, 34588, 28870, 32786], HitsFrom: -2.9f);
 
     public static readonly PhaseCheck P2 = new("Phase 2", ActionId.AbsoluteZeroEnrage, 3.1f,
         [20260, 18923, 12078, 10729, 33777, 29983, 22951, 28401]);
@@ -43,6 +44,7 @@ internal static class FruDamageChecks
 
     // UNVERIFIED: the average of Phases 1 to 4. No party that lived through the whole phase has been measured, and
     // the opening minutes that were came out about a seventh lower, which would not beat her.
+    // Then 2% more, as in P1.
     public static readonly PhaseCheck P5 = new("Phase 5", ActionId.ParadiseLost, 2.7f,
-        [20078, 20030, 11869, 10456, 35250, 32618, 24885, 29448]);
+        [20480, 20431, 12106, 10665, 35955, 33270, 25383, 30037]);
 }
