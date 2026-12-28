@@ -434,7 +434,7 @@ public sealed class DamageRace(SimWorld world)
             Hit(struck[i], job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash), isPlayer: true);
             if (hit.Dot is not { } dot) continue;
             var foe = struck[i];
-            ticking.RemoveAll(t => t.Foe == foe && t.ActionId == acted.ActionId);
+            ticking.RemoveAll(t => t.Foe == foe && (t.ActionId == acted.ActionId || dot.Ends?.Contains(t.ActionId) == true));
             ticking.Add(new Ticking(foe, acted.ActionId, dot, strength * (buffed ? job.BuffFactor : 1f)));
         }
     }
