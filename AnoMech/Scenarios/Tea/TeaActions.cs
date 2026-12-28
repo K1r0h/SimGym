@@ -43,12 +43,15 @@ public static class TeaActions
     public static readonly EnemyAction JagdDollAttack = AutoAttack(ActionId.JagdDollAttack, 0.52f);
 
     // Both cleaves are 90° wide: their tank takes them, anyone else in one dies. Each is about 25.7k, 55% of a tank's
-    // HP: real tanks live through one at full HP on nothing.
+    // HP: real tanks live through one at full HP on nothing, but an auto-attack of about 23% lands on each side of it,
+    // which comes to 101%. The sim doesn't add hits up, so any one button is asked here instead.
+    private static readonly Severity Swipe = TankBuster.MinMit(0.1f);
+
     public static readonly EnemyAction FluidSwing = new(ActionId.FluidSwing)
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = MathF.PI / 4f },
-        Effects = [On(OnlyCastTarget, Damage(TankBuster), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
+        Effects = [On(OnlyCastTarget, Damage(Swipe), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
         Timing = new() { ImpactDelay = 0.80f },
     };
 
@@ -56,14 +59,14 @@ public static class TeaActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = MathF.PI / 4f },
-        Effects = [On(OnlyCastTarget, Damage(TankBuster), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
+        Effects = [On(OnlyCastTarget, Damage(Swipe), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
         Timing = new() { ImpactDelay = 0.78f },
     };
 
     // On the tank Fluid Swing has just hit: the two come to about 51k, 1.1x a tank's HP. Any one button.
     public static readonly EnemyAction FluidStrikeOnFluidSwing = FluidStrike with
     {
-        Effects = [On(OnlyCastTarget, Damage(TankBuster.MinMit(0.08f)), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
+        Effects = [On(OnlyCastTarget, Damage(Swipe), WaterResistanceDown), On(ExceptCastTarget, Damage(Lethal))],
         DeathExplanation = "took Fluid Swing and Fluid Strike together",
     };
 

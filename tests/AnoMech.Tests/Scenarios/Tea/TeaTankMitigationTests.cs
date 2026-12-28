@@ -50,13 +50,16 @@ public class TeaTankMitigationTests
 
     private const float FirstSwing = 10.15f, BothSwipes = 36.61f, ThirdSwing = 55.61f, ThirdStrike = 55.85f;
 
-    // One swipe is 55% of a tank's HP.
-    [Test]
-    public void OneSwipeAloneIsSurvivable()
+    // One swipe is 55% of a tank's HP, and the auto-attacks around it make up the rest.
+    [TestCase(false)]
+    [TestCase(true, Rampart)]
+    [TestCase(true, Sheltron)]
+    [TestCase(true, HallowedGround)]
+    public void OneSwipeWantsAnyButton(bool lives, params uint[] pressed)
     {
         foreach (var at in new[] { FirstSwing, ThirdSwing })
-            Judge(true, MainTank, ActionId.FluidSwing, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, at, [], ping));
-        Judge(true, OffTank, ActionId.FluidStrike, ping => Play(typeof(TeaP1LivingLiquidScenario), OffTank, ThirdStrike, [], ping));
+            Judge(lives, MainTank, ActionId.FluidSwing, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, at, pressed, ping));
+        Judge(lives, OffTank, ActionId.FluidStrike, ping => Play(typeof(TeaP1LivingLiquidScenario), OffTank, ThirdStrike, pressed, ping));
     }
 
     // MT provokes Liquid Hand for the second pair of them and holds both.
@@ -66,7 +69,7 @@ public class TeaTankMitigationTests
     [TestCase(true, Sheltron)]
     [TestCase(true, HallowedGround)]
     public void BothSwipesOnOneTank(bool lives, params uint[] pressed)
-        => Judge(lives, MainTank, ActionId.FluidStrike, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, BothSwipes, pressed, ping));
+        => Judge(lives, MainTank, ActionId.FluidSwing, ping => Play(typeof(TeaP1LivingLiquidScenario), MainTank, BothSwipes, pressed, ping));
 
     // -- P3 --
 
