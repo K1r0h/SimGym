@@ -22,8 +22,7 @@ license, AGPL-3.0-or-later.
 - an anonymous bug report form
 
 The menu lists only these two fights for now, and there is no multiplayer. Heals don't restore real HP yet. Your own
-buttons decide your damage on Paladin in both fights, and on Gunbreaker, Astrologian, Scholar, Monk, Viper, Dancer and
-Red Mage in Futures Rewritten. Any other job counts as an average player. The EU strats for Futures Rewritten still need a check by someone who raids on EU.
+buttons decide your damage on every job in both fights. The EU strats for Futures Rewritten still need a check by someone who raids on EU.
 
 ---
 
