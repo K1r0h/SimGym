@@ -28,7 +28,7 @@ public sealed record JobDamage(IReadOnlyDictionary<uint, ActionHit> Actions, ush
 }
 
 // Only Paladin tells its buffed hits, combos and procs apart; the rest are plain averages of every use.
-// Paladin, and at level 100 Gunbreaker, Astrologian, Scholar, Monk, Viper, Dancer and Red Mage: ticks worked out from their potency.
+// Paladin, and at level 100 Gunbreaker, Astrologian, Monk, Dancer and Red Mage: ticks worked out from their potency.
 // All others: hits and ticks averaged over ordinary kills of patch 7.5, Splash as the tooltips have it, which the kills agree with.
 // What a pet, a shadow or a turret does counts for the button that calls it, all of it at once.
 public static class ActionDamage
@@ -548,47 +548,49 @@ public static class ActionDamage
         }),
         [JobId.Scholar] = new(new Dictionary<uint, ActionHit>
         {
-            [16540] = new(0, Dot: new(7897, 10)),   // Biolysis
-            [167] = new(10194),   // Energy Drain
-            [17870] = new(20564),   // Ruin II
-            [25865] = new(29730),   // Broil IV
-            [25866] = new(13953, Splash: 1.00f),   // Art of War II
+            [167] = new(10211),   // Energy Drain
+            [16540] = new(0, Dot: new(7995, 10)),   // Biolysis
+            [17870] = new(20383),   // Ruin II
+            [25865] = new(29936),   // Broil IV
+            [25866] = new(15849, Splash: 1.00f),   // Art of War II
+            [37012] = new(0, Splash: 1.00f, Dot: new(15703, 5)),   // Baneful Impaction
         }),
         [JobId.Viper] = new(new Dictionary<uint, ActionHit>
         {
-            [7] = new(6983),   // Attack
-            [34606] = new(22020),   // Steel Fangs
-            [34607] = new(21696),   // Reaving Fangs
-            [34608] = new(23403),   // Hunter's Sting
-            [34609] = new(23575),   // Swiftskin's Sting
-            [34610] = new(37470),   // Flanksting Strike
-            [34611] = new(38436),   // Flanksbane Fang
-            [34612] = new(34538),   // Hindsting Strike
-            [34613] = new(36663),   // Hindsbane Fang
-            [34620] = new(43661),   // Vicewinder
-            [34621] = new(52851),   // Hunter's Coil
-            [34622] = new(54988),   // Swiftskin's Coil
-            [34624] = new(17831, Splash: 1.00f),   // Hunter's Den
-            [34625] = new(23316, Splash: 1.00f),   // Swiftskin's Den
-            [34626] = new(74610, Splash: 0.27f),   // Reawaken
-            [34627] = new(66291, Splash: 0.27f),   // First Generation
-            [34628] = new(68215, Splash: 0.28f),   // Second Generation
-            [34629] = new(70606, Splash: 0.26f),   // Third Generation
-            [34630] = new(70865, Splash: 0.25f),   // Fourth Generation
-            [34631] = new(119629, Splash: 0.27f),   // Ouroboros
-            [34632] = new(14878),   // Writhing Snap
-            [34633] = new(67079, Splash: 0.26f),   // Uncoiled Fury
-            [34634] = new(22030),   // Death Rattle
-            [34636] = new(13873),   // Twinfang Bite
-            [34637] = new(13745),   // Twinblood Bite
-            [34638] = new(6374, Splash: 1.00f),   // Twinfang Thresh
-            [34639] = new(6310, Splash: 1.00f),   // Twinblood Thresh
-            [34640] = new(31643, Splash: 0.26f),   // First Legacy
-            [34641] = new(32443, Splash: 0.27f),   // Second Legacy
-            [34642] = new(33143, Splash: 0.24f),   // Third Legacy
-            [34643] = new(33236, Splash: 0.26f),   // Fourth Legacy
-            [34644] = new(16342, Splash: 0.26f),   // Uncoiled Twinfang
-            [34645] = new(15984, Splash: 0.27f),   // Uncoiled Twinblood
+            [7] = new(6328),   // Attack
+            [34606] = new(22399),   // Steel Fangs
+            [34607] = new(22317),   // Reaving Fangs
+            [34608] = new(23057),   // Hunter's Sting
+            [34609] = new(23437),   // Swiftskin's Sting
+            [34610] = new(36861),   // Flanksting Strike
+            [34611] = new(36662),   // Flanksbane Fang
+            [34612] = new(36504),   // Hindsting Strike
+            [34613] = new(35805),   // Hindsbane Fang
+            [34620] = new(41490),   // Vicewinder
+            [34621] = new(51452),   // Hunter's Coil
+            [34622] = new(52960),   // Swiftskin's Coil
+            [34623] = new(15428, Splash: 1.00f),   // Vicepit
+            [34624] = new(23873, Splash: 1.00f),   // Hunter's Den
+            [34625] = new(19239, Splash: 1.00f),   // Swiftskin's Den
+            [34626] = new(63501, Splash: 0.25f),   // Reawaken
+            [34627] = new(59178, Splash: 0.25f),   // First Generation
+            [34628] = new(59769, Splash: 0.25f),   // Second Generation
+            [34629] = new(58886, Splash: 0.25f),   // Third Generation
+            [34630] = new(60515, Splash: 0.25f),   // Fourth Generation
+            [34631] = new(100644, Splash: 0.25f),   // Ouroboros
+            [34632] = new(16639),   // Writhing Snap
+            [34633] = new(53255, Splash: 0.25f),   // Uncoiled Fury
+            [34634] = new(21516),   // Death Rattle
+            [34636] = new(13361),   // Twinfang Bite
+            [34637] = new(13476),   // Twinblood Bite
+            [34638] = new(5665, Splash: 1.00f),   // Twinfang Thresh
+            [34639] = new(5646, Splash: 1.00f),   // Twinblood Thresh
+            [34640] = new(27827, Splash: 0.25f),   // First Legacy
+            [34641] = new(27402, Splash: 0.25f),   // Second Legacy
+            [34642] = new(28156, Splash: 0.25f),   // Third Legacy
+            [34643] = new(27703, Splash: 0.25f),   // Fourth Legacy
+            [34644] = new(13441, Splash: 0.25f),   // Uncoiled Twinfang
+            [34645] = new(13259, Splash: 0.25f),   // Uncoiled Twinblood
         }),
         [JobId.Monk] = new(new Dictionary<uint, ActionHit>
         {
