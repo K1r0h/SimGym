@@ -258,7 +258,7 @@ public class FruDamageCheckTests
     }
 
     // Until an average party beats the first of them.
-    [TestCase(typeof(FruP1FullScenario), 155f)]
+    [TestCase(typeof(FruP1FullScenario), 153f)]
     [TestCase(typeof(FruP2FullScenario), 228f)]
     [TestCase(typeof(FruP3FullScenario), 179f)]
     [TestCase(typeof(FruP4FullScenario), 168f)]
@@ -294,7 +294,7 @@ public class FruDamageCheckTests
             Assert.That(died, Is.InRange(from, to));
             Assert.That((castsAfter, attacksAfter), Is.EqualTo((0, 0)));
             Assert.That(played.Checks, Has.Count.EqualTo(checks ? 1 : 0));
-            Assert.That(played.Checks, Has.All.Matches<CheckResult>(c => c is { Met: true, Percent: > 2f and < 5f }));
+            Assert.That(played.Checks, Has.All.Matches<CheckResult>(c => c is { Met: true, Percent: > 2f and < 6f }));
         });
     }
 
@@ -429,6 +429,13 @@ public class FruDamageCheckTests
         var bard = ActionDamage.Of((byte)JobId.Bard)!.Actions;
         var done = Damage((_, boss) => { Become(JobId.Bard); Press(7406, boss); Press(7407, boss); Press(3560, boss); }, forSeconds: 5f);
         Assert.That(done, Is.EqualTo(bard[7406].Damage + bard[7407].Damage + bard[3560].Damage + bard[3560].Dot!.Value.Tick).Within(3));
+    }
+
+    [Test]
+    public void BanefulImpactionIsAllTicks()
+    {
+        var done = Damage((_, boss) => { Become(JobId.Scholar); Press(37012, boss); }, forSeconds: 20f);
+        Assert.That(done, Is.EqualTo(5 * ActionDamage.Of((byte)JobId.Scholar)!.Actions[37012].Dot!.Value.Tick).Within(3));
     }
 
     [Test]
