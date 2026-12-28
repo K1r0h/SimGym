@@ -49,7 +49,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private const float BodyTop = 414;
     private const float BodyBottom = 608;
     private const float ButtonTop = 618;
-    private const float CompactButtonLeft = Left + 30;
+    private const float CompactButtonLeft = Left + 34;
     private const float CoachSize = 66;
     private const float NoteLineHeight = 16;
     private const int NoteChars = 58;
@@ -188,11 +188,11 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         bar = new ResNode { Position = BarAt, Size = BarSize };
         AddNode(bar);
         new BarNode { Size = BarSize }.AttachNode(bar);
-        new CircleButtonNode
+        Roomy(new CircleButtonNode
         {
             Position = new Vector2(4, 2), Size = new Vector2(28, 28), Icon = CircleButtonIcon.GearCog,
             TextTooltip = "Plugin settings: bots, ping, music, this menu", OnClick = () => queue(actions.Settings),
-        }.AttachNode(bar);
+        }).AttachNode(bar);
         regionLabel = Text(RegionLabelRight - 128, 6, 128, 20, 12, MenuColors.White, AlignmentType.Right);
         regionLabel.AttachNode(bar);
         regionLabel.String = "Region";
@@ -332,10 +332,19 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     }
 
     private CircleButtonNode AddRound(List<NodeBase> group, CircleButtonIcon icon, float x, Action click, string tooltip, float y = ButtonTop)
-        => Add(group, new CircleButtonNode
+        => Add(group, Roomy(new CircleButtonNode
         {
             Position = new Vector2(x, y), Size = new Vector2(28, 28), Icon = icon, TextTooltip = tooltip, OnClick = () => queue(click),
-        });
+        }));
+
+    // Takes the click a little outside the picture too.
+    private static CircleButtonNode Roomy(CircleButtonNode button)
+    {
+        const float margin = 3;
+        button.CollisionNode.Position = new Vector2(-margin, -margin);
+        button.CollisionNode.Size = button.Size + new Vector2(2 * margin, 2 * margin);
+        return button;
+    }
 
     private void LoadCoach()
     {
@@ -602,7 +611,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         notes.TextTooltip = view.Notes.Count > 1 ? string.Join('\n', view.Notes.Take(20)) : "";
         coach.Position = new Vector2(Left + ContentWidth - CoachSize - 5, BodyBottom - CoachSize - 3);
         compactButton.Position = new Vector2(CompactButtonLeft, ButtonTop);
-        PlaceButtons(view, view.Pause is null ? 120 : 78, 468, ButtonTop);
+        PlaceButtons(view, view.Pause is null ? 120 : 82, 468, ButtonTop);
     }
 
     // Side by side over the whole stretch, Pause first while there is one.
