@@ -885,7 +885,14 @@ internal static unsafe class JobActions
         }
     }
 
-    // What a mitigation does below the level its trait upgrades it at. UNVERIFIED which of its two statuses Sheltron gives.
+    // A Ready status whose every action is learned above the duty's level. Granted anyway, it can turn a button into one the
+    // player can't press.
+    public static bool IsAboveDutyLevel(ushort statusId)
+        => Plugin.Game?.World.DutyLevel is { } level
+           && StatusClearedOnAction.TryGetValue(statusId, out var spentBy) && spentBy.Length > 0
+           && spentBy.All(p => p is ActionIdPredicate { Id: var id } && Natives.Data.Action(id)?.ClassJobLevel > level);
+
+    // What an action does below the level its trait upgrades it at. UNVERIFIED which of its two statuses Sheltron gives.
     private static readonly Dictionary<uint, (byte UpgradedAt, IActionEffect[] Effects)> BeforeUpgrade = new()
     {
         [17] = (92, [Status(74, 15f)]),   // Sentinel
@@ -896,6 +903,8 @@ internal static unsafe class JobActions
         [3636] = (92, [Status(747, 15f)]),   // Shadow Wall
         [16148] = (92, [Status(1834, 15f)]),   // Nebula
         [16161] = (82, [TargetStatus(1840, 7f)]),   // Heart of Stone
+        [24393] = (96, [Status(2587, 30f, 2)]),   // Gluttony: Soul Reaver
+        [34675] = (82, [Give(Party(30f), 3685, 20f), Status(3690, 30f)]),   // Starry Muse: no landscape
     };
 
     private static bool TryGetEffects(uint actionId, out IActionEffect[] effects)

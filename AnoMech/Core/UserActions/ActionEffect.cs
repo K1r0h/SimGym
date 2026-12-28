@@ -79,7 +79,11 @@ internal sealed unsafe class SetGaugeEffect(ResourceGauge gauge, int value) : IA
 // Leaf: grant a status to the player for `duration` seconds; statusParam: see SimCharacter.AddStatus.
 internal sealed class StatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
-    public void Apply(ActionContext ctx) => ctx.OnServer(() => ctx.Grant(ctx.Caster, statusId, duration, statusParam));
+    public void Apply(ActionContext ctx)
+    {
+        if (ctx.CasterIsPlayer && JobActions.IsAboveDutyLevel(statusId)) return;
+        ctx.OnServer(() => ctx.Grant(ctx.Caster, statusId, duration, statusParam));
+    }
 }
 
 // Leaf: a status of the caster's own that the server gives some time after the action.

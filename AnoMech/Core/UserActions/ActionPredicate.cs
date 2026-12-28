@@ -12,6 +12,7 @@ internal interface IActionPredicate
 
 internal sealed class ActionIdPredicate(uint id) : IActionPredicate
 {
+    public uint Id => id;
     public bool Matches(uint actionId) => actionId == id;
 }
 

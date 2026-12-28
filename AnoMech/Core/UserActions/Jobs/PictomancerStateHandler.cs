@@ -14,6 +14,15 @@ namespace AnoMech.Core.UserActions.Jobs;
 // Creature/Living Muse press arrives as the concrete Pom/Wing/Claw/Maw variant.
 internal sealed unsafe class PictomancerStateHandler : IUserActionHandler
 {
+    private const byte ClawLevel = 96;
+
+    // Below Claw Motif the wings are the last creature, and the next one is a pom again.
+    internal static CreatureFlags AfterWings(CreatureFlags canvas, byte level)
+    {
+        if (canvas.HasFlag(CreatureFlags.Pom)) canvas |= CreatureFlags.MooglePortait;
+        return level < ClawLevel ? canvas & ~(CreatureFlags.Pom | CreatureFlags.Wings) : canvas | CreatureFlags.Wings;
+    }
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
@@ -43,9 +52,7 @@ internal sealed unsafe class PictomancerStateHandler : IUserActionHandler
                 break;
             case 34671:                                                  // Winged Muse
                 g.CanvasFlags &= ~CanvasFlags.Wing;
-                g.CreatureFlags |= CreatureFlags.Wings;
-                if (g.CreatureFlags.HasFlag(CreatureFlags.Pom))
-                    g.CreatureFlags |= CreatureFlags.MooglePortait;
+                g.CreatureFlags = AfterWings(g.CreatureFlags, Plugin.Game.World.DutyLevel);
                 break;
             case 34672:                                                  // Clawed Muse
                 g.CanvasFlags &= ~CanvasFlags.Claw;
