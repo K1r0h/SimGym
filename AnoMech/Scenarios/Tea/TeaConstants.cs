@@ -514,6 +514,7 @@ public static class TeaConstants
 
         // Hawk Blaster pairs land this far out.
         public const float BlasterRadius = 14f;
+        public const float BlasterReach = 10f;
 
         // A Liquid Rage's water: Dropsy lands this far from its centre.
         public const float PuddleRadius = 7.5f;

@@ -19,6 +19,9 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
     private const float BehindCruiseChaserOutOfAlphaSword = 4f;
     private static readonly float AlphaSwordClearCos = MathF.Cos(float.DegreesToRadians(60f));
 
+    // Where 1, 3, 5 and 7 take Alpha Sword, each as its half's moves are written.
+    private static readonly Vector2[] OddSpots = [new(13.0f, -0.5f), new(10.0f, 9.0f), new(-9.0f, 10.2f), new(-10.1f, -9.2f)];
+
     private static readonly int[] SecondHalf = [3, 4, 7, 8];
 
     private TeaI1LimitCutState state = null!;
@@ -34,6 +37,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
         world = worldParam;
         startedAt = world.Events.Elapsed;
         var ai = new AiManager(world);
+        TeaI1LimitCutScenario.MakeRoom(world, state, OddStands, BehindCruiseChaserSpot).Start(world.Events.Elapsed);
 
         ai.Move(0.3f, StackInCentre);
         ai.Move(6.27f, FanOutNorthOfCentre, Exact, arrivalTime: 8.49f);
@@ -92,7 +96,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
         new(7.3f, -12.7f), new(5.7f, -12.4f), new(2.3f, -15.0f), new(0.9f, -15.1f));
 
     private IAiMove OneTakesAlphaSwordSpot() => InHalves(
-        new(13.0f, -0.5f), new(11.4f, -7.8f), null, null,
+        OddSpots[0], new(11.4f, -7.8f), null, null,
         new(15.6f, -5.4f), new(14.9f, -6.7f), null, null);
 
     private IAiMove SecondHalfFollowsFourthBlasters() => InHalves(
@@ -100,7 +104,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
         null, null, new(14.0f, -7.2f), new(13.3f, -8.4f));
 
     private IAiMove ThreeTakesAlphaSwordSpot() => InHalves(
-        null, null, new(10.0f, 9.0f), new(13.3f, 5.7f),
+        null, null, OddSpots[1], new(13.3f, 5.7f),
         null, null, new(16.4f, 5.7f), new(16.9f, 4.2f));
 
     private IAiMove FiveAndSixClearTheCharge() => InHalves(
@@ -125,7 +129,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
 
     private IAiMove FiveTakesAlphaSwordSpot() => InHalves(
         new(-9.7f, 15.3f), new(-6.8f, 16.4f), null, null,
-        new(-9.0f, 10.2f), new(-2.4f, 13.6f), null, null);
+        OddSpots[2], new(-2.4f, 13.6f), null, null);
 
     private IAiMove ThreeSevenAndEightFollowEighthBlasters() => InHalves(
         null, null, new(-0.5f, 18.2f), null,
@@ -149,7 +153,7 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
 
     private IAiMove SevenTakesAlphaSwordSpot() => InHalves(
         null, null, new(-15.0f, -2.7f), new(-13.5f, -1.0f),
-        null, null, new(-10.1f, -9.2f), new(-13.4f, -2.6f));
+        null, null, OddSpots[3], new(-13.4f, -2.6f));
 
     private IAiMove ThreeAndFourClearTheCharge() => InHalves(
         null, null, new(-11.8f, -13.6f), new(-13.2f, -12.6f),
@@ -222,12 +226,25 @@ public sealed class TeaI1LimitCutAi : IScenarioAi<TeaI1LimitCutState>
 
     private IAiMove BehindCruiseChaser(int even)
     {
-        if (state.Objects.CruiseChaser is not { } cruiseChaser) return AiMove.Single(Number(even), null);
+        if (state.Objects.CruiseChaser is null) return AiMove.Single(Number(even), null);
+        return AiMove.Single(Number(even), BehindCruiseChaserSpot(even));
+    }
+
+    private Vector2 BehindCruiseChaserSpot(int even)
+    {
+        if (state.Objects.CruiseChaser is not { } cruiseChaser) return Vector2.Zero;
         var position = Flat(cruiseChaser.Position);
         var counterclockwise = position.LengthSquared() > 1f
             ? Vector2.Normalize(new Vector2(position.Y, -position.X))
             : -new Vector2(MathF.Sin(cruiseChaser.Rotation), MathF.Cos(cruiseChaser.Rotation));
-        return AiMove.Single(Number(even), position + counterclockwise * EvenBehindCruiseChaser);
+        return position + counterclockwise * EvenBehindCruiseChaser;
+    }
+
+    private (Vector2 Spot, Vector2 Facing) OddStands(int odd)
+    {
+        var heading = float.DegreesToRadians(FirstHalfHeading() + (SecondHalf.Contains(odd) ? 180f : 0f));
+        var spot = Vector2.Transform(OddSpots[odd / 2], Matrix3x2.CreateRotation(heading));
+        return (spot, Vector2.Normalize(new Vector2(-spot.Y, spot.X)));
     }
 
     private void FaceClockwise(int number)

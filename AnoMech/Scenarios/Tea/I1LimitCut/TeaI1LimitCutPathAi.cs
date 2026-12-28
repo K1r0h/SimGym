@@ -94,6 +94,7 @@ public sealed class TeaI1LimitCutPathAi(bool tuufless1211) : IScenarioAi<TeaI1Li
 
     private TeaI1LimitCutState state = null!;
     private SimWorld world = null!;
+    private LimitCutRoom room = null!;
     private float startedAt;
 
     private float Clock => world.Events.Elapsed - startedAt;
@@ -104,13 +105,16 @@ public sealed class TeaI1LimitCutPathAi(bool tuufless1211) : IScenarioAi<TeaI1Li
         world = worldParam;
         startedAt = world.Events.Elapsed + SpawnToPathClock;
         var ai = new AiManager(world);
+        room = TeaI1LimitCutScenario.MakeRoom(world, state, OddStands,
+            even => tuufless1211 ? PathAt(even, HitAt[even - 1]) : BehindCruiseChaser(), (number, at) => PathAt(number, at - SpawnToPathClock), evenFollows: !tuufless1211);
+        room.Start(world.Events.Elapsed);
 
         ai.Move(0.3f, StackInCentre);
         for (var number = 1; number <= 8; number++)
         {
             var n = number;
             ai.Kbi(SpawnToPathClock + KnockbackImmunityAt[n - 1], [state.Numbers[n - 1]]);
-            if (n % 2 == 1) world.Events.Add(SpawnToPathClock + FaceAt[n - 1], () => { if (tuufless1211) FaceOutAndForward(n); else FaceClockwise(n); });
+            if (n % 2 == 1) world.Events.Add(SpawnToPathClock + FaceAt[n - 1], () => FaceForward(n));
             else
             {
                 world.Events.Add(SpawnToPathClock + FaceAt[n - 1], () => FaceCruiseChaser(n));
@@ -128,7 +132,7 @@ public sealed class TeaI1LimitCutPathAi(bool tuufless1211) : IScenarioAi<TeaI1Li
         var now = Clock;
         if (now >= PathsInUse[number - 1][^1].At) return;
         world.Events.Add(SteerEvery, () => Steer(number));
-        if (Holding(number, now) || Member(number) is not { } member || !member.IsAlive()) return;
+        if (room.Leads(number) || Holding(number, now) || Member(number) is not { } member || !member.IsAlive()) return;
         var to = PathAt(number, now + SteerLead);
         var speed = Vector2.Distance(Flat(member.Position), to) / SteerLead;
         if (speed < StandBelow) return;
@@ -183,21 +187,25 @@ public sealed class TeaI1LimitCutPathAi(bool tuufless1211) : IScenarioAi<TeaI1Li
         return Flat(cruiseChaser.Position) - Forward(cruiseChaser.Rotation) * EvenBehindCruiseChaser;
     }
 
-    private void FaceClockwise(int number)
+    private void FaceForward(int number)
     {
         if (Bot(number) is not { } member) return;
-        var position = Flat(member.Position);
-        var clockwise = Vector2.Normalize(new Vector2(-position.Y, position.X));
-        member.Face(member.Position + new Vector3(clockwise.X, 0f, clockwise.Y));
+        var facing = OddFaces(Flat(member.Position));
+        member.Face(member.Position + new Vector3(facing.X, 0f, facing.Y));
     }
 
-    private void FaceOutAndForward(int number)
+    // Clockwise in EU, out and clockwise in JP.
+    private Vector2 OddFaces(Vector2 from)
     {
-        if (Bot(number) is not { } member) return;
-        var position = Flat(member.Position);
-        var outward = Vector2.Normalize(position);
-        var facing = Vector2.Normalize(outward + new Vector2(-outward.Y, outward.X));
-        member.Face(member.Position + new Vector3(facing.X, 0f, facing.Y));
+        var outward = Vector2.Normalize(from);
+        var clockwise = new Vector2(-outward.Y, outward.X);
+        return tuufless1211 ? Vector2.Normalize(outward + clockwise) : clockwise;
+    }
+
+    private (Vector2 Spot, Vector2 Facing) OddStands(int odd)
+    {
+        var spot = PathAt(odd, HitAt[odd - 1]);
+        return (spot, OddFaces(spot));
     }
 
     private void FaceCruiseChaser(int number)

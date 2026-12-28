@@ -58,28 +58,28 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
 
         limitCut.MarkNumbersAt(4.19f);
 
-        HawkBlasterAt(6.27f, wave: 0);
-        HawkBlasterAt(8.49f, wave: 1);
-        HawkBlasterAt(10.69f, wave: 2);
-        limitCut.WarpBehindAt(12.55f, number: 1);
-        HawkBlasterAt(12.90f, wave: 3);
-        limitCut.HitAt(13.64f, number: 1);
-        HawkBlasterAt(15.05f, wave: 4);
-        limitCut.HitAt(15.14f, number: 2);
-        limitCut.WarpBehindAt(17.16f, number: 3);
-        HawkBlasterAt(17.25f, wave: 5);
-        limitCut.HitAt(18.31f, number: 3);
-        HawkBlasterAt(19.49f, wave: 6);
-        limitCut.HitAt(19.80f, number: 4);
-        HawkBlasterAt(21.68f, wave: 7);
-        limitCut.WarpBehindAt(21.80f, number: 5);
-        limitCut.HitAt(22.95f, number: 5);
-        HawkBlasterAt(23.83f, wave: 8);
-        limitCut.HitAt(24.42f, number: 6);
-        HawkBlasterAt(26.07f, wave: 9);
-        limitCut.WarpBehindAt(26.50f, number: 7);
-        limitCut.HitAt(27.58f, number: 7);
-        limitCut.HitAt(29.05f, number: 8);
+        HawkBlasterAt(BlastersAt[0], wave: 0);
+        HawkBlasterAt(BlastersAt[1], wave: 1);
+        HawkBlasterAt(BlastersAt[2], wave: 2);
+        limitCut.WarpBehindAt(Pairs[0].Warp, number: 1);
+        HawkBlasterAt(BlastersAt[3], wave: 3);
+        limitCut.HitAt(Pairs[0].Slash, number: 1);
+        HawkBlasterAt(BlastersAt[4], wave: 4);
+        limitCut.HitAt(Pairs[0].Charge, number: 2);
+        limitCut.WarpBehindAt(Pairs[1].Warp, number: 3);
+        HawkBlasterAt(BlastersAt[5], wave: 5);
+        limitCut.HitAt(Pairs[1].Slash, number: 3);
+        HawkBlasterAt(BlastersAt[6], wave: 6);
+        limitCut.HitAt(Pairs[1].Charge, number: 4);
+        HawkBlasterAt(BlastersAt[7], wave: 7);
+        limitCut.WarpBehindAt(Pairs[2].Warp, number: 5);
+        limitCut.HitAt(Pairs[2].Slash, number: 5);
+        HawkBlasterAt(BlastersAt[8], wave: 8);
+        limitCut.HitAt(Pairs[2].Charge, number: 6);
+        HawkBlasterAt(BlastersAt[9], wave: 9);
+        limitCut.WarpBehindAt(Pairs[3].Warp, number: 7);
+        limitCut.HitAt(Pairs[3].Slash, number: 7);
+        limitCut.HitAt(Pairs[3].Charge, number: 8);
 
         limitCut.EndAt(31.09f);
         if (HandsOver)
@@ -154,12 +154,24 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
 
     private void HawkBlasterAt(float at, int wave) => world.Events.Add(at, () => HawkBlaster(wave));
 
+    private static readonly LimitCutRoom.Pair[] Pairs =
+        [new(12.55f, 13.64f, 15.14f), new(17.16f, 18.31f, 19.80f), new(21.80f, 22.95f, 24.42f), new(26.50f, 27.58f, 29.05f)];
+
+    private static readonly float[] BlastersAt = [6.27f, 8.49f, 10.69f, 12.90f, 15.05f, 17.25f, 19.49f, 21.68f, 23.83f, 26.07f];
+
+    // What the bots make room by when a human's number goes off somewhere else than the strat has it.
+    internal static LimitCutRoom MakeRoom(SimWorld world, TeaI1LimitCutState state, Func<int, (Vector2 Spot, Vector2 Facing)> odd,
+        Func<int, Vector2> even, Func<int, float, Vector2>? path = null, bool evenFollows = false)
+        => new(world, () => state.Objects.CruiseChaser, state.Numbers, new LimitCutRoom.Plan(Pairs,
+            BlastersAt.SelectMany((at, wave) => BlastSpots(state.FirstBlasterAxis, wave).Select(b => LimitCutRoom.Other.Circle(at, new Vector2(b.X, b.Z), Geometry.BlasterReach))).ToList())
+            { Odd = odd, Even = even, Path = path, EvenFollows = evenFollows });
+
     // Waves 1-4 and 6-9 are a pair 14y out, each 45° clockwise of the last, the second run starting
     // over from wave 1's axis; waves 5 and 10 the centre.
-    private Vector3[] BlastSpots(int wave)
+    private static Vector3[] BlastSpots(int firstAxis, int wave)
     {
         if (wave is 4 or 9) return [Vector3.Zero];
-        var heading = (state.FirstBlasterAxis + wave % 5) * 45f;
+        var heading = (firstAxis + wave % 5) * 45f;
         return [Geometry.OnCompass(heading, Geometry.BlasterRadius), Geometry.OnCompass(heading + 180f, Geometry.BlasterRadius)];
     }
 
@@ -167,7 +179,7 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
     private void HawkBlaster(int wave)
     {
         if (state.Objects.CruiseChaser is not { } cruiseChaser) return;
-        foreach (var spot in BlastSpots(wave))
+        foreach (var spot in BlastSpots(state.FirstBlasterAxis, wave))
             cruiseChaser.CastFromHelper(TeaActions.HawkBlaster, spot, at: new Placement(Vector3.Zero, 0f));
     }
 

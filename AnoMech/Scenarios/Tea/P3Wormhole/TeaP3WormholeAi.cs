@@ -30,6 +30,8 @@ public sealed class TeaP3WormholeAi : IScenarioAi<TeaP3WormholeState>
     {
         state = stateParam;
         ai = new AiManager(world);
+        WormholeRoom.Make(world, world.Events.Elapsed, state.Numbers, Mirrored, () => state.Objects.CruiseChaser, () => state.Objects.BruteJustice,
+            state.Objects.Chakrams, HitSpot).Start(world.Events.Elapsed);
 
         ai.Move(0f, UnderAlexanderPrime);
         ai.Move(8.3f, StackInCentre);
@@ -125,6 +127,14 @@ public sealed class TeaP3WormholeAi : IScenarioAi<TeaP3WormholeState>
     private Vector2 FourWaitsOnTheEastWall => Mirrored ? new(18.2f, 4.5f) : new(18.0f, 2.0f);
     private Vector2 SevenWaitsForSecondSoak => Mirrored ? new(-17.5f, -3.0f) : new(-18.0f, 1.5f);
     private Vector2 EightWaitsForSecondSoak => Mirrored ? new(18.5f, 2.5f) : new(18.3f, -3.0f);
+
+    private Vector2 HitSpot(int number) => number switch
+    {
+        1 or 5 => NorthWestDot,
+        2 or 6 => NorthEastDot,
+        3 or 7 => SouthWestSlashSpot,
+        _ => SouthEastChargeSpot,
+    };
 
     private IAiMove EnumerationSpots()
     {
