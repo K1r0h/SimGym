@@ -16,7 +16,7 @@ public enum Misstep
     OffSpot,
 }
 
-// The bot whose misstep made the run's first deadly hit deadly. Excuses: no human had a part in it.
+// The bot whose misstep made the run's first deadly hit deadly. Excuses: the hit would not have caught them had the bot stood right, and the player had no part in it.
 public sealed record BotFault(SimPartyNpc Bot, Misstep Misstep, bool Excuses)
 {
     public override string ToString() => $"{Bot.DisplayName} (bot) {Misstep switch
@@ -73,6 +73,14 @@ public sealed class BotFaults(SimWorld world)
         meddledAt = float.NegativeInfinity;
     }
 
+    // A victim who was spared did not die: forget it, so a later first death is judged on its own.
+    internal void Forgive(SimCharacter victim)
+    {
+        if (!victims.Remove(victim) || victims.Count > 0) return;
+        fault = null;
+        judged = false;
+    }
+
     // Whose fault the run's first death is; null for nobody's that can be told.
     internal BotFault? OfFirstDeath(SimCharacter victim)
     {
@@ -125,7 +133,7 @@ public sealed class BotFaults(SimWorld world)
             if (!killed.All(o => !meant.Contains(o.Target) || o.ByHeadcount && !meant.SetEquals(caught))) return null;
             var culprits = party.OfType<SimPartyNpc>().Where(b => OffBy(b) >= WorthNaming && !Caught(m => m == b).SetEquals(caught)).ToList();
             if (culprits.Count == 0 || !Caught(m => m is SimPartyNpc b && culprits.Contains(b)).SetEquals(meant)) return null;
-            var excuses = !killed.Any(o => humans.Contains(o.Target)) && now - meddledAt > MeddlingCounts && !HumansMayHaveBaited(meant);
+            var excuses = now - meddledAt > MeddlingCounts && !HumansMayHaveBaited(meant);
             var culprit = culprits.MaxBy(OffBy)!;
             return new BotFault(culprit, MisstepOf(culprit), excuses);
         }

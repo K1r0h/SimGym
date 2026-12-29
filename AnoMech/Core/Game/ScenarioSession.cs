@@ -98,6 +98,9 @@ public sealed class ScenarioSession
     // What is left of a forced move the pause caught the player in: their client carries them on through it.
     private float carriedFor;
 
+    // Set from the first death: its fault excuses the player, so a failure that follows is no reset.
+    public bool Excused { get; private set; }
+
     // Deaths (godmode's too) and failed mechanics, in the order they happened, after the bot that caused the first one if any.
     public IReadOnlyList<RunIssue> Issues => issues;
     // The damage checks decided so far, in the order they came.
@@ -373,6 +376,7 @@ public sealed class ScenarioSession
             firstDeathShown = true;
             // A mechanic that failed before anyone died is what went wrong first.
             var fault = mechanicFailed ? null : world.BotFaults.OfFirstDeath((SimCharacter)target);
+            Excused = fault is { Excuses: true };
             Plugin.ToastGui.ShowError(fault is null ? $"{describedTarget} died: {cause}" : $"{describedTarget} died: {WithoutExplanation(cause)}. {fault}");
             if (fault is not null)
             {

@@ -22,7 +22,7 @@ public sealed class PracticeLoop
         game.RunFinished += OnRunFinished;
         game.RunFailed += RestartIfStillOn;
         game.PartyMemberKilled += OnPartyMemberKilled;
-        game.MechanicFailed += _ => EndStreak();
+        game.MechanicFailed += _ => EndStreakUnlessExcused();
     }
 
     private void OnRunStarted(RunScenarioParams p, bool local)
@@ -49,7 +49,13 @@ public sealed class PracticeLoop
 
     private void OnPartyMemberKilled(PartyRole role, string cause, uint? actionId, ushort? statusId)
     {
-        if (game.LastRun is not { Over: true }) EndStreak();
+        if (game.LastRun is not { Over: true }) EndStreakUnlessExcused();
+    }
+
+    private void EndStreakUnlessExcused()
+    {
+        if (game.LastRun?.Excused == true) return;
+        EndStreak();
     }
 
     private void EndStreak()

@@ -1,11 +1,17 @@
 using System.Numerics;
 using System.Reflection;
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
 using AnoMech.Scenarios.Fru.P5ParadiseRegained;
+using AnoMech.Scenarios.Fru.P2DiamondDust;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using Dalamud.Game.Text;
 using Dalamud.Plugin.Services;
@@ -69,6 +75,100 @@ public class BotFaultsTests
             Assert.That(without is null || MathF.Abs(without.Time - first.Time) > 0.1f || without.Cause != first.Cause || without.Role != first.Role, $"seed {seed}: {fault}\n{told.Run}");
         }
         Assert.That(named, Is.Positive);
+    }
+
+    // A tank spared by Holmgang did not die, so the fault remembered for it is not told for a later death.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ASparedTanksFaultIsNotToldForALaterDeath(bool spared)
+    {
+        const uint SingleTargetAction = 18864;
+        var step = 0;
+        var castAt = -1f;
+        var done = false;
+        var aliveAfter = false;
+        var excused = false;
+        List<string> issues = [];
+        SimPlayer? victim = null;
+        var far = Vector3.Zero;
+        ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = PartyRole.MainTank,
+            WriteArtifactsOnFailure = false,
+            StopAt = 3f,
+            Configure = c => c.BotMovement = BotMovement.Messy,
+            Probe = p =>
+            {
+                p.World.BotHabits.MistakeShare = 0f;
+                if (done || p.Time < 0.2f) return;
+                victim ??= p.World.Party.Player!;
+                var culprit = (SimPartyNpc)p.World.Party.Get(PartyRole.CasterDps)!;
+                if (step == 0)
+                {
+                    far = new Vector3(1000f, 0f, 1000f);
+                    p.World.StratWalks.Order(victim, 1f, new WalkOrder(victim.Position, 1000f) { LeaveBy = -100f });
+                    p.World.StratWalks.Order(culprit, 1f, new WalkOrder(far, 1000f) { LeaveBy = -100f });
+                    step = 1;
+                    return;
+                }
+                if (step == 1)
+                {
+                    // Teleporting loses its spot; set the spot again after it, one frame before the hit.
+                    culprit.SetPosition(new Placement(victim.Position + new Vector3(2.5f, 0f, 0f), 0f));
+                    p.World.StratWalks.Order(victim, 1f, new WalkOrder(victim.Position, 1000f) { LeaveBy = -100f });
+                    p.World.StratWalks.Order(culprit, 1f, new WalkOrder(far, 1000f) { LeaveBy = -100f });
+                    step = 2;
+                    return;
+                }
+                if (castAt < 0)
+                {
+                    var caster = p.World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: ScenarioSession.MarkHelperBNpcBase, Level: 1,
+                        EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper))!;
+                    caster.Cast(new EnemyAction(SingleTargetAction)
+                    {
+                        Cast = new() { CastSecondsOverride = 0f },
+                        Area = new() { CastTypeOverride = CastType.Circle, Size = 3f },
+                        Effects = [new KillsOnSight(victim)],
+                        Timing = new() { ImpactDelay = 0.5f },
+                    }, culprit);
+                    castAt = p.Time;
+                    if (spared) victim.AddStatus(409, 10f);
+                    return;
+                }
+                if (p.Time < castAt + 0.65f) return;
+                aliveAfter = victim.IsAlive();
+                if (spared && aliveAfter) p.Game.Kill(victim, "later");
+                issues = p.Game.LastRun!.Issues.Select(i => i.Description).ToList();
+                excused = p.Game.LastRun.Excused;
+                done = true;
+            },
+        });
+        Assert.That(done, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(aliveAfter, Is.EqualTo(spared), "the hit kills unless spared");
+            Assert.That(issues.Any(line => line.Contains("(bot)")), Is.EqualTo(!spared), string.Join("; ", issues));
+            Assert.That(excused, Is.EqualTo(!spared));
+        });
+    }
+
+    private sealed class KillsOnSight(SimCharacter victim) : IEnemyActionEffect
+    {
+        public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => ctx.Kill(victim, "test", shortOfMitigation: true);
+    }
+
+    // A bot's mistake that kills the player too is still not the player's fault.
+    [TestCase(typeof(FruP2DiamondDustScenario), 32)]
+    [TestCase(typeof(FruP5ParadiseRegainedScenario), 50)]
+    public void APlayerKilledByABotIsExcused(Type scenario, int seed)
+    {
+        var told = Play(scenario, seed);
+        Assert.That(told.Run.Deaths[0].Role, Is.EqualTo(told.Run.PlayerRole), told.Run.ToString());
+        Assert.That(told.Fault, Does.EndWith(Excuse), told.Run.ToString());
+        var bot = (PartyRole)Array.FindIndex(PartyPresets.Standard, preset => told.Fault!.Contains($"] {preset.Name} (bot) "));
+        var first = told.Run.Deaths[0];
+        var without = Play(scenario, seed, spared: bot).Run.Deaths.FirstOrDefault();
+        Assert.That(without is null || MathF.Abs(without.Time - first.Time) > 0.1f || without.Cause != first.Cause || without.Role != first.Role, $"seed {seed}: {told.Fault}\n{told.Run}");
     }
 
     [Test]
