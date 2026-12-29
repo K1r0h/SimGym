@@ -285,12 +285,13 @@ public sealed class SimParty : ISimObject
 
     public void Despawn()
     {
-        ClearMarks();
-        SetInCombat(false);
-        LimitBreak.Restore();
+        Teardown.Run("party marks", ClearMarks);
+        Teardown.Run("party combat", () => SetInCombat(false));
+        Teardown.Run("limit break", LimitBreak.Restore);
         for (int i = 0; i < slots.Length; i++)
         {
-            slots[i]?.Despawn();
+            // One that throws must not leave the others standing in the inn.
+            if (slots[i] is { } member) Teardown.Run("party member despawn", member.Despawn);
             slots[i] = null;
             seated[i] = null;
         }

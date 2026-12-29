@@ -16,7 +16,8 @@ public enum Misstep
     OffSpot,
 }
 
-// The bot whose misstep made the run's first deadly hit deadly. Excuses: the hit would not have caught them had the bot stood right, and the player had no part in it.
+// The bot whose misstep made the run's first deadly hit deadly. Excuses: no human had a part in it,
+// whoever it killed.
 public sealed record BotFault(SimPartyNpc Bot, Misstep Misstep, bool Excuses)
 {
     public override string ToString() => $"{Bot.DisplayName} (bot) {Misstep switch
