@@ -308,21 +308,21 @@ public sealed class SimWorld : ISimObject, IDisposable
     // The run's teardown; the party stays. The listener goes first, so the teardown raises nothing.
     public void Despawn()
     {
-        SimEvents.Clear();
-        Damage.Reset();
-        BotAttacks.Reset();
-        children.Despawn();
-        enemyList.Clear();
-        Obstacles.Clear();
+        Teardown.Run("clear sim events", SimEvents.Clear);
+        Teardown.Run("damage reset", Damage.Reset);
+        Teardown.Run("bot attacks reset", BotAttacks.Reset);
+        Teardown.Run("children despawn", children.Despawn);
+        Teardown.Run("enemy list clear", enemyList.Clear);
+        Teardown.Run("obstacles clear", Obstacles.Clear);
         NpcKnockbackStopRadius = null;
-        Party.EndRun();
+        Teardown.Run("party end run", Party.EndRun);
     }
 
     public void DespawnParty() => Party.Despawn();
 
     public void Dispose()
     {
-        Despawn();
-        DespawnParty();
+        Teardown.Run("world despawn", Despawn);
+        Teardown.Run("party despawn", DespawnParty);
     }
 }

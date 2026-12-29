@@ -450,12 +450,12 @@ public sealed class ScenarioSession
         Ended = true;
         heldAt = null;
         ResumesIn = null;
-        Natives.PlayerInput.FreezeActions = false;
-        if (countingDown) Natives.Countdown.Stop();
-        world.Failed -= OnMechanicFailed;
-        world.Damage.Decided -= checks.Add;
-        world.Events.Clear();
-        world.Despawn();
+        Teardown.Run("release actions", () => Natives.PlayerInput.FreezeActions = false);
+        if (countingDown) Teardown.Run("countdown stop", Natives.Countdown.Stop);
+        Teardown.Run("unsubscribe failure", () => world.Failed -= OnMechanicFailed);
+        Teardown.Run("unsubscribe damage", () => world.Damage.Decided -= checks.Add);
+        Teardown.Run("clear events", world.Events.Clear);
+        Teardown.Run("world despawn", world.Despawn);
 #if DEBUG
         AnoMech.Windows.DamageDebugWindow.Instance?.ResetFreeze();
 #endif

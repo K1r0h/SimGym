@@ -104,9 +104,9 @@ public class SimNpc : SimCharacter
     {
         if (proxy == null) return;
         PacketSpawnPending = false;
-        Casting.Despawn();
-        base.Despawn();
-        proxy.Despawn();
+        Teardown.Run("npc cast despawn", Casting.Despawn);
+        Teardown.Run("npc despawn", base.Despawn);
+        Teardown.Run("npc proxy despawn", proxy.Despawn);
         proxy = null;
     }
 }

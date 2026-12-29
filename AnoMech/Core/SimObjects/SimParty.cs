@@ -276,10 +276,10 @@ public sealed class SimParty : ISimObject
     // Between runs of one zone stay: the members stay spawned, what the run left on them goes.
     internal void EndRun()
     {
-        ClearMarks();
-        SetInCombat(false);
-        LimitBreak.Restore();
-        foreach (var member in AllMembers()) member.ClearRunState();
+        Teardown.Run("party marks", ClearMarks);
+        Teardown.Run("party combat", () => SetInCombat(false));
+        Teardown.Run("limit break", LimitBreak.Restore);
+        foreach (var member in AllMembers()) Teardown.Run("member run reset", member.ClearRunState);
         confusedChases.Clear();
     }
 

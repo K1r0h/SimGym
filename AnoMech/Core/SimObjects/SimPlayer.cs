@@ -116,11 +116,17 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     public override void Despawn()
     {
-        base.Despawn();
+        Teardown.Run("player despawn", base.Despawn);
         Natives.PlayerInput.HoldMovement = false;
-        if (realStance is { } stance) AddStatusFromSpawn(stance, 0).GrantedBy(this);
-        if (Dead) Revive();
-        else SendStatusList(Proxy.Health, Proxy.Mana);
+        Teardown.Run("player stance", () =>
+        {
+            if (realStance is { } stance) AddStatusFromSpawn(stance, 0).GrantedBy(this);
+        });
+        Teardown.Run("player statuses", () =>
+        {
+            if (Dead) Revive();
+            else SendStatusList(Proxy.Health, Proxy.Mana);
+        });
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })
             Natives.PlayerConditions.SetAfflictions(false, false);
     }

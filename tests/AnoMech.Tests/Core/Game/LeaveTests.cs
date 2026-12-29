@@ -1,7 +1,9 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
+using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Tests;
 
@@ -9,6 +11,8 @@ namespace AnoMech.Tests;
 public class LeaveTests
 {
     private const float Frame = 1 / 60f;
+    // Locks actions, so the player is in the status list as afflicted.
+    private const ushort Stun = 2;
 
     private static void Play(Action<FakeGame, Game> act)
     {
@@ -109,6 +113,87 @@ public class LeaveTests
             Assert.That(fake.Zone.IsActive, Is.False);
             Assert.That(game.Zone, Is.Null);
             Assert.That(exits, Is.Zero, "no stay was entered");
+        });
+        AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AChildThatThrowsOnDespawnStillLeavesNothingBehind() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.ActiveScenario, Is.Not.Null);
+        var world = game.World;
+        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = 1 });
+        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = 1 });
+        Assert.That(world.Children.Count(), Is.GreaterThan(2));
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        fake.EventObjects.ThrowOnNextDespawn = true;
+        game.LeaveNow();
+        AssertLeftCleanly(fake, game, exits);
+        Assert.Multiple(() =>
+        {
+            Assert.That(world.Children, Is.Empty);
+            Assert.That(world.Events.IsEmpty, Is.True);
+        });
+        AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AFailedReviveAtLeaveIsRetriedByDespawn() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        fake.BattleCharas.Player.MaxMana = 10_000;
+        fake.BattleCharas.Player.Mana = 10_000;
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.Player, Is.Not.Null);
+        var player = game.Player!;
+        game.Kill(player, "test");
+        Assert.That(player.Dead, Is.True);
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        fake.BattleCharas.ThrowOnNextStatusList = true;
+        game.LeaveNow();
+        AssertLeftCleanly(fake, game, exits);
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.Dead, Is.False);
+            Assert.That(fake.BattleCharas.Player.Health, Is.EqualTo(fake.BattleCharas.Player.MaxHealth));
+            Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(fake.BattleCharas.Player.MaxMana));
+        });
+        AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AStatusListFailureOnLeaveStillReleasesTheHeldMovementAndAfflictions() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        game.Reset();
+        Wait(fake, game, 0.1f);
+        Assert.That(game.Player, Is.Not.Null);
+        game.Player!.AddStatus(StatusId.FloatingFetters);
+        game.Player!.AddStatus(Stun);
+        Wait(fake, game, 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(fake.PlayerInput.HoldMovement, Is.True);
+            Assert.That(fake.PlayerConditions.StatusAffliction, Is.True);
+        });
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        fake.BattleCharas.ThrowOnNextStatusList = true;
+        game.LeaveNow();
+        AssertLeftCleanly(fake, game, exits);
+        Assert.Multiple(() =>
+        {
+            Assert.That(fake.PlayerInput.HoldMovement, Is.False);
+            Assert.That(fake.PlayerConditions.StatusAffliction, Is.False);
+            Assert.That(fake.PlayerConditions.ControlAffliction, Is.False);
         });
         AssertCanEnterAgain(fake, game, zone);
     });
