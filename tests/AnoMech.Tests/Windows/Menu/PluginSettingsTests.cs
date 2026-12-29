@@ -45,7 +45,7 @@ public class PluginSettingsTests
             if (item.Kind == PanelKind.Number) changed.Add(Changed(() => item.Act!(item.Value + item.Range.Step)));
         }
         changed.Add(Changed(() => settings.View().Pick("Looks", "Au Ra")));
-        changed.Add(Changed(() => settings.View().Pick("Movement", "Messy")));
+        changed.Add(Changed(() => settings.View().Pick("Difficulty", "Party Finder")));
         changed.Add(Changed(() => settings.View().Pick("Ping", "80 ms")));
         Assert.That(changed, Is.EquivalentTo(new[]
         {
@@ -58,6 +58,16 @@ public class PluginSettingsTests
         }));
         Assert.That((config.BotLooks, config.BotMovement, config.Ping), Is.EqualTo((BotLookChoice.AuRa, BotMovement.Messy, PingSetting.Typical)));
         Assert.That(log.Count(entry => entry == "save"), Is.EqualTo(changed.Count));
+    }
+
+    // Configs save the level's own name, whatever the window calls it.
+    [TestCase("Easy", BotMovement.Perfect)]
+    [TestCase("Normal", BotMovement.Human)]
+    [TestCase("Party Finder", BotMovement.Messy)]
+    public void EachDifficultyIsItsLevel(string shown, BotMovement level)
+    {
+        settings.View().Pick("Difficulty", shown);
+        Assert.That(config.BotMovement, Is.EqualTo(level));
     }
 
     [Test]

@@ -1,5 +1,6 @@
 namespace AnoMech.Core.Game.Ai;
 
+// The settings show these as Easy, Normal and Party Finder; the names here are what configs save.
 public enum BotMovement
 {
     // Exactly what the strat says, on the frame it says it.
