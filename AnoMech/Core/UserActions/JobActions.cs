@@ -285,6 +285,18 @@ internal static unsafe class JobActions
         new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
+    // The server sends these beside the statuses. By the sheets, Stardiver and Starcross cost the Dragoon's state 2, and
+    // Geirskogul turns into Nastrond by the gauge. UNVERIFIED in game, as is that Shadowbringer goes by Darkside's timer
+    // (real pulls show no such status) and the Reaper's swaps by Enshrouded's.
+    public static readonly StatusGauge[] StatusGauges =
+    [
+        new(JobId.Dragoon, LifeOfTheDragon, (jgm, ms) => { jgm->Dragoon.LotdTimer = (short)ms; jgm->Dragoon.LotdState = (byte)(ms > 0 ? 2 : 0); }),
+        new(JobId.DarkKnight, 751, (jgm, ms) => jgm->DarkKnight.DarksideTimer = (ushort)ms),   // Darkside
+        new(JobId.Reaper, 2593, (jgm, ms) => jgm->Reaper.EnshroudedTimeRemaining = (ushort)ms),   // Enshrouded
+    ];
+
+    private const ushort LifeOfTheDragon = 3177, StarcrossReady = 3846;
+
     public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533, Shirk = 7537, PassageOfArms = 7385, WardensPaean = 3561;
     public const ushort PassageOfArmsStatus = 1175;
     // Real pulls: 0.62-0.67s from the action to the status. The wings keep the way the player faces then.
@@ -405,8 +417,9 @@ internal static unsafe class JobActions
         [16478] = [Status(1243, 15f)], [92] = [Status(1243, 15f)],     // High Jump/Jump → Dive Ready
         [94]    = [Status(1870, 15f)],   // Elusive Jump → Enhanced Piercing Talon
         [96]    = [Status(3845, 30f)],   // Dragonfire Dive → Dragon's Flight
-        [3555]  = [Status(3177, 20f), Status(3844, 20f)],  // Geirskogul → Life of the Dragon + Nastrond Ready
-        [16480] = [Status(3846, 20f)],   // Stardiver → Starcross Ready
+        // Geirskogul → Life of the Dragon (Starcross Ready ends with it) + Nastrond Ready
+        [3555]  = [Give(Self, LifeOfTheDragon, 20f, then: (ctx, _, life) => life.RanOut = () => ctx.Caster.RemoveStatus(StarcrossReady)), Status(3844, 20f)],
+        [16480] = [Status(StarcrossReady, 20f)],   // Stardiver → Starcross Ready
 
         // NIN
         [2240]  = [Gauge(NinNinki, 5)],          // Spinning Edge

@@ -1,0 +1,115 @@
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+using AnoMech.Scenarios.Fru.P1Fatebreaker;
+using AnoMech.Scenarios.Tea.P1LivingLiquid;
+using FFXIVClientStructs.FFXIV.Client.Game;
+
+namespace AnoMech.Tests;
+
+// The gauge timers the client goes by, on a gauge of the test's own: the real one needs the client.
+[TestFixture(typeof(TeaP1LivingLiquidScenario), 80)]
+[TestFixture(typeof(FruP1FatebreakerScenario), 100)]
+public unsafe class StatusGaugeTests(Type scenarioType, int level)
+{
+    private const float Frame = ScenarioRun.FrameSeconds;
+    private const uint Geirskogul = 3555, Stardiver = 16480;
+    private const ushort LifeOfTheDragon = 3177, NastrondReady = 3844, StarcrossReady = 3846, Darkside = 751, Enshrouded = 2593;
+
+    private FakeGame fake = null!;
+    private Game game = null!;
+    private JobGaugeManager gauge;
+    private SimPlayer Player => game.World.Party.Player!;
+
+    [SetUp]
+    public void Start()
+    {
+        fake = FakeGame.Install();
+        DebugBotControl.Enabled = false;
+        fake.UserActions.Enabled = true;
+        fake.BattleCharas.Player.ClassJob = 22;
+        DalamudServices.Install(nameof(Plugin.Log), TraceLog.Create(() => 0f));
+        DalamudServices.Install(nameof(Plugin.Config), new Configuration { Ping = PingSetting.Off });
+        game = new Game();
+        DalamudServices.Install(nameof(Plugin.Game), game);
+        game.ZoneIn(Scenario.Phase.Zone, SessionMode.Local);
+        Run();
+        for (var i = 0; i < 400 && !game.World.Children.OfType<SimEnemy>().Any(e => e.IsActive); i++) fake.Frame(Frame, game.Tick);
+        Assert.That(game.World.DutyLevel, Is.EqualTo(level));
+        gauge = default;
+    }
+
+    private AnoMech.Scenarios.IScenario Scenario => game.Catalog.Scenarios.Single(s => s.GetType() == scenarioType);
+
+    private void Run() => game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = PartyRole.MeleeDpsA }, null, 0, 1));
+
+    [TearDown]
+    public void Stop() => game.Dispose();
+
+    private void Press(uint action) => JobActions.ApplyEffects(Player, action, (ulong)Player.GameObjectId, new Random(1));
+
+    private void Wait(float seconds, JobId job)
+    {
+        for (var t = 0f; t < seconds - Frame / 2f; t += Frame) Player.Tick(Frame);
+        fixed (JobGaugeManager* jgm = &gauge) StatusGaugeHandler.Follow(jgm, job, Player);
+    }
+
+    private (int State, int Timer) Life => (gauge.Dragoon.LotdState, gauge.Dragoon.LotdTimer);
+
+    [Test]
+    public void GeirskogulOpensLifeOfTheDragonFor20Seconds()
+    {
+        Press(Geirskogul);
+        Wait(0f, JobId.Dragoon);
+        Assert.That(Life, Is.EqualTo((2, 20000)));
+        Assert.That(Player.HasStatus(NastrondReady), Is.True);
+        Wait(5f, JobId.Dragoon);
+        Assert.That(Life.State, Is.EqualTo(2));
+        Assert.That(Life.Timer, Is.EqualTo(15000).Within(20));
+        Press(Stardiver);
+        Assert.That(Player.HasStatus(StarcrossReady), Is.EqualTo(level == 100));
+        Wait(14.9f, JobId.Dragoon);
+        Assert.That(Life.State, Is.EqualTo(2));
+        Assert.That(Player.HasStatus(StarcrossReady), Is.EqualTo(level == 100));
+        Wait(0.2f, JobId.Dragoon);
+        Assert.That(Life, Is.EqualTo((0, 0)));
+        Assert.That(Player.HasStatus(StarcrossReady), Is.False, "it ends with Life of the Dragon");
+    }
+
+    [Test]
+    public void DeathEndsLifeOfTheDragon()
+    {
+        Press(Geirskogul);
+        Wait(1f, JobId.Dragoon);
+        Player.Die(SimCharacterDeathExtensions.Environment, "test");
+        Wait(0f, JobId.Dragoon);
+        Assert.That(Life, Is.EqualTo((0, 0)));
+    }
+
+    [Test]
+    public void ARestartEndsLifeOfTheDragon()
+    {
+        Press(Geirskogul);
+        Wait(1f, JobId.Dragoon);
+        Run();
+        fake.Frame(Frame, game.Tick);
+        Wait(0f, JobId.Dragoon);
+        Assert.That(Life, Is.EqualTo((0, 0)));
+    }
+
+    [Test]
+    public void DarksideAndEnshroudedRunInTheGaugeToo()
+    {
+        Player.AddStatus(Darkside, 60f);
+        Player.AddStatus(Enshrouded, 30f);
+        Wait(0f, JobId.DarkKnight);
+        Assert.That(gauge.DarkKnight.DarksideTimer, Is.EqualTo(60000));
+        gauge = default;
+        Wait(0f, JobId.Reaper);
+        Assert.That(gauge.Reaper.EnshroudedTimeRemaining, Is.EqualTo(30000));
+        Player.RemoveStatus(Enshrouded);
+        Wait(0f, JobId.Reaper);
+        Assert.That(gauge.Reaper.EnshroudedTimeRemaining, Is.Zero);
+    }
+}

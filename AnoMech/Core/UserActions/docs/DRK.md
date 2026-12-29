@@ -33,7 +33,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Living Shadow | 16472 | ✅ | Scorn (3837); ShadowTimer HUD not set. |
 | Oblation | 25754 | ✅ | 2682. |
 | Salt and Darkness | 25755 | ➖ | |
-| Shadowbringer | 25757 | ➖ | Under-Darkside gate rides Darkside status (set). |
+| Shadowbringer | 25757 | ➖ | Needs Darkside, which the client reads off the gauge timer; it follows the status. |
 | Shadowed Vigil | 36927 | ✅ | 3835 + 3902. |
 | Scarlet Delirium | 36928 | ✅ | Consumes Delirium stack; route step +1 (DrkDeliriumStep). |
 | Comeuppance | 36929 | ✅ | Route step 1→2. |
@@ -52,4 +52,4 @@ Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives
 ## Not simulated
 - **Walking Dead** asks for no healing.
 - **Delirium route encoding** (`DrkDeliriumStep`) unconfirmed in-game.
-- **Gauge HUD timers** of Darkside and Living Shadow aren't written.
+- **Gauge HUD timer** of Living Shadow isn't written.

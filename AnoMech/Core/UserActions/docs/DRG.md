@@ -21,7 +21,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Battle Litany | 3557 | ✅ | 786 on the party. |
 | Fang and Claw | 3554 | ➖ | native Drakesbane swap |
 | Wheeling Thrust | 3556 | ➖ | native Drakesbane swap |
-| Geirskogul | 3555 | ✅ | Life of the Dragon (3177) + Nastrond Ready (3844) |
+| Geirskogul | 3555 | ✅ | Life of the Dragon (3177, and the gauge's state and timer with it) + Nastrond Ready (3844) |
 | Sonic Thrust | 7397 | ✅ | combo bonus Power Surge (2720) |
 | Drakesbane | 36952 | ✅ | combo bonus Draconian Fire (1863) |
 | Mirage Dive | 7399 | ✅ | consumes Dive Ready (1243) |
@@ -29,7 +29,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Coerthan Torment | 16477 | ✅ | combo bonus Draconian Fire (1863) |
 | High Jump | 16478 | ✅ | Dive Ready (1243) |
 | Raiden Thrust | 16479 | ✅ | Firstminds' Focus +1; consumes Draconian Fire (1863) |
-| Stardiver | 16480 | ✅ | Starcross Ready (3846) |
+| Stardiver | 16480 | ✅ | needs Life of the Dragon in the gauge; Starcross Ready (3846), which ends with it |
 | Draconian Fury | 25770 | ✅ | Firstminds' Focus +1; consumes Draconian Fire (1863) |
 | Heavens' Thrust | 25771 | ➖ | |
 | Chaotic Spring | 25772 | ➖ | DoT only |

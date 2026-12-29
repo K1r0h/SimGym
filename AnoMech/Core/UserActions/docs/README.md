@@ -7,7 +7,7 @@ it mitigates (`Mitigation.cs`). Healing amounts are out of scope: the sim has no
 Two layers resolve a player's own actions client-side:
 - **Data table** (`JobActions.cs`) — per-action scalar gauge writes, status grants, linear-combo
   gates, proc chances, status clears, gauge spends (`CostGauges`, keyed on `(job, costType)`), and
-  passive/decay gauges (`TimedGauges`).
+  passive/decay gauges (`TimedGauges`) and gauge timers that last as long as a status (`StatusGauges`).
 - **Per-job state handlers** (`Jobs/<Job>StateHandler.cs`, one `IUserActionHandler` each) — the
   non-scalar gauge state a scalar can't hold: bitfields, packed bytes, enums, arrays. Present for
   SAM (Sen/Kaeshi), BLM (elemental gauge), SMN (trance/attunement), AST (cards), MNK (beast
