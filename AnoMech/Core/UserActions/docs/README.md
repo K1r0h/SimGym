@@ -26,7 +26,7 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 |-----|----------------|
 | DRG | none |
 | GNB | Gnashing route timer ring |
-| BLM | Polyglot runs without Enochian |
+| BLM | Ley Lines: no circle on the ground, no faster casts |
 | DNC | Esprit from the party |
 | PCT | reach of the Starry Muse landscape |
 | SMN | pets |
@@ -48,6 +48,10 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 
 ## Recurring open gaps
 
+- **Areas on the ground have no picture**: Ley Lines, Sacred Soil, Asylum, Salted Earth, Doton, Earthly Star, Liturgy of the
+  Bell and the Starry Muse landscape. The server spawns an AreaObject for them (object kind 11; UNVERIFIED: its base id is a
+  row of the VFX sheet, 377 for Ley Lines, 1770 Sacred Soil, 1771 Asylum); the sim only ever spawns event objects (kind 7).
+- **MP** is simulated for BLM alone; every other job stays at what it has.
 - **Barriers have no HP**: any hit but an auto-attack uses a whole one up. What a barrier in potency is worth
   comes from level 100 logs, a median, without crits.
 - **Online**: the host gets a peer's mitigation, but not a barrier's own size (Shake It Off, Intervention,
@@ -58,8 +62,8 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
   Swiftcast. **RDM Dualcast** is granted (on cast completion) and consumed like the others, but the
   client ignores a granted Dualcast status for cast time, so `CastTimeHandler` answers the client's
   cast-time query (`GetAdjustedCastTime`) with 0 for the next spell itself. Lightspeed is answered
-  the same way. UNVERIFIED: whether the client applies Presence of Mind (157), Circle of Power (738) and
-  Inspiration (3689) by itself, to casts and recasts; every cast logs both times and the haste statuses up
+  the same way. The client doesn't apply Circle of Power (738) by itself, to casts or recasts. UNVERIFIED: whether it
+  does Presence of Mind (157) and Inspiration (3689); every cast logs both times and the haste statuses up
   (`[CastTime]`), which settles it.
   (SCH Seraphism, WHM Divine Caress, and AST Neutral Sect / Earthly Star / Macrocosmos are now wired.)
 - **NIN mudras are tracked by the plugin** — the native Ten/Chi/Jin → Ninjutsu selector reads an
@@ -67,5 +71,5 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
   sequence and answers the client's action-id query (`GetAdjustedActionId`) with the jutsu.
 - **Handler gauge encodings unverified in-game** — the state handlers write documented CS fields, but
   the exact packed-bit/enum constants the game's `GetAdjustedActionId` reads can't be confirmed without
-  running the client (SMN attunement type codes, AST card sets, BLM stance transitions/Paradox arm,
-  MNK blitz window, VPR `SerpentComboState` layout, PCT creature-cycle, DNC step-array HUD write).
+  running the client (SMN attunement type codes, AST card sets, MNK blitz window, VPR
+  `SerpentComboState` layout, PCT creature-cycle, DNC step-array HUD write).

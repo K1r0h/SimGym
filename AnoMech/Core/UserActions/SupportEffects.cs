@@ -71,10 +71,11 @@ internal static class SupportEffects
     private static void Add(ActionContext ctx, ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount).Apply(ctx);
 
     // The caster's own status keeps up an area that gives another every few seconds to the party inside.
-    public static IActionEffect Area(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows = false, bool selfOnly = false, ushort? param = null)
-        => new AreaEffect(ownStatus, duration, givenStatus, range, follows, selfOnly, param);
+    // endsTogether: the given one goes as the caster's own runs out, not some seconds later.
+    public static IActionEffect Area(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows = false, bool selfOnly = false, ushort? param = null, bool endsTogether = false)
+        => new AreaEffect(ownStatus, duration, givenStatus, range, follows, selfOnly, param, endsTogether);
 
-    private sealed class AreaEffect(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows, bool selfOnly, ushort? param) : IActionEffect
+    private sealed class AreaEffect(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows, bool selfOnly, ushort? param, bool endsTogether) : IActionEffect
     {
         private const float GivenSeconds = 5f;
 
@@ -88,7 +89,7 @@ internal static class SupportEffects
                 AuraHandler.Start(own, () =>
                 {
                     foreach (var member in ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range))
-                        if (!selfOnly || member == ctx.Caster) member.AddStatus(givenStatus, GivenSeconds);
+                        if (!selfOnly || member == ctx.Caster) member.AddStatus(givenStatus, endsTogether ? MathF.Min(GivenSeconds, own.RemainingTime) : GivenSeconds);
                 });
             });
         }

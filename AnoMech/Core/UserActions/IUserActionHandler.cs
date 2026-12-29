@@ -27,6 +27,9 @@ internal interface IUserActionHandler
     // A scenario started — reset cooldowns/gauges the server would otherwise track.
     void OnScenarioStart() { }
 
+    // The player leaves the sim zone, or the module is switched off: hand back what the server never took.
+    void OnStop() { }
+
     // Per-frame, for continuous behaviour (e.g. cast interruption).
     void OnTick(float deltaSeconds) { }
 

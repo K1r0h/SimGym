@@ -444,6 +444,13 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         }
     }
 
+    // The client greys out and refuses what this doesn't pay for.
+    public void SetMana(uint mana)
+    {
+        var obj = Ptr;
+        if (obj != null) obj->Mana = mana;
+    }
+
     public byte TargetableStatus
     {
         get
