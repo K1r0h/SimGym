@@ -98,7 +98,7 @@ public sealed class ScenarioSession
     // What is left of a forced move the pause caught the player in: their client carries them on through it.
     private float carriedFor;
 
-    // Deaths (godmode's too) and failed mechanics, in the order they happened.
+    // Deaths (godmode's too) and failed mechanics, in the order they happened, after the bot that caused the first one if any.
     public IReadOnlyList<RunIssue> Issues => issues;
     // The damage checks decided so far, in the order they came.
     public IReadOnlyList<CheckResult> Checks => checks;
@@ -188,6 +188,8 @@ public sealed class ScenarioSession
         world.PlaceWaymarks(ResolveWaymarks(zone, run.SelectedWaymark));
         var seed = run.Seed ?? Random.Shared.Next();
         world.Reseed(seed);
+        world.StratWalks.Clear();
+        world.BotFaults.Clear();
         world.BotHabits.StartRun(Plugin.Config.BotMovement);
         world.Failed += OnMechanicFailed;
         world.Damage.Decided += checks.Add;
@@ -362,17 +364,27 @@ public sealed class ScenarioSession
     }
 
     // A death reported in this run, godmode or not: the first one's overlay, and the mistake mark.
-    public void OnDeathReported(string describedTarget, string cause)
+    public void OnDeathReported(ISimPartyMember target, string describedTarget, string cause)
     {
         if (Over) return;
         issues.Add(new RunIssue(elapsed, $"{describedTarget} died: {cause}"));
         if (!firstDeathShown)
         {
             firstDeathShown = true;
-            Plugin.ToastGui.ShowError($"{describedTarget} died: {cause}");
+            // A mechanic that failed before anyone died is what went wrong first.
+            var fault = mechanicFailed ? null : world.BotFaults.OfFirstDeath((SimCharacter)target);
+            Plugin.ToastGui.ShowError(fault is null ? $"{describedTarget} died: {cause}" : $"{describedTarget} died: {WithoutExplanation(cause)}. {fault}");
+            if (fault is not null)
+            {
+                // Ahead of the deaths, so whoever reads why the run failed reads it first.
+                issues.Insert(0, new RunIssue(elapsed, fault.ToString()));
+                Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] {fault}" });
+            }
         }
         MarkMistake();
     }
+
+    private static string WithoutExplanation(string cause) => cause.IndexOf(" (", StringComparison.Ordinal) is > 0 and var at ? cause[..at] : cause;
 
     private void OnMechanicFailed(string reason, bool freeze)
     {

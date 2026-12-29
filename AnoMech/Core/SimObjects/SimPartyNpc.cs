@@ -19,8 +19,9 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     public string DisplayName { get; }
 
     private readonly BotHabits habits;
+    private readonly StratWalks walks;
 
-    internal SimPartyNpc(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, ObstacleField obstacles, BotHabits habits)
+    internal SimPartyNpc(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, ObstacleField obstacles, BotHabits habits, StratWalks walks)
         : base(proxy, coordinates,
             self => new SimulatedMotion(() => self.Proxy, coordinates, self.ActorControl, obstacles, turnSpeed: null, npc: false))
     {
@@ -28,6 +29,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         ClassJob = classJob;
         DisplayName = name;
         this.habits = habits;
+        this.walks = walks;
     }
 
     // How long a bot stands before it turns to the boss, and how far off that facing it lets pass.
@@ -44,6 +46,8 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         if (!order.Sidesteps) aimed = order.FinalRotation is not null;
         return habits.Follow(this, order);
     }
+
+    private protected override void OnTakenAlong() => walks.Lose(Role);
 
     private protected override Vector3 AsAimed(Vector3 target)
     {

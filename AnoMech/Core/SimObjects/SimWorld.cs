@@ -64,6 +64,12 @@ public sealed class SimWorld : ISimObject, IDisposable
     // How the bots follow their strat's orders this run.
     public BotHabits BotHabits { get; }
 
+    // Where the strat wants everybody.
+    internal StratWalks StratWalks { get; }
+
+    // Whether a bot is to blame when the run goes wrong.
+    internal BotFaults BotFaults { get; }
+
     // What the bots are seen doing to the boss this run.
     public BotAttacks BotAttacks { get; }
 
@@ -79,6 +85,8 @@ public sealed class SimWorld : ISimObject, IDisposable
     public SimWorld(EventScheduler events)
     {
         Events = events;
+        StratWalks = new StratWalks(events);
+        BotFaults = new BotFaults(this);
         BotHabits = new BotHabits(this);
         BotAttacks = new BotAttacks(this);
         Damage = new DamageRace(this);
@@ -156,6 +164,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Obstacles.Clear();
         Party.CallOffMechanics();
         BotHabits.LetGo();
+        StratWalks.Clear();
         SimEvents.Drop();
     }
 
@@ -289,6 +298,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Map.Tick();
         Party.Tick(deltaSeconds);
         children.Update(deltaSeconds);
+        BotFaults.Tick();
         Damage.Tick(deltaSeconds);
         BotAttacks.Tick(deltaSeconds);
         enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);

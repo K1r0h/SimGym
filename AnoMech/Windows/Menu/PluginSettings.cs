@@ -55,12 +55,13 @@ public sealed class PluginSettings
             [
                 Choice("Looks", "What the bots look like. They get new looks each time you enter the sim,\nand keep them until you leave.",
                     LookLabel, () => config.BotLooks, look => config.BotLooks = look),
-                Choice("Movement",
-                    "Perfect: bots move exactly as the strat says.\n" +
-                    "Human: they react late and stand a little off, but should still survive.\n" +
-                    "Messy: sloppier, and now and then someone makes a real mistake.\n" +
+                Choice("Difficulty",
+                    "Easy: bots move exactly as the strat says.\n" +
+                    "Normal: they react late and stand a little off, but should still survive.\n" +
+                    "Party Finder: sloppier, and now and then someone makes a real mistake.\n" +
+                    "When a bot's mistake clearly ended the run, the chat says so.\n" +
                     "Applies from the next start. In multiplayer the host's choice counts.",
-                    level => level.ToString(), () => config.BotMovement, level => config.BotMovement = level),
+                    LevelLabel, () => config.BotMovement, level => config.BotMovement = level),
                 Check("Bots attack",
                     "The bots play their job's rotation at the boss, for show: it does no damage and changes nothing\n" +
                     "about the mechanics. Applies at once. Not used in multiplayer.",
@@ -136,6 +137,13 @@ public sealed class PluginSettings
         BotLookChoice.Miqote => "Miqo'te",
         BotLookChoice.AuRa => "Au Ra",
         _ => look.ToString(),
+    };
+
+    private static string LevelLabel(BotMovement level) => level switch
+    {
+        BotMovement.Perfect => "Easy",
+        BotMovement.Human => "Normal",
+        _ => "Party Finder",
     };
 
     private static string PingLabel(PingSetting setting) => setting == PingSetting.Typical ? $"{Configuration.TypicalPingMs} ms" : setting.ToString();

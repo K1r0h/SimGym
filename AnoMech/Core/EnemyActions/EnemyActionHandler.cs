@@ -192,10 +192,15 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     {
         world.Events.NoteHit();
         var party = world.Party;
-        var origin = target is not null && target != caster && IsDirectional(action)
-            ? caster.Placement().Face(target.Position)
-            : target?.Placement()
-              ?? (location is { } at ? new Placement(at, caster.Rotation) : caster.Placement());
+        // at: where everybody stands.
+        Placement Origin(Func<SimCharacter, Vector3> at)
+        {
+            var own = new Placement(at(caster), caster.Rotation);
+            return target is not null && target != caster && IsDirectional(action) ? own.Face(at(target))
+                : target is not null ? new Placement(at(target), target.Rotation)
+                : location is { } spot ? new Placement(spot, caster.Rotation) : own;
+        }
+        var origin = Origin(who => who.Position);
         var ctx = new EnemyActionContext(action, caster, target, originator, origin, party, releaseDelay, world.Events);
 
         // A party member's own action never hits them.
@@ -212,6 +217,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
         foreach (var effect in action.Effects)
             effect.Apply(ctx, hits);
+        world.BotFaults.Judge(ctx, IsSingleTarget(action) ? null : from => Area(action, from, from.Position == caster.Position ? caster.HitboxRadius : 0f), Origin);
         world.SimEvents.Raise(new ActionResolved(action, caster, origin, hits, ctx.NpcHits, hits.Where(ctx.IsKilled).ToList(), releaseDelay));
 
         delivery.Hits = hits;
@@ -268,9 +274,12 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     // The ActionEffect's limit; damage, knockback and the marker take three.
     private const int MaxEffectsPerTarget = 8;
 
+    private static AoeQuery Area(EnemyAction action, Placement origin, float casterHitboxRadius)
+        => new(action.ActionId, origin, action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
+
     private static IReadOnlyList<SimCharacter> AreaHits(EnemyAction action, Placement origin, float casterHitboxRadius, SimParty party)
     {
-        var query = new AoeQuery(action.ActionId, origin, action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
+        var query = Area(action, origin, casterHitboxRadius);
 #if DEBUG
         AnoMech.Windows.DamageDebugWindow.Instance?.Record(query);
 #endif
@@ -280,7 +289,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     // Unlike a player, whose center has to be inside, an NPC is hit anywhere on its hitbox.
     private IReadOnlyList<SimEnemy> NpcAreaHits(EnemyAction action, Placement origin, float casterHitboxRadius)
     {
-        var query = new AoeQuery(action.ActionId, origin, action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
+        var query = Area(action, origin, casterHitboxRadius);
         return world.Children.OfType<SimEnemy>()
             .Where(e => e != caster && e.IsAlive() && query.SignedDistance(e.Position) <= e.HitboxRadius)
             .ToList();
