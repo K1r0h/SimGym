@@ -29,6 +29,9 @@ public abstract record Distribution
     // Crashing Thunder (two).
     public static Distribution Exactly(int count, Hit? wrongCount = null) => new ExactDistribution(count, wrongCount);
 
+    // How many are in it decides what it does.
+    internal virtual bool CountsHeads => true;
+
     // `index` is the target's place in `hits`, front first: nearest the origin, or furthest up a line. The reason is said of a
     // death the hit deals.
     internal abstract (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target);
@@ -36,6 +39,8 @@ public abstract record Distribution
 
 internal sealed record EachDistribution : Distribution
 {
+    internal override bool CountsHeads => false;
+
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target) => (null, null);
 }
 
@@ -57,6 +62,8 @@ internal sealed record HeadcountDistribution((int From, Hit Hit)[] Steps) : Dist
 
 internal sealed record FalloffDistribution(float LethalWithin) : Distribution
 {
+    internal override bool CountsHeads => false;
+
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
     {
         var dx = target.Position.X - ctx.Origin.Position.X;

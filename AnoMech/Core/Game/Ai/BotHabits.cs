@@ -161,6 +161,9 @@ public sealed class BotHabits(SimWorld world)
     // While on, bots do just what they are told, when they are told: for a mechanic that asks whether they move at all.
     public bool ToTheLetter { get; set; }
 
+    // For tests: whether a bot does without its habits for now.
+    internal Func<PartyRole, bool>? Spares { get; set; }
+
     private Style? style;
     private readonly Bot?[] bots = new Bot?[8];
 
@@ -185,6 +188,9 @@ public sealed class BotHabits(SimWorld world)
         // Rolled ahead for the order due then; negative leaves before it. Ahead: it did.
         public (float OrderAt, float React)? Foreseen;
         public bool Ahead;
+
+        // Its last order's slip took it somewhere else.
+        public bool Astray;
 
         // Null while the strat hasn't settled where it wants the bot.
         public Home? Home;
@@ -221,6 +227,11 @@ public sealed class BotHabits(SimWorld world)
             return length < 1e-3f ? To : Vector3.Lerp(To, From, Remaining(time) / length);
         }
     }
+
+    internal bool Active => style is not null;
+
+    // Whether a bot went to the wrong spot on its last order, not just late or loosely to the right one.
+    internal bool HeadsAstray(PartyRole role) => bots[(int)role] is { Astray: true };
 
     internal void StartRun(BotMovement level)
     {
@@ -260,6 +271,7 @@ public sealed class BotHabits(SimWorld world)
 
         // Its own idea, not the strat's.
         if (bot.Musing) return order;
+        world.StratWalks.Order(member, member.SpeedFactor, order);
 
         var now = world.Events.Elapsed;
         // A walk the bot started early was meant to follow this order.
@@ -276,6 +288,7 @@ public sealed class BotHabits(SimWorld world)
         bot.AskedAt = now;
         if (sameOrder) return order with { To = bot.GoingTo, LeaveWhen = bot.LeaveWhen };
         bot.GoingTo = order.To;
+        bot.Astray = false;
         bot.LeaveWhen = null;
         bot.Shadow = null;
         bot.Home = null;
@@ -294,6 +307,7 @@ public sealed class BotHabits(SimWorld world)
         var lateSlip = bot.Rng.NextBool();
         var slipSize = bot.Rng.NextSingle();
 
+        if (Spares?.Invoke(member.Role) == true) return order;
         var tight = LiesOnTheGround(shadowFrom, order.To);
         if (order.Rush) react = order.Sprint ? 0f : MathF.Min(react, tight || order.Strict ? StrictReact : style.RushReact);
         var leaveAt = now + react;
@@ -307,6 +321,7 @@ public sealed class BotHabits(SimWorld world)
             var astray = Flat(Vector2.Normalize(offset + new Vector2(1e-3f, 0f)) * (1.5f + 2f * slipSize));
             var wrong = LeavesArena(order.To + astray) ? order.To - astray : order.To + astray;
             bot.GoingTo = wrong;
+            bot.Astray = true;
             return order with { To = wrong, LeaveWhen = () => world.Events.Elapsed >= leaveAt };
         }
 
@@ -439,7 +454,7 @@ public sealed class BotHabits(SimWorld world)
         latest = MathF.Max(0f, latest - MathF.Max(0f, detour) / AiManager.RunSpeed);
         bot.SetsOffAt = world.Events.Elapsed + latest;
         var patience = Math.Clamp(1f - bot.Eagerness + 0.25f * Gauss(bot.Rng), 0f, 1f);
-        if (onTime) patience = 1f;
+        if (onTime || Spares?.Invoke(role) == true) patience = 1f;
         Wait(MathF.Min(latest, MathF.Max(QuickestReaction, latest * patience)));
 
         void Wait(float seconds)
@@ -527,7 +542,7 @@ public sealed class BotHabits(SimWorld world)
     private void LeaveAhead(int slot, float orderAt, Func<IAiMove> positions)
     {
         var now = world.Events.Elapsed;
-        if (world.Party.Get(slot) is not SimPartyNpc { AtEase: true } member || !member.IsAlive() || bots[slot] is not { } bot) return;
+        if (world.Party.Get(slot) is not SimPartyNpc { AtEase: true } member || !member.IsAlive() || bots[slot] is not { } bot || Spares?.Invoke(member.Role) == true) return;
         if (now - world.Events.LastNews < Noticing || bot.SetsOffAt > now) return;
         foreach (var (due, _) in world.Events.Judgings)
         {
@@ -546,7 +561,7 @@ public sealed class BotHabits(SimWorld world)
     // Every frame: a step to the side now and then while there is time to be back.
     internal void Fidget(SimPartyNpc member)
     {
-        if (style is null || ToTheLetter || bots[(int)member.Role] is not { Home: { } home } bot) return;
+        if (style is null || ToTheLetter || bots[(int)member.Role] is not { Home: { } home } bot || Spares?.Invoke(member.Role) == true) return;
         var now = world.Events.Elapsed;
         if (now < bot.FidgetAt) return;
         if (!member.AtEase || !member.IsAlive())

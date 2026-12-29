@@ -12,6 +12,7 @@ license, AGPL-3.0-or-later.
 - **experimental:** the buttons of all 21 jobs, with their cooldowns, gauges and combos
 - a countdown before a full pull, timed like the real fight
 - bots that move more like people (Easy, Normal or Party Finder), with random looks
+- a message when it was clearly a bot's mistake that made the run fail
 - bots that face the boss, carry weapons and play their job's rotation
 - bosses with HP that die when it runs out, and enrages that wipe you when the damage falls short (you can turn this off)
 - a pause button, also as `/simgym pause`

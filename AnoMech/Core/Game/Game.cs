@@ -257,7 +257,7 @@ public sealed class Game : IDisposable
         DiagnosticLog.Warn(
             $"[Game] Kill: {target.Role} died at ({(target as IPositioned)?.Position.X:F1},{(target as IPositioned)?.Position.Z:F1}) -- {cause}");
         Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] {DescribeName(target)} died: {cause}" });
-        run?.OnDeathReported(DescribeName(target), cause);
+        run?.OnDeathReported(target, DescribeName(target), cause);
 
         if (GodMode)
         {

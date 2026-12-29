@@ -124,8 +124,17 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public float MaxModelDivergence => Motion.MaxModelDivergence;
 
     // Teleport: an ActorSetPos.
-    public void SetPosition(Vector3 position) => Motion.SetPosition(position);
-    public void SetPosition(Placement placement) => Motion.SetPlacement(placement);
+    public void SetPosition(Vector3 position)
+    {
+        OnTakenAlong();
+        Motion.SetPosition(position);
+    }
+
+    public void SetPosition(Placement placement)
+    {
+        OnTakenAlong();
+        Motion.SetPlacement(placement);
+    }
     public void SetRotation(float rotation) => Motion.SetPlacement(new Placement(BodyPosition, rotation));
 
     public void TurnTo(float rotation) => Motion.TurnTo(rotation);
@@ -147,12 +156,21 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private protected virtual WalkOrder AsFollowed(WalkOrder order) => order;
     private protected virtual Vector3 AsAimed(Vector3 target) => target;
 
+    // Something other than an order says where it stands from here.
+    private protected virtual void OnTakenAlong() { }
+
     public void MoveTo(Placement p) => MoveTo(p.Position);
-    public void StopMoving() => Motion.Stop();
+    public void StopMoving()
+    {
+        OnTakenAlong();
+        Motion.Stop();
+    }
 
     public void Intercept(SimTether? tether, float margin = 3f)
     {
-        if (!MovementLocked) Motion.Intercept(tether, margin);
+        if (MovementLocked) return;
+        OnTakenAlong();
+        Motion.Intercept(tether, margin);
     }
     public bool IsIntercepting => Motion.IsIntercepting;
     public Vector3? MoveDestination => Motion.Destination;
@@ -162,6 +180,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public void Follow(SimCharacter? target = null, float speed = 6f)
     {
         if (MovementLocked && target.IsAlive()) return;
+        if (target is not null) OnTakenAlong();
         Motion.Follow(target, speed);
     }
 
@@ -220,12 +239,15 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // bot - ActorMoves of the navigator's chase.
     public void ForceFollow(SimCharacter? target, float speed = 6f)
     {
+        if (target is not null) OnTakenAlong();
         if (this.IsAlive() || target is null) Motion.Force(new ForcedMove.Follow(target.IsAlive() ? target : null, speed));
     }
 
     private void Force(ForcedMove move)
     {
-        if (this.IsAlive()) Motion.Force(move);
+        if (!this.IsAlive()) return;
+        OnTakenAlong();
+        Motion.Force(move);
     }
 
     internal bool WalksWith(INavigated walker) => ReferenceEquals(Motion, walker);

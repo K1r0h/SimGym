@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
@@ -15,6 +16,7 @@ namespace AnoMech.Core.SimObjects;
 public sealed class SimNetworkPuppet : SimNpc, ISimPartyMember
 {
     private readonly RemoteMotion motion;
+    private readonly StratWalks walks;
 
     public PartyRole Role { get; set; }
     public byte ClassJob { get; }
@@ -24,14 +26,23 @@ public sealed class SimNetworkPuppet : SimNpc, ISimPartyMember
     // peer sees it. Multiplayer keeps it current.
     public bool BotDriven { get; internal set; }
 
-    internal SimNetworkPuppet(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name)
+    internal SimNetworkPuppet(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, StratWalks walks)
         : base(proxy, coordinates, self => new RemoteMotion(() => self.Proxy, coordinates))
     {
         motion = (RemoteMotion)Motion;
         Role = role;
         ClassJob = classJob;
         DisplayName = name;
+        this.walks = walks;
     }
+
+    private protected override WalkOrder AsFollowed(WalkOrder order)
+    {
+        walks.Order(this, SpeedFactor, order);
+        return order;
+    }
+
+    private protected override void OnTakenAlong() => walks.Lose(Role);
 
     public void ApplyNetworkPose(Vector3 position, float rotation, Vector3 velocity, bool jumping) => motion.ApplyPose(position, rotation, velocity, jumping);
 

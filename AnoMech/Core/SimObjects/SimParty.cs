@@ -101,7 +101,7 @@ public sealed class SimParty : ISimObject
             {
                 if (player is null)
                 {
-                    player = new SimPlayer(world.Coordinates, world.Obstacles);
+                    player = new SimPlayer(world.Coordinates, world.Obstacles, world.StratWalks);
                     player.EnterWithStance(PlayerStance);
                 }
                 SetSlot(role, player);

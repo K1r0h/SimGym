@@ -1,5 +1,6 @@
 using System;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
@@ -11,10 +12,22 @@ namespace AnoMech.Core.SimObjects;
 public sealed class SimPlayer : SimCharacter, ISimPartyMember
 {
     private readonly PlayerMotion motion;
+    private readonly StratWalks walks;
 
-    public SimPlayer(Coordinates coordinates, ObstacleField obstacles)
+    internal SimPlayer(Coordinates coordinates, ObstacleField obstacles, StratWalks walks)
         : base(coordinates, self => new PlayerMotion(coordinates, self.ActorControl, obstacles))
-        => motion = (PlayerMotion)Motion;
+    {
+        motion = (PlayerMotion)Motion;
+        this.walks = walks;
+    }
+
+    private protected override WalkOrder AsFollowed(WalkOrder order)
+    {
+        walks.Order(this, SpeedFactor, order);
+        return order;
+    }
+
+    private protected override void OnTakenAlong() => walks.Lose(Role);
 
     public PartyRole Role { get; set; }
 

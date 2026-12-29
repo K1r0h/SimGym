@@ -59,6 +59,7 @@ public sealed class PluginSettings
                     "Easy: bots move exactly as the strat says.\n" +
                     "Normal: they react late and stand a little off, but should still survive.\n" +
                     "Party Finder: sloppier, and now and then someone makes a real mistake.\n" +
+                    "When a bot's mistake clearly ended the run, the chat says so.\n" +
                     "Applies from the next start. In multiplayer the host's choice counts.",
                     LevelLabel, () => config.BotMovement, level => config.BotMovement = level),
                 Check("Bots attack",
