@@ -39,9 +39,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Double Down | 25760 | ✅ | Spends 2 cartridges (CostGauges). |
 | Great Nebula | 36935 | ✅ | 3838. |
 | Fated Brand | 36936 | ✅ | Consumes Ready to Raze (3839). |
-| Reign of Beasts | 36937 | ✅ | Consumes Ready to Reign (3840); resets Gnashing route step. |
-| Noble Blood | 36938 | ✅ | Resets Gnashing route step; Reign combo native. |
-| Lion Heart | 36939 | ✅ | Resets Gnashing route step; Reign combo native. |
+| Reign of Beasts | 36937 | ✅ | Consumes Ready to Reign (3840); sets the route step to 3 (Noble Blood). |
+| Noble Blood | 36938 | ✅ | Sets the route step to 4 (Lion Heart). |
+| Lion Heart | 36939 | ✅ | Resets the route step. |
 
 ## Traits
 | Trait | Status | Note |

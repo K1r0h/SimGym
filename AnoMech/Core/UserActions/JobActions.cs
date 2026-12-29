@@ -62,14 +62,14 @@ internal static unsafe class JobActions
     // Bloodfest's own three count against the raised cap, whose status a simulated ping lets in later.
     private static readonly ResourceGauge GnbBloodfest = new() { Read = GnbCartridge.Read, Write = GnbCartridge.Write, Max = 6 };
 
-    // Not a resource — the Gnashing Fang combo step (0→1→2), which drives the button swap
-    // Gnashing Fang→Savage Claw→Wicked Talon via the game's GetAdjustedActionId. Clamped
-    // [0,2], so a finish/break is just -2. (No 30s auto-expiry yet — deferred gauge-TTL.)
+    // Not a resource — the step of the two cartridge combos, which drives the button swaps
+    // Gnashing Fang→Savage Claw (1)→Wicked Talon (2) and Reign of Beasts→Noble Blood (3)→Lion Heart (4)
+    // via the game's GetAdjustedActionId; 0 outside both. UNVERIFIED in game: 3 and 4, from other plugins.
     private static readonly ResourceGauge GnbComboStep = new()
     {
         Read = jgm => jgm->Gunbreaker.AmmoComboStep,
         Write = (jgm, v) => jgm->Gunbreaker.AmmoComboStep = (byte)v,
-        Max = 2,
+        Max = 4,
     };
 
     // Same gauge-driven button-swap pattern as GnbComboStep for the other two route jobs:
@@ -279,7 +279,7 @@ internal static unsafe class JobActions
     [
         new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm, v) => jgm->WhiteMage.LilyTimer = (short)v),        // Healing Lily: +1 every 20s
         new(JobId.Sage, SgeAddersgall, 20f, decay: false, writeTimer: (jgm, v) => jgm->Sage.AddersgallTimer = (short)v), // Addersgall: +1 every 20s
-        new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang combo: resets to 0 after 30s (no visual timer field)
+        new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang and Reign of Beasts combos: reset to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true), // Confiteor route: safety reset if abandoned mid-combo
         new(JobId.DarkKnight, DrkDeliriumStep, 30f, decay: true),  // Scarlet Delirium route: safety reset if abandoned mid-combo
         new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
@@ -303,21 +303,21 @@ internal static unsafe class JobActions
         [Surecast]   = [Status(160, 6f)],
 
         // GNB
-        [16145] = [Combo(Gauge(GnbCartridge, 1)), Gauge(GnbComboStep, -2)],   // Solid Barrel (+ breaks Gnashing Fang)
-        [16149] = [Combo(Gauge(GnbCartridge, 1)), Gauge(GnbComboStep, -2)],   // Demon Slaughter (+ breaks)
+        [16145] = [Combo(Gauge(GnbCartridge, 1)), SetGauge(GnbComboStep, 0)],   // Solid Barrel (+ breaks Gnashing Fang)
+        [16149] = [Combo(Gauge(GnbCartridge, 1)), SetGauge(GnbComboStep, 0)],   // Demon Slaughter (+ breaks)
         // Bloodfest → 3 cartridges with the cap at 6 while it lasts + Ready to Reign
         [16164] = [Give(Self, Bloodfest, 30f, then: (ctx, _, status) => status.RanOut = () => new GaugeEffect(GnbCartridge, 0).Apply(ctx)), Gauge(GnbBloodfest, 3), Status(3840, 30f)],
         // Gnashing Fang route (step 0→1→2→0) + the Ready-to status that lights the Continuation:
-        [16146] = [Gauge(GnbComboStep, 1), Status(1842, 10f)],   // Gnashing Fang → Ready to Rip
-        [16147] = [Gauge(GnbComboStep, 1), Status(1843, 10f)],   // Savage Claw → Ready to Tear
-        [16150] = [Gauge(GnbComboStep, -2), Status(1844, 10f)],  // Wicked Talon → Ready to Gouge
-        // GNB's other combos break Gnashing Fang (can't run two at once):
-        [16137] = [Gauge(GnbComboStep, -2)],   // Keen Edge
-        [16139] = [Combo(Status(1898, 30f)), Gauge(GnbComboStep, -2)],   // Brutal Shell (+ its barrier)
-        [16141] = [Gauge(GnbComboStep, -2)],   // Demon Slice
-        [36937] = [Gauge(GnbComboStep, -2)],   // Reign of Beasts
-        [36938] = [Gauge(GnbComboStep, -2)],   // Noble Blood
-        [36939] = [Gauge(GnbComboStep, -2)],   // Lion Heart
+        [16146] = [SetGauge(GnbComboStep, 1), Status(1842, 10f)],   // Gnashing Fang → Ready to Rip
+        [16147] = [SetGauge(GnbComboStep, 2), Status(1843, 10f)],   // Savage Claw → Ready to Tear
+        [16150] = [SetGauge(GnbComboStep, 0), Status(1844, 10f)],  // Wicked Talon → Ready to Gouge
+        // GNB's other combos break it (can't run two at once), and Reign of Beasts has steps of its own:
+        [16137] = [SetGauge(GnbComboStep, 0)],   // Keen Edge
+        [16139] = [Combo(Status(1898, 30f)), SetGauge(GnbComboStep, 0)],   // Brutal Shell (+ its barrier)
+        [16141] = [SetGauge(GnbComboStep, 0)],   // Demon Slice
+        [36937] = [SetGauge(GnbComboStep, 3)],   // Reign of Beasts → Noble Blood
+        [36938] = [SetGauge(GnbComboStep, 4)],   // Noble Blood → Lion Heart
+        [36939] = [SetGauge(GnbComboStep, 0)],   // Lion Heart
         // buffs / Continuation procs:
         [16138] = [Status(1831, 20f), Status(3886, 30f)],   // No Mercy (+ Ready to Break)
         [16162] = [Status(2686, 10f)],                      // Burst Strike → Ready to Blast
