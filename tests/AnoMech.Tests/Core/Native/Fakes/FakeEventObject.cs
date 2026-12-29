@@ -1,9 +1,10 @@
+using System;
 using System.Numerics;
 using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Tests;
 
-internal sealed class FakeEventObject(int slot, uint entityId, Vector3 position, float rotation, SimTimeline timeline, string name)
+internal sealed class FakeEventObject(FakeEventObjects owner, int slot, uint entityId, Vector3 position, float rotation, SimTimeline timeline, string name)
     : IEventObjectProxy
 {
     public bool Exists { get; private set; } = true;
@@ -18,6 +19,7 @@ internal sealed class FakeEventObject(int slot, uint entityId, Vector3 position,
 
     public void Despawn()
     {
+        if (owner.TakeDespawnThrow()) throw new InvalidOperationException("event object despawn failed");
         if (Exists) timeline.Add("despawn", entityId, name);
         Exists = false;
     }

@@ -44,12 +44,12 @@ public static class Natives
     // that failed part-way through installing.
     public static void Dispose()
     {
-        Bgm?.Dispose();
-        Countdown?.Stop();
-        MapEffects?.Dispose();
-        Zone?.Dispose();
+        Teardown.Run("bgm dispose", () => Bgm?.Dispose());
+        Teardown.Run("countdown stop", () => Countdown?.Stop());
+        Teardown.Run("map effects dispose", () => MapEffects?.Dispose());
+        Teardown.Run("zone dispose", () => Zone?.Dispose());
         // Before PlayerInput: it unsubscribes from the hooks' event.
-        UserActions?.Dispose();
-        PlayerInput?.Dispose();
+        Teardown.Run("user actions dispose", () => UserActions?.Dispose());
+        Teardown.Run("player input dispose", () => PlayerInput?.Dispose());
     }
 }

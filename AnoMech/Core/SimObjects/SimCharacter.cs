@@ -501,8 +501,16 @@ public abstract class SimCharacter : ISimObject, IPositioned
     {
         if (!Dead) return;
         Dead = false;
-        ActorControl.Revive();
-        if (Proxy is { } chara) SendStatusList(chara.MaxHealth, chara.MaxMana);
+        try
+        {
+            ActorControl.Revive();
+            if (Proxy is { } chara) SendStatusList(chara.MaxHealth, chara.MaxMana);
+        }
+        catch
+        {
+            Dead = true;
+            throw;
+        }
     }
 
     // A party member outlives the run: back on its feet at full HP, with nothing the run put on it.

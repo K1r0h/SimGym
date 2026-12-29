@@ -18,6 +18,16 @@ internal sealed class FakeEventObjects(SimTimeline timeline) : IEventObjects
     // Thrown by the next spawn, as a native failure part-way through a zone entry.
     public bool ThrowOnNextSpawn { get; set; }
 
+    // Thrown by the next despawn, as a native failure part-way through a teardown.
+    public bool ThrowOnNextDespawn { get; set; }
+
+    internal bool TakeDespawnThrow()
+    {
+        if (!ThrowOnNextDespawn) return false;
+        ThrowOnNextDespawn = false;
+        return true;
+    }
+
     internal int Live => slots.Count(o => o is { Exists: true });
 
     public IEventObjectProxy? Spawn(EventObjectSpawnConfig config, Placement placement)
@@ -35,7 +45,7 @@ internal sealed class FakeEventObjects(SimTimeline timeline) : IEventObjects
             detail: $"layout=0x{config.LayoutId:X} event=0x{(uint)config.EventId:X} owner=0x{config.OwnerId:X} gimmick=0x{config.GimmickId:X} "
                     + $"radius={SimTimeline.F(config.Radius)} event_state={config.EventState} targetable={config.TargetableStatus} "
                     + $"visibility={(config.Hidden ? 1 : 0)} timeline_state={config.TimelineState} arg2=0x{config.Arg2:X}");
-        var obj = new FakeEventObject(slot, entityId, placement.Position, placement.Rotation, timeline, $"EObj{config.EObjId}");
+        var obj = new FakeEventObject(this, slot, entityId, placement.Position, placement.Rotation, timeline, $"EObj{config.EObjId}");
         slots[slot] = obj;
         return obj;
     }

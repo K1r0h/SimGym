@@ -54,7 +54,7 @@ public sealed class SimChildren : IEnumerable<ISimObject>
     public void Despawn()
     {
         for (int i = all.Count - 1; i >= 0; i--)
-            all[i].Despawn();
+            Teardown.Run("child despawn", all[i].Despawn);
         all.Clear();
         singletons.Clear();
     }
