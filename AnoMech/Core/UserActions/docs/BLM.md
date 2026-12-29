@@ -51,6 +51,16 @@ The rules are in `Jobs/ElementalGauge.cs`, which runs without the client.
 - **Thunderhead** comes with Astral Fire or Umbral Ice out of nothing, with a change between them, and with Manafont.
 - Death empties the gauge (UNVERIFIED for Polyglot), a restart too.
 
+## MP
+- Fire spells cost double under Astral Fire without an Umbral Heart, each heart pays for one; free under Umbral Ice. Ice spells
+  cost nothing under either.
+- Ice spells and Umbral Soul give 2,500 / 5,000 / 10,000 by the Umbral Ice they are cast in, so Blizzard III out of Astral
+  Fire gives none.
+- Every 3s 200, and 550 more under Lucid Dreaming; nothing under Astral Fire. UNVERIFIED: faster out of combat.
+- Full at every start, on leaving, and when the player's own actions are switched off.
+- Written straight to the character, since no server does it. UNVERIFIED in game: the MP bar and the greyed-out buttons.
+- UNVERIFIED: Fire II and High Fire II, whose costs follow the tooltip.
+
 ## Traits
 All BLM traits are potency bumps, native action upgrades/swaps, or gauge mechanics now driven by the state handler → ➖.
 
@@ -60,4 +70,3 @@ Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. 
 ## Not simulated
 - **The circle of Ley Lines.** The server spawns an AreaObject (object kind 11) for it, which the sim has never done.
 - **Faster casts under Circle of Power**: the client shows the same cast and recast time with the status as without.
-- **MP** is not shown yet.

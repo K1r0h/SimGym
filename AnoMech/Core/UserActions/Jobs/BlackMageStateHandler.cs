@@ -5,7 +5,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Core.UserActions.Jobs;
 
-// Black Mage's elemental gauge and Polyglot, by the rules in ElementalGauge. The gauge's EnochianTimer is the time to
+// Black Mage's elemental gauge, Polyglot and MP, by the rules in ElementalGauge. The gauge's EnochianTimer is the time to
 // the next Polyglot; Astral Fire and Umbral Ice have none. Foul and Xenoglossy spend theirs in JobActions.
 internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
 {
@@ -15,6 +15,7 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
     private float nextPolyglot;
     private int mana = ElementalGauge.FullMana;
     private float nextManaTick = ManaTickSeconds;
+    private bool manaIsOurs;
     // As of the last frame: the press that spends it is handled after it is gone.
     private bool firestarter;
 
@@ -24,6 +25,15 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
         mana = ElementalGauge.FullMana;
         nextManaTick = ManaTickSeconds;
         firestarter = false;
+    }
+
+    // The server never heard of the MP spent in here.
+    public void OnStop()
+    {
+        if (!manaIsOurs) return;
+        manaIsOurs = false;
+        mana = ElementalGauge.FullMana;
+        BattleCharaProxy.LocalPlayer.SetMana(BattleCharaProxy.LocalPlayer.MaxMana);
     }
 
     public void OnAction(ActionType actionType, uint actionId)
@@ -37,6 +47,7 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
             Keep(edit.Gauge, before.After(actionId, Level, free: firestarter && actionId == ElementalGauge.FireIII, Plugin.Game.World.Party.InCombat));
             if (actionId == ElementalGauge.ParadoxSpell && before.Stance > 0) player.AddStatus(Firestarter).GrantedBy(player);
         }
+        ShowMana();
     }
 
     public void OnTick(float deltaSeconds)
@@ -57,6 +68,15 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
                 gauge = gauge.ManaTick(player.HasStatus(LucidDreaming));
             Keep(edit.Gauge, gauge);
         }
+        ShowMana();
+    }
+
+    // Every frame: status lists, and a multiplayer host's, carry an MP of their own.
+    private void ShowMana()
+    {
+        var player = BattleCharaProxy.LocalPlayer;
+        manaIsOurs = true;
+        if (player.Mana != mana) player.SetMana((uint)mana);
     }
 
     private static int Level => Plugin.ObjectTable.LocalPlayer?.Level ?? 0;

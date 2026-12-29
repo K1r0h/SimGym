@@ -94,7 +94,16 @@ public sealed unsafe class UserActions : IUserActions
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;
 
     public void Enable() => Enabled = true;
-    public void Disable() => Enabled = false;
+    public void Disable()
+    {
+        Enabled = false;
+        Stop();
+    }
+
+    private void Stop()
+    {
+        foreach (var handler in handlers) handler.OnStop();
+    }
 
     // Called by Game at scenario start.
     public void AdvanceCooldowns(float seconds) => RecastTimes.Advance(seconds);
@@ -122,6 +131,7 @@ public sealed unsafe class UserActions : IUserActions
     public void OnSessionEnd()
     {
         frozen = null;
+        Stop();
         if (gaugeSnapshot is { } snapshot) JobGaugeEdit.Restore(snapshot);
         gaugeSnapshot = null;
     }
