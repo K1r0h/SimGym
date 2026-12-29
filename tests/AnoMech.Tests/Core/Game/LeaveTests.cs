@@ -1,0 +1,115 @@
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Fru.P1Fatebreaker;
+
+namespace AnoMech.Tests;
+
+// Leaving restores the player and unloads the stay even when a teardown step throws.
+public class LeaveTests
+{
+    private const float Frame = 1 / 60f;
+
+    private static void Play(Action<FakeGame, Game> act)
+    {
+        var fake = FakeGame.Install();
+        DalamudServices.Install(nameof(Plugin.Config), new Configuration { PullCountdownSeconds = 0 });
+        var game = new Game();
+        DalamudServices.Install(nameof(Plugin.Game), game);
+        try
+        {
+            act(fake, game);
+        }
+        finally
+        {
+            game.Dispose();
+        }
+    }
+
+    private static RunScenarioParams Params<T>(Game game) where T : IScenario
+        => new(game.Catalog.Scenarios.OfType<T>().Single(), new LocalPartyProvider { RoleOverride = PartyRole.OffTank }, 0, 0, 1);
+
+    private static void Wait(FakeGame fake, Game game, float seconds)
+    {
+        for (var t = 0f; t < seconds; t += Frame) fake.Frame(Frame, game.Tick);
+    }
+
+    private static IZone ZoneOf(Game game) => game.Catalog.Scenarios.OfType<FruP1FullScenario>().Single().Phase.Zone;
+
+    private static void AssertLeftCleanly(FakeGame fake, Game game, int exits)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(fake.UserActions.SessionCalls, Is.EqualTo(new[] { "start", "end" }));
+            Assert.That(fake.Zone.IsActive, Is.False);
+            Assert.That(game.Zone, Is.Null);
+            Assert.That(exits, Is.EqualTo(1));
+        });
+    }
+
+    private static void AssertCanEnterAgain(FakeGame fake, Game game, IZone zone)
+    {
+        string? refusal = null;
+        game.ZoneIn(zone, SessionMode.Local, r => refusal = r);
+        Wait(fake, game, 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Is.Null);
+            Assert.That(fake.Zone.IsActive, Is.True);
+            Assert.That(game.Zone, Is.EqualTo(zone));
+        });
+    }
+
+    [Test]
+    public void AThrowingPartyDespawnStillRestoresThePlayerAndLetsAStayBeEnteredAgain() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.ActiveScenario, Is.Not.Null);
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        game.Reset();
+        Wait(fake, game, 0.1f);
+        fake.BattleCharas.ThrowOnNextStatusList = true;
+        game.LeaveNow();
+        AssertLeftCleanly(fake, game, exits);
+        AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AThrowingRunEndStillRestoresThePlayerAndLetsAStayBeEnteredAgain() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.ActiveScenario, Is.Not.Null);
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        fake.BattleCharas.ThrowOnNextStatusList = true;
+        game.LeaveNow();
+        AssertLeftCleanly(fake, game, exits);
+        AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AThrowingEntranceBarrierUndoesTheEntryAndLetsAStayBeEnteredAgain() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        var exits = 0;
+        game.InstanceExited += () => exits++;
+        fake.EventObjects.ThrowOnNextSpawn = true;
+        string? refusal = null;
+        game.ZoneIn(zone, SessionMode.Local, r => refusal = r);
+        Wait(fake, game, 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Is.Not.Null);
+            Assert.That(fake.UserActions.SessionCalls, Is.EqualTo(new[] { "start", "end" }));
+            Assert.That(fake.Zone.IsActive, Is.False);
+            Assert.That(game.Zone, Is.Null);
+            Assert.That(exits, Is.Zero, "no stay was entered");
+        });
+        AssertCanEnterAgain(fake, game, zone);
+    });
+}

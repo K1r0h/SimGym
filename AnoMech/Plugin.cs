@@ -392,8 +392,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
             if (zone.IsActive)
             {
                 Log.Information("[Plugin] Unloaded during a stay -- leaving it before teardown.");
-                Game?.LeaveNow();
-                zone.Revert();
+                Teardown.Run("unload leave", () => Game?.LeaveNow());
+                Teardown.Run("unload zone revert", zone.Revert);
             }
             if (zone.GuardArmed) return false;
         }
@@ -415,45 +415,45 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             // Dalamud disposes this plugin's hooks once Dispose returns or throws, so a run must be
             // stopped or lifted by then even when a step above threw. A no-op after a clean Game.Dispose.
-            ZoneControl.Current?.Dispose();
+            Teardown.Run("zone control dispose", () => ZoneControl.Current?.Dispose());
         }
 
         // Last, so it captures every other subsystem's teardown logging before the DLL unloads.
-        DiagnosticLog.Shutdown();
+        Teardown.Run("diagnostic log shutdown", DiagnosticLog.Shutdown);
     }
 
     private void DisposeSubsystems()
     {
-        PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
-        Framework.Update -= OnFrameworkUpdate;
-        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
-        PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        ClientState.TerritoryChanged -= OnTerritoryChanged;
-        ClientState.Logout -= OnLogout;
-        DutyState.DutyStarted -= OnDutyStarted;
-        DutyState.DutyWiped -= OnDutyWiped;
-        DutyState.DutyCompleted -= OnDutyCompleted;
+        Teardown.Run("unsubscribe draw", () => PluginInterface.UiBuilder.Draw -= windowSystem.Draw);
+        Teardown.Run("unsubscribe framework update", () => Framework.Update -= OnFrameworkUpdate);
+        Teardown.Run("unsubscribe open config ui", () => PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi);
+        Teardown.Run("unsubscribe open main ui", () => PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi);
+        Teardown.Run("unsubscribe territory changed", () => ClientState.TerritoryChanged -= OnTerritoryChanged);
+        Teardown.Run("unsubscribe logout", () => ClientState.Logout -= OnLogout);
+        Teardown.Run("unsubscribe duty started", () => DutyState.DutyStarted -= OnDutyStarted);
+        Teardown.Run("unsubscribe duty wiped", () => DutyState.DutyWiped -= OnDutyWiped);
+        Teardown.Run("unsubscribe duty completed", () => DutyState.DutyCompleted -= OnDutyCompleted);
 
-        windowSystem.RemoveAllWindows();
+        Teardown.Run("remove windows", windowSystem.RemoveAllWindows);
 
-        ReportForm?.Stop();
-        ReportSource?.Dispose();
-        TimelineDebug.Shutdown();
-        Multiplayer?.Dispose();
-        Game?.Dispose();
-        Natives.Dispose();
-        opcodeUpdater?.Dispose();
-        LogManager?.Dispose();
-        ConfigWindow?.Dispose();
-        MainWindow?.Dispose();
-        FailureBanner?.Dispose();
+        Teardown.Run("report form stop", () => ReportForm?.Stop());
+        Teardown.Run("report source dispose", () => ReportSource?.Dispose());
+        Teardown.Run("timeline debug shutdown", TimelineDebug.Shutdown);
+        Teardown.Run("multiplayer dispose", () => Multiplayer?.Dispose());
+        Teardown.Run("game dispose", () => Game?.Dispose());
+        Teardown.Run("natives dispose", Natives.Dispose);
+        Teardown.Run("opcode updater dispose", () => opcodeUpdater?.Dispose());
+        Teardown.Run("log manager dispose", () => LogManager?.Dispose());
+        Teardown.Run("config window dispose", () => ConfigWindow?.Dispose());
+        Teardown.Run("main window dispose", () => MainWindow?.Dispose());
+        Teardown.Run("failure banner dispose", () => FailureBanner?.Dispose());
 #if DEBUG
-        DamageDebugWindow?.Dispose();
+        Teardown.Run("damage debug window dispose", () => DamageDebugWindow?.Dispose());
 #endif
 
         if (commandsRegistered)
         {
-            CommandManager.RemoveHandler(CommandName);
+            Teardown.Run("remove command", () => CommandManager.RemoveHandler(CommandName));
         }
     }
 

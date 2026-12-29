@@ -133,8 +133,8 @@ public sealed class Game : IDisposable
     // Framework thread only.
     public void LeaveNow()
     {
-        EndRun();
-        ExitInstance();
+        Teardown.Run("run end", EndRun);
+        Teardown.Run("leave instance", ExitInstance);
     }
 
 
@@ -190,14 +190,15 @@ public sealed class Game : IDisposable
     private void ExitInstance()
     {
         if (instance is null) return;
-        instance.Exit();
+        var leaving = instance;
+        Teardown.Run("instance exit", leaving.Exit);
         instance = null;
-        DiagnosticLog.Info(ReportLog.LeftMarker);
-        InstanceExited?.Invoke();
+        Teardown.Run("left marker", () => DiagnosticLog.Info(ReportLog.LeftMarker));
+        Teardown.Run("instance exited", () => InstanceExited?.Invoke());
         if (zoneLoad is { } load)
         {
             zoneLoad = null;
-            load.Resolved?.Invoke("left the zone before it finished loading");
+            Teardown.Run("zone load resolve", () => load.Resolved?.Invoke("left the zone before it finished loading"));
         }
     }
 
@@ -228,8 +229,8 @@ public sealed class Game : IDisposable
         if (instance is { IsLoaded: false })
         {
             Plugin.Log.Warning($"Game: {instance.Zone.Name} is no longer loaded; ending the stay.");
-            EndRun();
-            ExitInstance();
+            Teardown.Run("run end", EndRun);
+            Teardown.Run("leave instance", ExitInstance);
         }
         instance?.Tick(deltaSeconds);
         TickZoneLoad(deltaSeconds);
@@ -277,9 +278,9 @@ public sealed class Game : IDisposable
     {
         run = null;
         Events.Clear();
-        instance?.Dispose();
+        Teardown.Run("session dispose", () => instance?.Dispose());
         instance = null;
-        World.Dispose();
+        Teardown.Run("world dispose", World.Dispose);
     }
     
     private void OnRunFinished(bool clean) => RunFinished?.Invoke(clean);

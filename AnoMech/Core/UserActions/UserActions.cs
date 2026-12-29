@@ -66,6 +66,7 @@ public sealed unsafe class UserActions : IUserActions
     // teardown and would leave the player's real gauge in the simulated state after they leave,
     // so the one the sim zone loaded with is sent back when the session ends.
     private ActorGaugePacket? gaugeSnapshot;
+    private bool sessionActive;
 
     // What a pause caught the player with: their gauge, and how far their cast was.
     private (ActorGaugePacket? Gauge, float CastTime)? frozen;
@@ -102,7 +103,7 @@ public sealed unsafe class UserActions : IUserActions
 
     private void Stop()
     {
-        foreach (var handler in handlers) handler.OnStop();
+        foreach (var handler in handlers) Teardown.Run($"{handler.GetType().Name}.OnStop", handler.OnStop);
     }
 
     // Called by Game at scenario start.
@@ -125,15 +126,20 @@ public sealed unsafe class UserActions : IUserActions
         var am = ActionManager.Instance();
         if (am != null) processedSeq = am->LastUsedActionSequence;
         gaugeSnapshot = JobGaugeEdit.Capture();
+        sessionActive = true;
     }
 
-    // Called by Game when the player leaves the sim zone.
+    // Called by Game when the player leaves the sim zone. Once per session, so a second call in
+    // the same teardown can't hand the gauge back again.
     public void OnSessionEnd()
     {
+        if (!sessionActive) return;
+        sessionActive = false;
         frozen = null;
         Stop();
-        if (gaugeSnapshot is { } snapshot) JobGaugeEdit.Restore(snapshot);
+        var snapshot = gaugeSnapshot;
         gaugeSnapshot = null;
+        if (snapshot is { } restore) Teardown.Run("job gauge restore", () => JobGaugeEdit.Restore(restore));
     }
 
     // Called each frame by Plugin.OnFrameworkUpdate.

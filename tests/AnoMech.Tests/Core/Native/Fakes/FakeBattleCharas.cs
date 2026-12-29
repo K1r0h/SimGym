@@ -36,6 +36,16 @@ internal sealed class FakeBattleCharas : IBattleCharas
     // by default.
     public (int Min, int Max) PacketSpawnFrames { get; set; }
 
+    // Thrown by the next status list written to the local player, as a native failure mid-teardown.
+    public bool ThrowOnNextStatusList { get; set; }
+
+    internal bool TakeStatusListThrow()
+    {
+        if (!ThrowOnNextStatusList) return false;
+        ThrowOnNextStatusList = false;
+        return true;
+    }
+
     public FakeCharacter Player { get; } = new(0x10000001u, "Player") { MaxHealth = 100_000, Health = 100_000, HitboxRadius = 0.5f, HasDrawObject = true, IsDrawObjectVisible = true };
 
     public IBattleCharaProxy LocalPlayer { get; }
