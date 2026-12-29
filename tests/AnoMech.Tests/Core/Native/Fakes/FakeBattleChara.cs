@@ -316,6 +316,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
+        if (slot < 0 && owner.TakeStatusListThrow()) throw new InvalidOperationException("status list failed");
         if (Actor is not { } a) return;
         WriteStatusSlots(a, statuses.Select((s, slot) => (slot, s)), recordList: EntityId >> 28 != 1);
         a.Health = health;

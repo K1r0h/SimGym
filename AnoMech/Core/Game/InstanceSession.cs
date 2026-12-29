@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Map;
@@ -65,13 +66,27 @@ public sealed class InstanceSession
                 return null;
             }
         }
-        world.Map.Enter(zone.TerritoryId);
-        var session = new InstanceSession(world, zone, init.PlayerSpawn - zone.Origin, mode);
-        // Before any action mutates it, so Exit can restore it.
-        Natives.UserActions.OnSessionStart();
-        world.ScenarioOrigin = zone.Origin;
-        session.OpenEntranceBarrier(init.EntranceBarrier);
-        return session;
+        InstanceSession? session = null;
+        try
+        {
+            world.Map.Enter(zone.TerritoryId);
+            session = new InstanceSession(world, zone, init.PlayerSpawn - zone.Origin, mode);
+            // Before any action mutates it, so Exit can restore it.
+            Natives.UserActions.OnSessionStart();
+            world.ScenarioOrigin = zone.Origin;
+            session.OpenEntranceBarrier(init.EntranceBarrier);
+            return session;
+        }
+        catch (Exception e)
+        {
+            DiagnosticLog.Warn($"[InstanceSession] Enter threw after the zone loaded -- undoing the entry: {e}");
+            Teardown.Run("entry undo session", () => session?.Dispose());
+            Teardown.Run("entry undo zone revert", Natives.Zone.Revert);
+            Teardown.Run("entry undo map unload", world.Map.Unload);
+            world.ScenarioOrigin = default;
+            refusal = "the zone entry failed (see the log)";
+            return null;
+        }
     }
 
     private static void AddRsData(DutyInitData data)
@@ -152,19 +167,19 @@ public sealed class InstanceSession
     // Back to the inn.
     public void Exit()
     {
-        world.DespawnParty();
-        Dispose();
-        Natives.Zone.Revert();
-        world.Map.Unload();
+        Teardown.Run("party despawn", world.DespawnParty);
+        Teardown.Run("session dispose", Dispose);
+        Teardown.Run("zone revert", Natives.Zone.Revert);
+        Teardown.Run("map unload", world.Map.Unload);
         world.ScenarioOrigin = default;
     }
 
     // Plugin unload: the native zone's own dispose stops the game while a stay is up.
     public void Dispose()
     {
-        SettleFall();
-        Natives.UserActions.OnSessionEnd();
-        entranceBarrier?.Despawn();
+        Teardown.Run("settle fall", SettleFall);
+        Teardown.Run("session end", Natives.UserActions.OnSessionEnd);
+        Teardown.Run("entrance barrier despawn", () => entranceBarrier?.Despawn());
         entranceBarrier = null;
         entranceBarrierOpenIn = -1f;
     }

@@ -15,10 +15,18 @@ internal sealed class FakeEventObjects(SimTimeline timeline) : IEventObjects
     // As FakeBattleCharas.SlotOffset.
     public int SlotOffset { get; set; }
 
+    // Thrown by the next spawn, as a native failure part-way through a zone entry.
+    public bool ThrowOnNextSpawn { get; set; }
+
     internal int Live => slots.Count(o => o is { Exists: true });
 
     public IEventObjectProxy? Spawn(EventObjectSpawnConfig config, Placement placement)
     {
+        if (ThrowOnNextSpawn)
+        {
+            ThrowOnNextSpawn = false;
+            throw new InvalidOperationException("event object spawn failed");
+        }
         var slot = FindFreeSlot();
         if (slot < 0) return null;
         var entityId = config.EntityId != 0 ? config.EntityId : EntityIdBase + (uint)slot;
