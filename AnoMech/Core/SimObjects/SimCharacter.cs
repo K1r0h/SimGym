@@ -88,8 +88,14 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public virtual void Despawn()
     {
-        EndStatuses(null);
-        Motion.Clear();
+        try
+        {
+            EndStatuses(null);
+        }
+        finally
+        {
+            Motion.Clear();
+        }
     }
 
     // Set by whoever seats or spawns the character in a world.
@@ -97,11 +103,30 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     private void EndStatuses(StatusLossReason? reason, ushort? except = null)
     {
-        foreach (var status in statusList)
-            if (status.StatusId != except) status.End(reason);
-        var kept = statusList.Where(s => s.IsActive && s.StatusId == except).ToList();
-        statusList.Clear();
-        foreach (var status in kept) statusList.Add(status);
+        try
+        {
+            foreach (var status in statusList)
+                if (status.StatusId != except) Teardown.Run("status end", () => status.End(reason));
+        }
+        finally
+        {
+            var kept = statusList.Where(s => s.IsActive && s.StatusId == except).ToList();
+            statusList.Clear();
+            foreach (var status in kept) statusList.Add(status);
+        }
+    }
+
+    // Retries a revive that a teardown failure left half done; false while it is still down.
+    internal bool TryRevive()
+    {
+        if (!Dead) return true;
+        var revived = false;
+        Teardown.Run("revive", () =>
+        {
+            Revive();
+            revived = true;
+        });
+        return revived;
     }
 
     // The one status that is the character's own rather than the run's.

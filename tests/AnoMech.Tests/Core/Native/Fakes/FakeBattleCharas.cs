@@ -46,6 +46,16 @@ internal sealed class FakeBattleCharas : IBattleCharas
         return true;
     }
 
+    // Thrown by the next status loss packet, as a native failure mid-teardown.
+    public bool ThrowOnNextLoseEffect { get; set; }
+
+    internal bool TakeLoseEffectThrow()
+    {
+        if (!ThrowOnNextLoseEffect) return false;
+        ThrowOnNextLoseEffect = false;
+        return true;
+    }
+
     public FakeCharacter Player { get; } = new(0x10000001u, "Player") { MaxHealth = 100_000, Health = 100_000, HitboxRadius = 0.5f, HasDrawObject = true, IsDrawObjectVisible = true };
 
     public IBattleCharaProxy LocalPlayer { get; }

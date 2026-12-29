@@ -75,10 +75,12 @@ public sealed class BotFaults(SimWorld world)
         meddledAt = float.NegativeInfinity;
     }
 
-    // A victim who was spared did not die: forget it, so a later first death is judged on its own.
-    internal void Forgive(SimCharacter victim)
+    // A victim who was spared did not die: forget that hit, so a later first death is judged on its own.
+    internal void Forgive(SimCharacter victim, uint actionId)
     {
-        if (!victims.Remove(victim) || victims.Count > 0) return;
+        if (!victims.TryGetValue(victim, out var actions) || !actions.Remove(actionId)) return;
+        if (actions.Count == 0) victims.Remove(victim);
+        if (victims.Count > 0) return;
         fault = null;
         judged = false;
         // The blind window recorded nothing of what the humans did; nobody can be excused for it.
@@ -122,7 +124,8 @@ public sealed class BotFaults(SimWorld world)
             // Two hits at once: the player's own mistake comes first, and one nobody can explain excuses nobody.
             if (found is null && (meddledAt >= now || killed.Any(o => humans.Contains(o.Target)))) fault = null;
             else if (found is null || !found.Excuses || found.Bot != fault!.Bot) fault = fault! with { Excuses = false };
-            Remember(killed.Select(o => o.Target), hit.Action.ActionId);
+            if (found is not null && fault is not null && found.Bot == fault.Bot)
+                Remember(killed.Select(o => o.Target), hit.Action.ActionId);
             return;
         }
         judged = true;
@@ -140,7 +143,7 @@ public sealed class BotFaults(SimWorld world)
             var culprits = party.OfType<SimPartyNpc>().Where(b => OffBy(b) >= WorthNaming && !Caught(m => m == b).SetEquals(caught)).ToList();
             if (culprits.Count == 0 || !Caught(m => m is SimPartyNpc b && culprits.Contains(b)).SetEquals(meant)) return null;
             var excuses = now - meddledAt > MeddlingCounts && !HumansMayHaveBaited(meant)
-                && !killed.Any(o => o.ShortOfMitigation && humans.Contains(o.Target));
+                && !killed.Any(o => o.ShortOfMitigation && humans.Contains(o.Target) && meant.Contains(o.Target));
             var culprit = culprits.MaxBy(OffBy)!;
             return new BotFault(culprit, MisstepOf(culprit), excuses);
         }
@@ -184,7 +187,8 @@ public sealed class BotFaults(SimWorld world)
     {
         humansOff.RemoveAll(seen => seen.Time < now - StrayingCounts);
         if (humans.Count == 0) return;
-        var off = humans.Max(HumanOffBy);
+        // Between hits only the distance aside matters: falling behind on the way is a normal reaction time.
+        var off = knownOnly ? humans.Max(h => Sideways(h) ?? float.PositiveInfinity) : humans.Max(HumanOffBy);
         // Without a walk order the distance off the way is unknown, not a stray by the human.
         if (knownOnly && !float.IsFinite(off)) return;
         humansOff.Add((now, off));
@@ -209,10 +213,12 @@ public sealed class BotFaults(SimWorld world)
     // Yalms off the way, or behind on it once that is further than a late start explains.
     private float HumanOffBy(SimCharacter human)
     {
-        if (world.StratWalks.OffTheWay(RoleOf(human), human.Position) is not { } aside) return float.PositiveInfinity;
+        if (Sideways(human) is not { } aside) return float.PositiveInfinity;
         var behind = BehindBy(human);
         return behind > HumanStrays ? behind : aside;
     }
+
+    private float? Sideways(SimCharacter human) => world.StratWalks.OffTheWay(RoleOf(human), human.Position);
 
     private float BehindBy(SimCharacter who)
     {

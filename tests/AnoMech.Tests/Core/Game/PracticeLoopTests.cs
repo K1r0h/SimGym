@@ -76,13 +76,14 @@ public class PracticeLoopTests
         });
     }
 
-    // In god mode the run goes on after an excused death, so a later failed mechanic still resets the streak.
+    // In god mode the run goes on after a death, so a later failed mechanic still resets the streak.
     [Test]
     public void AnExcusedDeathInGodModeDoesNotSaveTheStreakFromALaterFailure()
     {
         const int Streak = 3;
         PracticeLoop? practice = null;
-        var excused = false;
+        var died = false;
+        var excusedInGodMode = true;
         var failed = false;
         ScenarioRun.Execute(typeof(FruP5ParadiseRegainedScenario), 0, 50, new ScenarioRunOptions
         {
@@ -100,15 +101,21 @@ public class PracticeLoopTests
                 }
                 p.Game.GodMode = true;
                 p.World.BotHabits.MistakeShare = 10f;
-                if (failed || p.Game.LastRun?.Excused != true) return;
-                excused = true;
-                failed = true;
-                p.World.Fail("later");
+                if (failed || p.Game.LastRun?.Issues.Count == 0) return;
+                if (!died)
+                {
+                    died = true;
+                    excusedInGodMode = p.Game.LastRun!.Excused;
+                    p.Game.GodMode = false;
+                    failed = true;
+                    p.World.Fail("later");
+                }
             },
         });
         Assert.Multiple(() =>
         {
-            Assert.That(excused, Is.True);
+            Assert.That(died, Is.True);
+            Assert.That(excusedInGodMode, Is.False);
             Assert.That(practice!.Streak, Is.Zero);
             Assert.That(practice.AutoRestart, Is.False);
         });

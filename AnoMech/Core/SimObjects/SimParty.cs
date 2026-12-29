@@ -89,6 +89,18 @@ public sealed class SimParty : ISimObject
             var placement = PartyCreator.RingPlacement(role);
             if (Equals(slot, seated[i]) && slots[i] is { IsActive: true } kept)
             {
+                if (kept.Dead && !kept.TryRevive())
+                {
+                    if (slots[i] is not SimPlayer)
+                    {
+                        if (slots[i] is { } old) actionHandlers.Remove(old);
+                        Teardown.Run("party member despawn", kept.Despawn);
+                        slots[i] = null;
+                        seated[i] = slot;
+                        if (slot is not null && PartyCreator.Spawn(slot, world, role, placement) is { } revived) SetSlot(role, revived);
+                    }
+                    continue;
+                }
                 if (slot is BotSlot) kept.SetPosition(placement);
                 continue;
             }

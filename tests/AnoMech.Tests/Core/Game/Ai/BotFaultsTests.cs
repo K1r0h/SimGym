@@ -122,11 +122,13 @@ public class BotFaultsTests
     }
 
     // A synthetic cast aimed at the culprit: its circle covers the victim and anything else near the culprit.
-    private static EnemyAction Synthetic(uint actionId, IEnemyActionEffect effect, float impactDelay = 0.5f, ITargetAdjustment? adjust = null)
+    private static EnemyAction Synthetic(uint actionId, IEnemyActionEffect effect, float impactDelay = 0.5f, ITargetAdjustment? adjust = null, bool singleTarget = false)
         => new(actionId)
         {
             Cast = new() { CastSecondsOverride = 0f },
-            Area = new() { CastTypeOverride = CastType.Circle, Size = 3f, AdjustTargets = adjust },
+            Area = singleTarget
+                ? new() { CastTypeOverride = CastType.SingleTarget }
+                : new() { CastTypeOverride = CastType.Circle, Size = 3f, AdjustTargets = adjust },
             Effects = [effect],
             Timing = new() { ImpactDelay = impactDelay },
         };
@@ -176,10 +178,11 @@ public class BotFaultsTests
             },
         });
 
-    private sealed class KillsOnSight(SimCharacter victim, SimCharacter? other = null, bool shortOfMitigation = false, bool byHeadcount = false) : IEnemyActionEffect
+    private sealed class KillsOnSight(SimCharacter victim, SimCharacter? other = null, bool shortOfMitigation = false, bool byHeadcount = false, Action? prepare = null) : IEnemyActionEffect
     {
         public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
         {
+            prepare?.Invoke();
             ctx.Kill(victim, "test", shortOfMitigation: shortOfMitigation, byHeadcount: byHeadcount);
             if (other is not null) ctx.Kill(other, "test", shortOfMitigation: shortOfMitigation, byHeadcount: byHeadcount);
         }
@@ -189,7 +192,7 @@ public class BotFaultsTests
     [Test]
     public void ATankShortOfMitigationIsNotExcused()
     {
-        var step = 0;
+        var phase = 0;
         var castAt = -1f;
         var done = false;
         string? fault = null;
@@ -201,11 +204,43 @@ public class BotFaultsTests
             if (done) return;
             victim ??= p.World.Party.Player!;
             var culprit = (SimPartyNpc)p.World.Party.Get(PartyRole.CasterDps)!;
-            if (castAt < 0)
+            var extra = (SimPartyNpc)p.World.Party.Get(PartyRole.MeleeDpsA)!;
+            var place = victim.Position;
+            if (phase == 0)
             {
-                if (!PlaceCulprit(p, victim, culprit, ref step, new Vector3(2.5f, 0f, 0f))) return;
-                CastFromHelper(p, Synthetic(SyntheticActionId, new KillsOnSight(victim, shortOfMitigation: true), impactDelay: 0.5f), culprit);
+                culprit.SetPosition(new Placement(place + new Vector3(1.5f, 0f, 0f), 0f));
+                extra.SetPosition(new Placement(place + new Vector3(1.5f, 0f, -2.9f), 0f));
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(place, 1000f) { LeaveBy = -100f });
+                p.World.StratWalks.Order(culprit, 1f, new WalkOrder(place + new Vector3(1.5f, 0f, 20f), 30f) { LeaveBy = -100f });
+                phase = 1;
+                return;
+            }
+            if (phase == 1)
+            {
+                culprit.SetPosition(new Placement(place + new Vector3(1.5f, 0f, 0f), 0f));
+                extra.SetPosition(new Placement(place + new Vector3(1.5f, 0f, -2.9f), 0f));
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(place, 1000f) { LeaveBy = -100f });
+                p.World.StratWalks.Order(culprit, 1f, new WalkOrder(place + new Vector3(1.5f, 0f, 20f), 60f) { LeaveBy = -100f });
+                phase = 2;
+                return;
+            }
+            if (phase == 2)
+            {
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(place, 1000f) { LeaveBy = -100f });
+                p.World.StratWalks.Order(culprit, 1f, new WalkOrder(place + new Vector3(1.5f, 0f, 20f), 60f) { LeaveBy = -100f });
+                var effect = new KillsOnSight(victim, shortOfMitigation: true, byHeadcount: true, prepare: () =>
+                {
+                    var spot = p.World.StratWalks.SpotOf(culprit.Role)!.Value;
+                    var away = culprit.Position - spot;
+                    away.Y = 0f;
+                    away = away.LengthSquared() > 0f ? Vector3.Normalize(away) : new Vector3(0f, 0f, -1f);
+                    var reach = Natives.Data.Action(SyntheticActionId)!.EffectRange - 0.1f;
+                    extra.SetPosition(new Placement(culprit.Position + away * reach, 0f));
+                    p.World.StratWalks.Order(extra, 1f, new WalkOrder(extra.Position, 1000f) { LeaveBy = -100f });
+                });
+                CastFromHelper(p, Synthetic(SyntheticActionId, effect, impactDelay: 0.5f), culprit);
                 castAt = p.Time;
+                phase = 3;
                 return;
             }
             if (p.Time < castAt + 0.65f) return;
@@ -417,6 +452,157 @@ public class BotFaultsTests
             Assert.That(aliveAfterSpare, Is.True);
             Assert.That(fault, Is.Not.Null, string.Join("; ", issues));
             Assert.That(fault, Does.Not.EndWith(Excuse));
+            Assert.That(excused, Is.False);
+        });
+    }
+
+    // A normal reaction to a walk order leaves the human behind on the way, not aside: it is no stray.
+    [Test]
+    public void AHumanWhoTakesTheirTimeOnAWalkOrderIsStillExcused()
+    {
+        var phase = 0;
+        var step = 0;
+        var delayedAt = -1f;
+        var castAt = -1f;
+        var home = Vector3.Zero;
+        var done = false;
+        var excused = false;
+        string? fault = null;
+        SimPlayer? victim = null;
+        List<string> issues = [];
+        PlaySynthetic(p =>
+        {
+            if (done) return;
+            victim ??= p.World.Party.Player!;
+            var culprit = (SimPartyNpc)p.World.Party.Get(PartyRole.CasterDps)!;
+            if (phase == 0)
+            {
+                PlaceCulprit(p, victim, culprit, ref step, new Vector3(2.5f, 0f, 0f));
+                home = victim.Position;
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(home + new Vector3(0f, 0f, 20f), 10f) { LeaveBy = p.Time - 1f });
+                p.World.BotFaults.Clear();
+                p.World.BotFaults.Tick();
+                delayedAt = p.Time;
+                phase = 1;
+                return;
+            }
+            if (phase == 1)
+            {
+                if (p.Time < delayedAt + 0.5f) return;
+                victim.SetPosition(new Placement(home, 0f));
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(home, 1000f) { LeaveBy = -100f });
+                castAt = p.Time;
+                step = 0;
+                phase = 2;
+                return;
+            }
+            if (phase == 2)
+            {
+                if (p.Time < castAt + 0.15f) return;
+                if (!PlaceCulprit(p, victim, culprit, ref step, new Vector3(2.5f, 0f, 0f))) return;
+                p.World.StratWalks.Order(victim, 1f, new WalkOrder(victim.Position, 1000f) { LeaveBy = -100f });
+                CastFromHelper(p, Synthetic(SyntheticActionId, new KillsOnSight(victim), impactDelay: 0.5f), culprit);
+                castAt = p.Time;
+                phase = 3;
+                return;
+            }
+            if (p.Time < castAt + 0.65f) return;
+            issues = p.Game.LastRun!.Issues.Select(i => i.Description).ToList();
+            excused = p.Game.LastRun.Excused;
+            fault = issues.FirstOrDefault(line => line.Contains("(bot)"));
+            done = true;
+        });
+        Assert.That(done, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(fault, Is.Not.Null, string.Join("; ", issues));
+            Assert.That(fault, Does.EndWith(Excuse), string.Join("; ", issues));
+            Assert.That(excused, Is.True);
+        });
+    }
+
+    // A human tank clipped only because a bot stood wrong is not one who was meant to take the hit.
+    [Test]
+    public void AHumanShortOfMitigationOnlyClippedByABotIsExcused()
+    {
+        var phase = 0;
+        var step = 0;
+        var movedAt = -1f;
+        var castAt = -1f;
+        var done = false;
+        var excused = false;
+        string? fault = null;
+        SimPlayer? victim = null;
+        List<string> issues = [];
+        PlaySynthetic(p =>
+        {
+            if (done) return;
+            victim ??= p.World.Party.Player!;
+            var culprit = (SimPartyNpc)p.World.Party.Get(PartyRole.CasterDps)!;
+            if (phase == 0)
+            {
+                if (!PlaceCulprit(p, victim, culprit, ref step, new Vector3(2.5f, 0f, 0f))) return;
+                p.World.StratWalks.Order(culprit, 1f, new WalkOrder(FarAway, 1000f) { LeaveBy = -100f });
+                movedAt = p.Time;
+                phase = 1;
+                return;
+            }
+            if (phase == 1)
+            {
+                if (p.Time < movedAt + 0.1f) return;
+                CastFromHelper(p, Synthetic(SyntheticActionId, new KillsOnSight(victim, shortOfMitigation: true, byHeadcount: true), impactDelay: 0.5f), culprit);
+                castAt = p.Time;
+                phase = 2;
+                return;
+            }
+            if (p.Time < castAt + 0.65f) return;
+            issues = p.Game.LastRun!.Issues.Select(i => i.Description).ToList();
+            excused = p.Game.LastRun.Excused;
+            fault = issues.FirstOrDefault(line => line.Contains("(bot)"));
+            done = true;
+        });
+        Assert.That(done, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(fault, Is.Not.Null, string.Join("; ", issues));
+            Assert.That(fault, Does.EndWith(Excuse), string.Join("; ", issues));
+            Assert.That(excused, Is.True);
+        });
+    }
+
+    // A second simultaneous hit with nobody to blame is not the first hit's bot's doing.
+    [Test]
+    public void ASimultaneousSecondHitWithNoCulpritIsToldForNobody()
+    {
+        var step = 0;
+        var castAt = -1f;
+        var done = false;
+        var excused = false;
+        SimPlayer? victim = null;
+        List<string> issues = [];
+        PlaySynthetic(p =>
+        {
+            if (done) return;
+            victim ??= p.World.Party.Player!;
+            var culprit = (SimPartyNpc)p.World.Party.Get(PartyRole.CasterDps)!;
+            var other = (SimPartyNpc)p.World.Party.Get(PartyRole.RegenHealer)!;
+            if (castAt < 0)
+            {
+                if (!PlaceCulprit(p, victim, culprit, ref step, new Vector3(2.5f, 0f, 0f))) return;
+                CastFromHelper(p, Synthetic(SyntheticActionId, new KillsOnSight(victim), impactDelay: 0.8f), culprit);
+                CastFromHelper(p, Synthetic(OtherActionId, new KillsOnSight(other), impactDelay: 0.2f, singleTarget: true), other);
+                castAt = p.Time;
+                return;
+            }
+            if (p.Time < castAt + 0.3f) return;
+            issues = p.Game.LastRun!.Issues.Select(i => i.Description).ToList();
+            excused = p.Game.LastRun.Excused;
+            done = true;
+        });
+        Assert.That(done, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(issues.Where(line => line.Contains("(bot)")), Is.Empty, string.Join("; ", issues));
             Assert.That(excused, Is.False);
         });
     }

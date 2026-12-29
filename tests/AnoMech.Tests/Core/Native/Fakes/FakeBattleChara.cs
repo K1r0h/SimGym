@@ -211,6 +211,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {
+        if (category == 0x15 && owner.TakeLoseEffectThrow()) throw new InvalidOperationException("lose effect failed");
         var dropsShown = category == 0x0F && Actor is { CastIsShown: true };
         Record(dropsShown ? ShownCastDropped : slot < 0 ? "ac_self" : "ac", $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));
         switch (category)

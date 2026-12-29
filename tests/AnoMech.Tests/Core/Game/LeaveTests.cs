@@ -3,6 +3,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
+using System.Numerics;
 using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Tests;
@@ -165,6 +166,55 @@ public class LeaveTests
             Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(fake.BattleCharas.Player.MaxMana));
         });
         AssertCanEnterAgain(fake, game, zone);
+    });
+
+    [Test]
+    public void AStatusThatThrowsOnLeaveStillEndsTheOthersAndRevives() => Play((fake, game) =>
+    {
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.Player, Is.Not.Null);
+        var player = game.Player!;
+        player.MoveTo(new Vector3(100f, 0f, 100f));
+        game.Kill(player, "test");
+        Wait(fake, game, 0.1f);
+        Assert.That(player.Dead, Is.True);
+        player.AddStatus(StatusId.FloatingFetters);
+        player.AddStatus(Stun);
+        fake.BattleCharas.ThrowOnNextLoseEffect = true;
+        game.Reset();
+        Wait(fake, game, 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.ActiveStatuses, Is.Empty);
+            Assert.That(player.Dead, Is.False);
+            Assert.That(player.MoveDestination, Is.Null);
+        });
+    });
+
+    [Test]
+    public void AKeptMemberLeftDeadByAFailedReviveIsRevivedAtTheNextStart() => Play((fake, game) =>
+    {
+        var zone = ZoneOf(game);
+        game.EnterAndStart(Params<FruP1FullScenario>(game), SessionMode.Local);
+        Wait(fake, game, 5f);
+        Assert.That(game.Player, Is.Not.Null);
+        var player = game.Player!;
+        game.Kill(player, "test");
+        Wait(fake, game, 0.1f);
+        fake.BattleCharas.ThrowOnNextStatusList = true;
+        game.Reset();
+        Wait(fake, game, 0.1f);
+        Assert.That(player.Dead, Is.True, "the failed revive left it down");
+        game.StartScenario(Params<FruP1FullScenario>(game));
+        Wait(fake, game, 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.ActiveScenario, Is.Not.Null);
+            Assert.That(player.Dead, Is.False);
+            Assert.That(fake.Zone.IsActive, Is.True);
+        });
+        Assert.That(game.Zone, Is.EqualTo(zone));
     });
 
     [Test]

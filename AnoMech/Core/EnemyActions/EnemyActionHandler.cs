@@ -268,7 +268,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     private void Spare(EnemyAction action, SimCharacter who)
     {
         DiagnosticLog.Info($"[EnemyAction] Holmgang came up before {Natives.Data.ActionName(action.ActionId)} landed on {(who as ISimPartyMember)?.Role}.");
-        world.BotFaults.Forgive(who);
+        world.BotFaults.Forgive(who, action.ActionId);
         foreach (var status in action.Effects.OfType<ApplyStatusEffect>()) status.ApplyLate(who, caster);
     }
 
