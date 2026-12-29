@@ -172,7 +172,7 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var held = target.ActiveStatuses;
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out var shortOfMitigation);
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
-            if (cause != null) ctx.Kill(target, Explain(reason, cause), shortOfMitigation: shortOfMitigation, byHeadcount: hit is not null && split.CountsHeads);
+            if (cause != null) ctx.Kill(target, Explain(reason, cause), shortOfMitigation: shortOfMitigation, byHeadcount: hit is not null && split.CountsHeads(hits.Count));
             else StatusReactions.Hit(target, held, ctx.Action.ActionId);
         }
     }

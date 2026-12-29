@@ -54,7 +54,8 @@ public sealed class PracticeLoop
 
     private void EndStreakUnlessExcused()
     {
-        if (game.LastRun?.Excused == true) return;
+        // In god mode nobody really goes down and the run goes on, so an excuse must not hide a later failure.
+        if (game.LastRun?.Excused == true && !game.GodMode) return;
         EndStreak();
     }
 

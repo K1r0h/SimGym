@@ -367,7 +367,7 @@ public sealed class ScenarioSession
     }
 
     // A death reported in this run, godmode or not: the first one's overlay, and the mistake mark.
-    public void OnDeathReported(ISimPartyMember target, string describedTarget, string cause)
+    public void OnDeathReported(ISimPartyMember target, string describedTarget, string cause, uint? actionId)
     {
         if (Over) return;
         issues.Add(new RunIssue(elapsed, $"{describedTarget} died: {cause}"));
@@ -375,7 +375,7 @@ public sealed class ScenarioSession
         {
             firstDeathShown = true;
             // A mechanic that failed before anyone died is what went wrong first.
-            var fault = mechanicFailed ? null : world.BotFaults.OfFirstDeath((SimCharacter)target);
+            var fault = mechanicFailed ? null : world.BotFaults.OfFirstDeath((SimCharacter)target, actionId);
             Excused = fault is { Excuses: true };
             Plugin.ToastGui.ShowError(fault is null ? $"{describedTarget} died: {cause}" : $"{describedTarget} died: {WithoutExplanation(cause)}. {fault}");
             if (fault is not null)

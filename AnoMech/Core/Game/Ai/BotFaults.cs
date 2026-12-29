@@ -55,7 +55,8 @@ public sealed class BotFaults(SimWorld world)
 
     private bool judged;
     private BotFault? fault;
-    private readonly HashSet<SimCharacter> victims = [];
+    // Which action's hit killed each victim, for the one judged before the death is reported.
+    private readonly Dictionary<SimCharacter, HashSet<uint>> victims = [];
 
     // The last StrayingCounts seconds of the humans: how far off the strat's way at each hit, and where they stood.
     private readonly List<(float Time, float Off)> humansOff = [];
@@ -80,13 +81,15 @@ public sealed class BotFaults(SimWorld world)
         if (!victims.Remove(victim) || victims.Count > 0) return;
         fault = null;
         judged = false;
+        // The blind window recorded nothing of what the humans did; nobody can be excused for it.
+        meddledAt = world.Events.Elapsed;
     }
 
     // Whose fault the run's first death is; null for nobody's that can be told.
-    internal BotFault? OfFirstDeath(SimCharacter victim)
+    internal BotFault? OfFirstDeath(SimCharacter victim, uint? actionId)
     {
         judged = true;
-        var said = victims.Contains(victim) ? fault : null;
+        var said = actionId is { } id && victims.TryGetValue(victim, out var actions) && actions.Contains(id) ? fault : null;
         fault = null;
         return said;
     }
@@ -99,8 +102,7 @@ public sealed class BotFaults(SimWorld world)
         var now = world.Events.Elapsed;
         var party = world.Party.ActiveMembers().ToList();
         var humans = party.Where(m => m is not SimPartyNpc).ToList();
-        humansOff.RemoveAll(seen => seen.Time < now - StrayingCounts);
-        if (humans.Count > 0) humansOff.Add((now, humans.Max(HumanOffBy)));
+        SampleOff(humans, now);
 
         HashSet<SimCharacter> Caught(Func<SimCharacter, bool> inPlace)
         {
@@ -120,21 +122,25 @@ public sealed class BotFaults(SimWorld world)
             // Two hits at once: the player's own mistake comes first, and one nobody can explain excuses nobody.
             if (found is null && (meddledAt >= now || killed.Any(o => humans.Contains(o.Target)))) fault = null;
             else if (found is null || !found.Excuses || found.Bot != fault!.Bot) fault = fault! with { Excuses = false };
+            Remember(killed.Select(o => o.Target), hit.Action.ActionId);
             return;
         }
         judged = true;
         fault = found;
-        victims.UnionWith(killed.Select(o => o.Target));
+        Remember(killed.Select(o => o.Target), hit.Action.ActionId);
 
         BotFault? Culprit()
         {
             if (meddledAt >= now) return null;
+            // A target only AdjustTargets added, outside the area itself: nobody can be told for it.
+            if (!killed.All(o => caught.Contains(o.Target))) return null;
             // Whom it catches with every bot in place, and which bots alone make the difference to that.
             var meant = Caught(m => m is SimPartyNpc);
             if (!killed.All(o => !meant.Contains(o.Target) || o.ByHeadcount && !meant.SetEquals(caught))) return null;
             var culprits = party.OfType<SimPartyNpc>().Where(b => OffBy(b) >= WorthNaming && !Caught(m => m == b).SetEquals(caught)).ToList();
             if (culprits.Count == 0 || !Caught(m => m is SimPartyNpc b && culprits.Contains(b)).SetEquals(meant)) return null;
-            var excuses = now - meddledAt > MeddlingCounts && !HumansMayHaveBaited(meant);
+            var excuses = now - meddledAt > MeddlingCounts && !HumansMayHaveBaited(meant)
+                && !killed.Any(o => o.ShortOfMitigation && humans.Contains(o.Target));
             var culprit = culprits.MaxBy(OffBy)!;
             return new BotFault(culprit, MisstepOf(culprit), excuses);
         }
@@ -169,7 +175,28 @@ public sealed class BotFaults(SimWorld world)
         var now = world.Events.Elapsed;
         if (humansStood.Count > 0 && now - humansStood[^1].Time < SampleEvery) return;
         humansStood.RemoveAll(stood => stood.Time < now - StrayingCounts);
-        humansStood.AddRange(world.Party.ActiveMembers().Where(m => m is not SimPartyNpc).Select(m => (now, m.Position)));
+        var humans = world.Party.ActiveMembers().Where(m => m is not SimPartyNpc).ToList();
+        humansStood.AddRange(humans.Select(m => (now, m.Position)));
+        SampleOff(humans, now, knownOnly: true);
+    }
+
+    private void SampleOff(IReadOnlyList<SimCharacter> humans, float now, bool knownOnly = false)
+    {
+        humansOff.RemoveAll(seen => seen.Time < now - StrayingCounts);
+        if (humans.Count == 0) return;
+        var off = humans.Max(HumanOffBy);
+        // Without a walk order the distance off the way is unknown, not a stray by the human.
+        if (knownOnly && !float.IsFinite(off)) return;
+        humansOff.Add((now, off));
+    }
+
+    private void Remember(IEnumerable<SimCharacter> killed, uint actionId)
+    {
+        foreach (var who in killed)
+        {
+            if (!victims.TryGetValue(who, out var actions)) victims[who] = actions = [];
+            actions.Add(actionId);
+        }
     }
 
     private Misstep MisstepOf(SimPartyNpc bot)

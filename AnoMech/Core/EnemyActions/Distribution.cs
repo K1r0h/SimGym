@@ -29,8 +29,8 @@ public abstract record Distribution
     // Crashing Thunder (two).
     public static Distribution Exactly(int count, Hit? wrongCount = null) => new ExactDistribution(count, wrongCount);
 
-    // How many are in it decides what it does.
-    internal virtual bool CountsHeads => true;
+    // Whether the number in it is what made the hit deadly.
+    internal abstract bool CountsHeads(int count);
 
     // `index` is the target's place in `hits`, front first: nearest the origin, or furthest up a line. The reason is said of a
     // death the hit deals.
@@ -39,13 +39,15 @@ public abstract record Distribution
 
 internal sealed record EachDistribution : Distribution
 {
-    internal override bool CountsHeads => false;
+    internal override bool CountsHeads(int count) => false;
 
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target) => (null, null);
 }
 
 internal sealed record WildChargeDistribution(int Front, int? Min, Hit? FrontHit, Hit? Understacked) : Distribution
 {
+    internal override bool CountsHeads(int count) => count < Min;
+
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
     {
         if (hits.Count < Min)
@@ -56,13 +58,15 @@ internal sealed record WildChargeDistribution(int Front, int? Min, Hit? FrontHit
 
 internal sealed record HeadcountDistribution((int From, Hit Hit)[] Steps) : Distribution
 {
+    internal override bool CountsHeads(int count) => true;
+
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
         => (Steps.Last(step => hits.Count >= step.From).Hit, hits.Count == 1 ? "taken alone" : $"shared by {hits.Count}");
 }
 
 internal sealed record FalloffDistribution(float LethalWithin) : Distribution
 {
-    internal override bool CountsHeads => false;
+    internal override bool CountsHeads(int count) => false;
 
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
     {
@@ -77,6 +81,8 @@ internal sealed record FalloffDistribution(float LethalWithin) : Distribution
 
 internal sealed record ExactDistribution(int Count, Hit? WrongCount) : Distribution
 {
+    internal override bool CountsHeads(int count) => count != Count;
+
     internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
         => hits.Count == Count ? (null, null) : (WrongCount ?? Severity.Lethal, $"{hits.Count} players in it, it takes exactly {Count}");
 }

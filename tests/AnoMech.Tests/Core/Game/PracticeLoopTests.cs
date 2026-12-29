@@ -5,7 +5,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
-using AnoMech.Scenarios.Fru.P2DiamondDust;
+using AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
 namespace AnoMech.Tests;
 
@@ -51,9 +51,9 @@ public class PracticeLoopTests
         const int Streak = 3;
         PracticeLoop? practice = null;
         var excused = false;
-        ScenarioRun.Execute(typeof(FruP2DiamondDustScenario), 0, 32, new ScenarioRunOptions
+        ScenarioRun.Execute(typeof(FruP5ParadiseRegainedScenario), 0, 50, new ScenarioRunOptions
         {
-            PlayerRole = (PartyRole)new Rng(32).Fork("player-seat").Next(8),
+            PlayerRole = (PartyRole)new Rng(50).Fork("player-seat").Next(8),
             WriteArtifactsOnFailure = false,
             Configure = c => c.BotMovement = BotMovement.Messy,
             Probe = p =>
@@ -73,6 +73,44 @@ public class PracticeLoopTests
             Assert.That(excused, Is.True);
             Assert.That(practice!.Streak, Is.EqualTo(Streak));
             Assert.That(practice.AutoRestart, Is.True);
+        });
+    }
+
+    // In god mode the run goes on after an excused death, so a later failed mechanic still resets the streak.
+    [Test]
+    public void AnExcusedDeathInGodModeDoesNotSaveTheStreakFromALaterFailure()
+    {
+        const int Streak = 3;
+        PracticeLoop? practice = null;
+        var excused = false;
+        var failed = false;
+        ScenarioRun.Execute(typeof(FruP5ParadiseRegainedScenario), 0, 50, new ScenarioRunOptions
+        {
+            PlayerRole = (PartyRole)new Rng(50).Fork("player-seat").Next(8),
+            WriteArtifactsOnFailure = false,
+            StopAt = 60f,
+            Configure = c => c.BotMovement = BotMovement.Messy,
+            Probe = p =>
+            {
+                if (practice is null)
+                {
+                    practice = new PracticeLoop(p.Game);
+                    SetStreak(practice, Streak);
+                    practice.AutoRestart = true;
+                }
+                p.Game.GodMode = true;
+                p.World.BotHabits.MistakeShare = 10f;
+                if (failed || p.Game.LastRun?.Excused != true) return;
+                excused = true;
+                failed = true;
+                p.World.Fail("later");
+            },
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(excused, Is.True);
+            Assert.That(practice!.Streak, Is.Zero);
+            Assert.That(practice.AutoRestart, Is.False);
         });
     }
 
