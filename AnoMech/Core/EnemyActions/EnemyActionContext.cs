@@ -50,9 +50,11 @@ public sealed class EnemyActionContext
     public IReadOnlyList<SimEnemy> NpcHits { get; internal set; } = [];
 
     // Decided now; the character dies to this action after TimingSpec.ImpactDelay. The first kill wins.
-    public void Kill(SimCharacter who, string? explanation = null)
+    // shortOfMitigation: a Holmgang up by then still saves them.
+    public void Kill(SimCharacter who, string? explanation = null, bool shortOfMitigation = false)
     {
         var outcome = Outcome(who);
+        outcome.ShortOfMitigation = shortOfMitigation && (!outcome.Killed || outcome.ShortOfMitigation);
         if (outcome.Killed) return;
         outcome.Killed = true;
         outcome.Explanation = explanation;
@@ -164,6 +166,7 @@ public sealed class EnemyActionContext
         public SimCharacter Target { get; } = target;
         public (uint Amount, DamageType Type)? Damage { get; set; }
         public bool Killed { get; set; }
+        public bool ShortOfMitigation { get; set; }
         public bool Instakilled { get; set; }
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }

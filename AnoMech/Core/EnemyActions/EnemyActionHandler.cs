@@ -246,8 +246,23 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 }, Judging.Push);
             }
             if (outcome.Killed)
-                Schedule(action.Timing.ImpactDelay, () => who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation)), Judging.None);
+                Schedule(action.Timing.ImpactDelay, () =>
+                {
+                    if (outcome.ShortOfMitigation && who.IsAlive() && who.HasStatus(HolmgangStatus)) Spare(action, who);
+                    else who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation));
+                }, Judging.None);
         }
+    }
+
+    private const ushort HolmgangStatus = 409;
+
+    // Holmgang keeps the last HP as the damage lands, not as it is worked out: in real pulls it saved tanks who
+    // pressed it up to 0.72s after the ActionEffect. UNVERIFIED: that it holds up to the very impact, and that one
+    // that ends between the two still counts, as it does here.
+    private void Spare(EnemyAction action, SimCharacter who)
+    {
+        DiagnosticLog.Info($"[EnemyAction] Holmgang came up before {Natives.Data.ActionName(action.ActionId)} landed on {(who as ISimPartyMember)?.Role}.");
+        foreach (var status in action.Effects.OfType<ApplyStatusEffect>()) status.ApplyLate(who, caster);
     }
 
     // The ActionEffect's limit; damage, knockback and the marker take three.

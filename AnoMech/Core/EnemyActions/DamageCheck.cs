@@ -9,9 +9,11 @@ namespace AnoMech.Core.EnemyActions;
 
 internal static class DamageCheck
 {
-    // Null when the hit is survivable, otherwise why it kills ("" when it simply does).
-    public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party)
+    // Null when the hit is survivable, otherwise why it kills ("" when it simply does). shortOfMitigation: for want of
+    // mitigation alone.
+    public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party, out bool shortOfMitigation)
     {
+        shortOfMitigation = false;
         if (spec.Protections.Any(id => target.FindStatus(id) != null)) return null;
         if (severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath) return MissingProtection(spec) ?? "";
         var vuln = CarriedVulnerability(target, spec);
@@ -19,6 +21,7 @@ internal static class DamageCheck
         if (vuln != null && required == null) return "had vuln up debuff";
         if (severity.Kind == SeverityKind.TankBuster && !IsTank(target)) return "tank buster";
         if (Survives(target, party, MathF.Max(severity.MinMitigation, required ?? 0f), type)) return null;
+        shortOfMitigation = true;
         return vuln != null ? "not enough mitigation for a hit with vuln up" : "not enough mitigation";
     }
 

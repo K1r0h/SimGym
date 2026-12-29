@@ -73,7 +73,7 @@ public class TeaTankMitigationTests
 
     // -- P3 --
 
-    private const float FirstChastening = 11.9f, SecondChastening = 101.36f;
+    private const float FirstChastening = 12.21f, SecondChastening = 101.67f;
 
     private static PartyRole ChastenedAt(float at) => at == FirstChastening ? OffTank : MainTank;
 
@@ -137,5 +137,94 @@ public class TeaTankMitigationTests
         var run = Phase(tank, plan);
         Assert.That(run.Passed, Is.True, run.ToString);
         Assert.That(Phase(tank, []).Deaths[0].ActionId, Is.EqualTo(ActionId.ChasteningHeat), "and without them");
+    }
+
+    // -- A tank's own turn, on the buttons it has at level 80 --
+
+    private const uint Vengeance = 44, RawIntuition = 3551, Holmgang = 43, ShadowWall = 3636, DarkMind = 3634, LivingDead = 3638,
+        Nebula = 16148, HeartOfStone = 16161, Superbolide = 16152;
+    private const float LastSpear = 9.36f, Lands = 0.8f;
+
+    private static ScenarioRun Turn(float chastening, int pingMs, Action<ScenarioProbe, SimCharacter>? watch, params (float At, uint Action)[] presses)
+    {
+        var tank = ChastenedAt(chastening);
+        return ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = tank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = chastening + LastSpear + 1.5f,
+            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+            Takeovers = [new Takeover(chastening - 2.5f, null)],
+            Probe = p =>
+            {
+                if (p.Member(tank) is not { } player) return;
+                foreach (var (at, action) in presses)
+                    if (p.Crossed(chastening + at)) JobActions.ApplyEffects(player, action, (ulong)player.GameObjectId, new Random(1));
+                watch?.Invoke(p, player);
+            },
+        });
+    }
+
+    private static uint? KilledBy(ScenarioRun run, float chastening)
+    {
+        Assert.That(run.Failure, Is.Null);
+        return run.Deaths.Where(d => d.Role == ChastenedAt(chastening)).Select(d => d.ActionId).FirstOrDefault();
+    }
+
+    // Mitigation for the first hit, the invulnerability between it and the first spear.
+    [Test]
+    public void EveryTankLivesOnMitigationThenItsInvuln(
+        [Values(FirstChastening, SecondChastening)] float chastening,
+        [Values(0, 80, 150)] int pingMs,
+        [Values(Holmgang, HallowedGround, LivingDead, Superbolide)] uint invuln,
+        [Values] bool longCooldown,
+        [Values(1f, 2.6f)] float after)
+    {
+        var (own, shorter) = invuln switch
+        {
+            Holmgang => (Vengeance, RawIntuition),
+            HallowedGround => (Sentinel, Sheltron),
+            LivingDead => (ShadowWall, DarkMind),
+            _ => (Nebula, HeartOfStone),
+        };
+        (float, uint)[] mitigation = longCooldown ? [(-2f, own)] : [(-2f, Rampart), (-1.5f, shorter)];
+        Assert.That(KilledBy(Turn(chastening, pingMs, null, [.. mitigation, (after, invuln)]), chastening), Is.Null);
+    }
+
+    // Holmgang for all four hits. Real warriors do it on the first turn, 0.1-1.2s before Chastening Heat; on the second, whose spears
+    // come 2s later, one of 176 did, 0.22s after it.
+    [TestCase(FirstChastening, -2.9f, ActionId.DivineSpear)]
+    [TestCase(FirstChastening, -1.2f, null)]
+    [TestCase(FirstChastening, 0.22f, null)]
+    [TestCase(SecondChastening, -0.8f, ActionId.DivineSpear)]
+    [TestCase(SecondChastening, -0.5f, null)]
+    [TestCase(SecondChastening, -0.1f, null)]
+    [TestCase(SecondChastening, 0.22f, null)]
+    [TestCase(SecondChastening, 0.7f, null)]
+    [TestCase(SecondChastening, 0.9f, ActionId.ChasteningHeat)]
+    public void OneHolmgangForAllFourHits(float chastening, float at, uint? killedBy)
+        => Assert.Multiple(() =>
+        {
+            // The press counts half the ping later.
+            foreach (var pingMs in new[] { 0, 80, 150 })
+                Assert.That(KilledBy(Turn(chastening, pingMs, null, (at - pingMs / 2000f, Holmgang)), chastening), Is.EqualTo(killedBy), $"ping {pingMs}");
+        });
+
+    [Test]
+    public void AHolmgangThatOnlyJustSavesStillLeavesTheVulnerability()
+    {
+        var held = false;
+        var run = Turn(SecondChastening, 0, (p, tank) => { if (p.Crossed(SecondChastening + Lands + 0.1f)) held = tank.HasStatus(StatusId.MagicVulnerabilityUp); }, (0.3f, Holmgang));
+        Assert.That(KilledBy(run, SecondChastening), Is.Null);
+        Assert.That(held, Is.True);
+    }
+
+    [TestCase(HallowedGround)]
+    [TestCase(Superbolide)]
+    public void AnImmunityCountsUpToTheActionEffectOnly(uint invuln)
+    {
+        Assert.That(KilledBy(Turn(SecondChastening, 0, null, (-0.1f, invuln)), SecondChastening), Is.Null);
+        Assert.That(KilledBy(Turn(SecondChastening, 0, null, (0.1f, invuln)), SecondChastening), Is.EqualTo(ActionId.ChasteningHeat));
     }
 }

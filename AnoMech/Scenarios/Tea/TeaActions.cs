@@ -575,12 +575,12 @@ public static class TeaActions
     // -- P3 --
     public static readonly EnemyAction AlexanderPrimeAttack = AutoAttack(ActionId.AlexanderPrimeAttack, 0.5f);
 
-    // About 64k, 1.38x a tank's HP.
+    // About 64k, 1.38x a tank's HP. Real invulnerabilities still count after the bar ends, up to the ActionEffect.
     public static readonly EnemyAction ChasteningHeat = new(ActionId.ChasteningHeat)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(TankBuster.MinMit(0.25f)), ApplyStatus(StatusId.MagicVulnerabilityUp, 10f)],
-        Timing = new() { ImpactDelay = 1.10f },
+        Timing = new() { ImpactDelay = 0.80f, ResolveSnapshotOffset = CastSpec.ActionEffectOffset },
     };
 
     // UNVERIFIED: 90 degrees wide. On Chastening Heat's Magic Vulnerability Up it takes an invuln.

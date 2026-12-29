@@ -170,9 +170,9 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var hitSeverity = hit?.Severity ?? severity;
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
             var held = target.ActiveStatuses;
-            var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party);
+            var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out var shortOfMitigation);
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
-            if (cause != null) ctx.Kill(target, Explain(reason, cause));
+            if (cause != null) ctx.Kill(target, Explain(reason, cause), shortOfMitigation);
             else StatusReactions.Hit(target, held, ctx.Action.ActionId);
         }
     }
@@ -223,6 +223,9 @@ internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool at
                 ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, amplitude: amplitude,
                     inActionEffect: inActionEffect);
     }
+
+    // For one the hit was to kill, who then lived.
+    public void ApplyLate(SimCharacter target, SimCharacter caster) => target.AddStatus(statusId, duration, statusParam).ShownAsFrom(caster);
 }
 
 internal sealed class RemoveStatusEffect(ushort statusId, bool atImpact, bool inActionEffect) : IEnemyActionEffect
