@@ -5,6 +5,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions.Jobs;
 
 namespace AnoMech.Core.UserActions;
 
@@ -258,5 +259,20 @@ internal sealed class MeikyoEffect(IActionEffect[] inner) : IActionEffect
     {
         if (!ctx.CasterIsPlayer || PlayerCombo.Meikyo != ctx.ActionId) return;
         foreach (var e in inner) e.Apply(ctx);
+    }
+}
+
+// Wrapper: apply the inner effect only when the action brings Astral Fire or Umbral Ice the Black Mage didn't have. Reads
+// the gauge before BlackMageStateHandler changes it.
+internal sealed unsafe class NewAspectEffect(IActionEffect inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (ctx.CasterIsPlayer)
+        {
+            using var edit = JobGaugeEdit.Begin();
+            if (edit.Gauge == null || !ElementalGauge.GainsAspect(edit.Gauge->BlackMage.ElementStance, ctx.ActionId)) return;
+        }
+        inner.Apply(ctx);
     }
 }

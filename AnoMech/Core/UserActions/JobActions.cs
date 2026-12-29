@@ -251,7 +251,7 @@ internal static unsafe class JobActions
     private static readonly IActionEffect HoroscopeHelios = Give(Holding(Target, 1890), 1891, 30f, then: (_, member, _) => member.RemoveStatus(1890));
 
     // Extra scalar gauges: some are spender-only (ApplyCost targets, no in-sim generation yet, so
-    // cost no-ops at 0); DncEsprit / PctPalette / PctPaint / BlmPolyglot below now also generate.
+    // cost no-ops at 0); DncEsprit / PctPalette / PctPaint below now also generate.
     // Standard / Technical Finish → dmg + Last Dance Ready; dmg + Flourishing Finish + Dance of Dawn Ready.
     private static readonly IActionEffect[] StandardFinish = [Status(1821, 60f), Give(Partner, 2105, 60f), Status(3867, 30f)];
     private static readonly IActionEffect[] TechnicalFinish = [Give(Party(30f), 1822, 20f), Status(2698, 30f), Status(3869, 30f)];
@@ -282,7 +282,6 @@ internal static unsafe class JobActions
         new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang and Reign of Beasts combos: reset to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true), // Confiteor route: safety reset if abandoned mid-combo
         new(JobId.DarkKnight, DrkDeliriumStep, 30f, decay: true),  // Scarlet Delirium route: safety reset if abandoned mid-combo
-        new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
     // The server sends these beside the statuses. By the sheets, Stardiver and Starcross cost the Dragoon's state 2, and
@@ -674,13 +673,14 @@ internal static unsafe class JobActions
         [3559]  = [Status(2216, 45f)],                    // the Wanderer's Minuet
 
         // BLM
-        [141]  = [Random(0.4f, Status(165, 0f)), Status(3870, 0f)],   // Fire → Firestarter (40%) + Thunderhead (stance entry)
-        [3573] = [Area(737, 20f, 738, 3f, selfOnly: true)],   // Ley Lines → Circle of Power inside
-        [36988] = [Area(737, 0f, 738, 3f, selfOnly: true)],   // Retrace moves them
-        [157]  = [Status(168, 20f)],   // Manaward
+        [141]  = [Random(0.4f, Status(165, 0f)), NewAspect()],   // Fire → Firestarter (40%)
+        [147] = [NewAspect()], [25794] = [NewAspect()], [152] = [NewAspect()],   // Fire II / High Fire II / Fire III
+        [142] = [NewAspect()], [25793] = [NewAspect()], [25795] = [NewAspect()], [154] = [NewAspect()],   // Blizzard / Blizzard II / High Blizzard II / Blizzard III
+        [149]  = [NewAspect()],   // Transpose
         [158]  = [Status(3870, 0f)],  // Manafont → Thunderhead
-        [142]  = [Status(3870, 0f)], [149]  = [Status(3870, 0f)], [152] = [Status(3870, 0f)], [154] = [Status(3870, 0f)], // Blizzard / Transpose / Fire III / Blizzard III → Thunderhead (stance entry)
-        [25796] = [Gauge(BlmPolyglot, 1)],  // Amplifier → +1 Polyglot (spent by Foul/Xenoglossy via CostGauges)
+        [3573] = [Area(737, 20f, 738, 3f, selfOnly: true, endsTogether: true)],   // Ley Lines → Circle of Power inside
+        [36988] = [Area(737, 0f, 738, 3f, selfOnly: true, endsTogether: true)],   // Retrace moves them
+        [157]  = [Status(168, 20f)],   // Manaward
 
         // SMN
         [25801] = [TargetStatus(2703, 20f), Status(3873, 30f)],  // Searing Light + Ruby's Glimmer
@@ -1052,6 +1052,7 @@ internal static unsafe class JobActions
     }
 
     private static IActionEffect Gauge(ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount);
+    private static IActionEffect NewAspect() => new NewAspectEffect(Status(3870, 0f));   // → Thunderhead
     private static IActionEffect SetGauge(ResourceGauge gauge, int value) => new SetGaugeEffect(gauge, value);
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);
     private static IActionEffect LimitBreakStatus(ushort statusId, float duration) => new LimitBreakStatusEffect(statusId, duration);

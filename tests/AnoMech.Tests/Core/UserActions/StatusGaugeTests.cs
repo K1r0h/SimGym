@@ -99,6 +99,22 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
     }
 
     [Test]
+    public void CircleOfPowerEndsWithLeyLines()
+    {
+        const uint leyLines = 3573;
+        const ushort lines = 737, circle = 738;
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        Press(leyLines);
+        for (var t = 0f; t < 21f; t += Frame)
+        {
+            Player.Tick(Frame);
+            areas.OnTick(Frame);
+            if (t > 0.1f && MathF.Abs(t - 20f) > 0.1f) Assert.That((Player.HasStatus(lines), Player.HasStatus(circle)), Is.EqualTo((t < 20f, t < 20f)), $"at {t:F2}s");
+        }
+    }
+
+    [Test]
     public void DarksideAndEnshroudedRunInTheGaugeToo()
     {
         Player.AddStatus(Darkside, 60f);
