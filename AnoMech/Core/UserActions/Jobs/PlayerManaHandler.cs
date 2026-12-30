@@ -27,13 +27,14 @@ internal sealed class PlayerManaHandler : IUserActionHandler
     public void OnEnabled() => Start();
 
     // The run's end puts the party's status lists back at full MP; the stay goes on in the zone, so
-    // the bar follows rather than waiting for a leave.
+    // the bar follows rather than waiting for a leave. A zone that has already gone (the live
+    // server's bar is back) is left alone.
     public void OnRunEnd()
     {
         if (!isOurs) return;
         isOurs = false;
         mana = Full();
-        Natives.BattleCharas.LocalPlayer.SetMana(Natives.BattleCharas.LocalPlayer.MaxMana);
+        if (Natives.Zone.IsActive) Natives.BattleCharas.LocalPlayer.SetMana(Natives.BattleCharas.LocalPlayer.MaxMana);
     }
 
     // The server never heard of the MP spent in here.
@@ -42,7 +43,7 @@ internal sealed class PlayerManaHandler : IUserActionHandler
         if (!isOurs) return;
         isOurs = false;
         mana = Full();
-        Natives.BattleCharas.LocalPlayer.SetMana(Natives.BattleCharas.LocalPlayer.MaxMana);
+        if (Natives.Zone.IsActive) Natives.BattleCharas.LocalPlayer.SetMana(Natives.BattleCharas.LocalPlayer.MaxMana);
     }
 
     public void OnAction(ActionType actionType, uint actionId)

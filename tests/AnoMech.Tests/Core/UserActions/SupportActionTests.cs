@@ -406,12 +406,14 @@ public class SupportActionTests
         Assert.That(Caster.HasStatus(1918), Is.False);
     }
 
-    // Finding 1: the real press order is ClearStatuses first, then the action's own effects. Adloquium's
-    // Recitation must survive the clear so its own row still sees it and grants the critical barrier.
-    [TestCase(185u, "Adloquium")]
-    [TestCase(186u, "Succor")]
-    [TestCase(37013u, "Concitation")]
-    public void RecitationSurvivesTheClearAndMakesTheBarrierCritical(uint action, string name)
+    // The press order is ClearStatuses first, then the action's own effects: Recitation must
+    // survive the clear so the spell's own row still sees it and grants the critical barrier.
+    // Only a critical Adloquium grants Catalyze (1918); a critical Succor or Concitation is one
+    // larger Galvanize, with no Catalyze.
+    [TestCase(185u, "Adloquium", 540f, true)]
+    [TestCase(186u, "Succor", 320f, false)]
+    [TestCase(37013u, "Concitation", 360f, false)]
+    public void RecitationSurvivesTheClearAndMakesTheBarrierCritical(uint action, string name, float potency, bool catalyze)
     {
         Player.AddStatus(1896, 15f);
         var spent = JobActions.ClearStatuses(Player, action);
@@ -420,7 +422,25 @@ public class SupportActionTests
         Press(action, Ally, Player);
         Assert.That(Player.HasStatus(1896), Is.False, $"{name} spends Recitation");
         Assert.That(Ally.HasStatus(297), $"{name} grants Galvanize");
-        Assert.That(Ally.HasStatus(1918), $"{name} grants Catalyze");
+        Assert.That(Ally.HasStatus(1918), Is.EqualTo(catalyze), $"{name}: Catalyze only from a critical Adloquium");
+        Assert.That(Mitigation.Of(Ally.FindStatus(297)!).HealerPotency, Is.EqualTo(potency * (catalyze ? 1f : 1.4f)),
+            $"{name}: the critical barrier's size");
+    }
+
+    // A critical Succor or Concitation's Galvanize is 1.4x its normal barrier, with no Catalyze.
+    [TestCase(186u, "Succor", 320f)]
+    [TestCase(37013u, "Concitation", 360f)]
+    public void CriticalSuccorGivesOneBiggerGalvanizeAndNoCatalyze(uint action, string name, float potency)
+    {
+        Press(action, Ally);
+        Assert.That(Mitigation.Of(Ally.FindStatus(297)!).HealerPotency, Is.EqualTo(potency));
+        Assert.That(Ally.HasStatus(1918), Is.False);
+        Clear();
+        Player.AddStatus(1896, 15f);
+        Press(action, Ally, Player);
+        Assert.That(Party.All(m => m.HasStatus(297)), $"{name} gives Galvanize to the party");
+        Assert.That(Party.Any(m => m.HasStatus(1918)), Is.False, $"{name}: no Catalyze under Recitation");
+        Assert.That(Mitigation.Of(Ally.FindStatus(297)!).HealerPotency, Is.EqualTo(potency * 1.4f).Within(1e-4f));
     }
 
     // Finding 2: Manifestation and Accession are the Seraphism buttons and are not under Recitation:

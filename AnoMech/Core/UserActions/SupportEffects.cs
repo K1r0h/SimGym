@@ -178,13 +178,18 @@ internal static class SupportEffects
             [Galvanize(Target, potency)]),
     ];
 
-    // Succor's strength, on the party. Recitation makes it critical too: Galvanize and Catalyze.
+    // Recitation makes Succor and Concitation critical too, but only a critical Adloquium grants
+    // Catalyze (1918): the party gets one larger Galvanize. Potency is the non-critical barrier.
     public static IActionEffect[] Succor(float potency) =>
     [
         new HoldingEffect(1896, spend: true,
-            [new HoldingEffect(792, spend: true, [], [Give(Target, 297, 30f, new Mitigation(HealerPotency: potency)), Give(Target, 1918, 30f, new Mitigation(HealerPotency: potency))])],
+            [new HoldingEffect(792, spend: true, [], [Give(Target, 297, 30f, new Mitigation(HealerPotency: potency * CriticalBarrier))])],
             [Galvanize(Target, potency)]),
     ];
+
+    // A critical barrier is 1.4x the non-critical one (the crit multiplier is at least 1.4; its
+    // upper end depends on the job and gear).
+    private const float CriticalBarrier = 1.4f;
 
     // The target's barrier, for the time it has left, on everybody around them.
     public static IActionEffect Deploy() => new DoEffect(ctx =>

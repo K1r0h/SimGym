@@ -12,7 +12,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Resurrection | — | ➖ | |
 | Whispering Dawn | — | ✅ | 315, or 1874 while Seraph is out, on the party around the Scholar (no pet) |
 | Adloquium | 185 | ✅ | Galvanize (297); Catalyze (1918) too under Recitation; none under Emergency Tactics |
-| Succor / Concitation | 37013 | ✅ | Galvanize on the party; Catalyze too under Recitation; none under Emergency Tactics |
+| Succor / Concitation | 37013 | ✅ | Galvanize on the party; under Recitation a critical Galvanize (1.4x), no Catalyze; none under Emergency Tactics |
 | Ruin II | — | ➖ | |
 | Fey Illumination | — | ✅ | 317, or 1875 while Seraph is out, around the Scholar |
 | Aetherflow | 166 | ✅ | +3 Aetherflow; restores 2,000 MP (20% of max) |

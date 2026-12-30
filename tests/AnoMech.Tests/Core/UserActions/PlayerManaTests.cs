@@ -418,18 +418,52 @@ public class PlayerManaTests
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(4200), "no pool was ever written, so nothing is handed back");
     }
 
-    // The run's end goes to every running handler, as the scenario start does.
+    // The run's end goes to every running handler, as the scenario start does. The module is
+    // built with no handlers until Enable, and Enable resets the pool, so the MP is spent after
+    // it and the two halves are checked apart: off means untouched, on means put back.
     [Test]
     public void TheRunEndReachesTheManaHandlerOnlyWhileTheModuleIsOn()
     {
         Playing(JobId.Paladin);
-        Press(HolySpirit);
-        Assert.That(Mana, Is.LessThan(Max));
         var actions = new UserActions(fake.PlayerInput);
-        actions.Enable();
+        var bar = fake.BattleCharas.Player.Mana;
+        Press(HolySpirit);
+        Assert.That(Mana, Is.LessThan(Max), "a press spent some of the pool");
         actions.OnRunEnd();
-        Assert.That(Mana, Is.EqualTo(Max), "the module's run end reaches the mana handler");
+        Assert.That(Mana, Is.LessThan(Max), "the module is off: its run end does not reach the handler");
+        Assert.That(fake.BattleCharas.Player.Mana, Is.LessThan(bar), "and the bar is not put back");
+        actions.Enable();
+        Press(HolySpirit);
+        Assert.That(Mana, Is.LessThan(Max), "another press after Enable spent more");
+        actions.OnRunEnd();
+        Assert.That(Mana, Is.EqualTo(Max), "the module is on: its run end reaches the handler");
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max));
+    }
+
+    // The zone can go away under a live stay: the live server's bar is back, so the run's end
+    // and the stop must not write the sim's full MP over it.
+    [Test]
+    public void AZoneThatIsGoneIsNotWrittenToAtTheRunsEndOrTheStop()
+    {
+        Playing(JobId.Paladin);
+        Press(HolySpirit);
+        Tick();
+        Assert.That(Mana, Is.LessThan(Max));
+        var live = fake.BattleCharas.Player.Mana = (uint)(Max - 100);   // the real server's own bar
+        fake.Zone.Revert();
+        handler.OnRunEnd();
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(live), "the run's end leaves a gone zone's bar alone");
+        fake.Zone.Revert();
+        handler.OnStop();
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(live), "and so does the stop");
+
+        fake.Zone.Enter(0, default);
+        Press(HolySpirit);
+        Tick();
+        Assert.That(Mana, Is.LessThan(Max));
+        handler.OnRunEnd();
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max), "an active zone still gets its full MP back");
+        Assert.That(PlayerManaHandler.Mana, Is.EqualTo(Max));
     }
 
     // Finding 1: JobActionHandler clears statuses first and applies effects after, so a table entry
