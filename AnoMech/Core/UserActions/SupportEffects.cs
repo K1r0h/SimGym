@@ -168,8 +168,18 @@ internal static class SupportEffects
     // Emergency Tactics turns the barrier into healing.
     public static IActionEffect Galvanize(Recipients who, float potency) => new HoldingEffect(792, spend: true, [], [Give(who, 297, 30f, new Mitigation(HealerPotency: potency))]);
 
-    // Critical under Recitation, which adds a second barrier.
+    // Critical under Recitation, which adds a second barrier. Only Adloquium (185), Succor (186)
+    // and Concitation (37013) take Recitation: Manifestation (37015) and Accession (37016) are the
+    // Seraphism buttons, which Recitation does not name, so they get Galvanize alone.
     public static IActionEffect[] Adloquium(float potency) =>
+    [
+        new HoldingEffect(1896, spend: true,
+            [new HoldingEffect(792, spend: true, [], [Give(Target, 297, 30f, new Mitigation(HealerPotency: potency)), Give(Target, 1918, 30f, new Mitigation(HealerPotency: potency))])],
+            [Galvanize(Target, potency)]),
+    ];
+
+    // Succor's strength, on the party. Recitation makes it critical too: Galvanize and Catalyze.
+    public static IActionEffect[] Succor(float potency) =>
     [
         new HoldingEffect(1896, spend: true,
             [new HoldingEffect(792, spend: true, [], [Give(Target, 297, 30f, new Mitigation(HealerPotency: potency)), Give(Target, 1918, 30f, new Mitigation(HealerPotency: potency))])],

@@ -127,7 +127,7 @@ public sealed unsafe class UserActions : IUserActions
     // ClearRunState puts the status lists back at full MP, so a handler that tracks MP catches up.
     public void OnRunEnd()
     {
-        foreach (var handler in handlers) Teardown.Run($"{handler.GetType().Name}.OnRunEnd", handler.OnRunEnd);
+        foreach (var handler in handlers) if (Runs(handler)) Teardown.Run($"{handler.GetType().Name}.OnRunEnd", handler.OnRunEnd);
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within

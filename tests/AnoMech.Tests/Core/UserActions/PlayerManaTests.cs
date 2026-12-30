@@ -73,13 +73,17 @@ public class PlayerManaTests
     // The handler's own count; ShowMana writes it to the client on each tick.
     private int Mana => PlayerManaHandler.Mana;
 
-    // A press as UserActions dispatches it: the MP handler first, then the status clear JobActionHandler
-    // runs (which takes Thin Air). The job gauge is the client's and is not set up here, so the
-    // JobActions gauge effects are not run.
+    // A press as UserActions dispatches it: the MP handler first, then JobActionHandler, which clears
+    // the statuses the action consumes and then applies the action's own effects. The job gauge is
+    // the client's and is not set up here, so the JobActions effects are left out except Scholar's
+    // barrier ones (Adloquium, Succor, Concitation), which touch no gauge and are the point of the
+    // Recitation tests.
     private void Press(uint actionId)
     {
         handler.OnAction(ActionType.Action, actionId);
         JobActions.ClearStatuses(Player, actionId);
+        if (actionId is Adloquium or 186 or 37013 or 37015 or 37016)
+            JobActions.ApplyEffects(Player, actionId, (ulong)Player.GameObjectId, new Random(1));
     }
 
     private void Tick() => handler.OnTick(Frame);
@@ -389,6 +393,71 @@ public class PlayerManaTests
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max), "and so is the client's bar");
         Tick();
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max), "a tick after the run stays full");
+    }
+
+    // Finding 3: a Black Mage (or a handler the module never enabled) never owned the MP, so the
+    // run's end leaves the pool as it is instead of writing a full one over the bar.
+    [Test]
+    public void EndingTheRunLeavesABlackMagesMPAlone()
+    {
+        Playing(JobId.BlackMage);
+        handler.OnStop();
+        fake.BattleCharas.Player.Mana = 4200;
+        handler.OnRunEnd();
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(4200), "the client's bar is untouched");
+    }
+
+    [Test]
+    public void EndingTheRunBeforeTheHandlerEverRanLeavesTheBarAlone()
+    {
+        Playing(JobId.Paladin);
+        var only = new PlayerManaHandler();
+        only.OnStop();   // the handler that wrote the pool above is done with it
+        fake.BattleCharas.Player.Mana = 4200;
+        only.OnRunEnd();
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(4200), "no pool was ever written, so nothing is handed back");
+    }
+
+    // The run's end goes to every running handler, as the scenario start does.
+    [Test]
+    public void TheRunEndReachesTheManaHandlerOnlyWhileTheModuleIsOn()
+    {
+        Playing(JobId.Paladin);
+        Press(HolySpirit);
+        Assert.That(Mana, Is.LessThan(Max));
+        var actions = new UserActions(fake.PlayerInput);
+        actions.Enable();
+        actions.OnRunEnd();
+        Assert.That(Mana, Is.EqualTo(Max), "the module's run end reaches the mana handler");
+        Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max));
+    }
+
+    // Finding 1: JobActionHandler clears statuses first and applies effects after, so a table entry
+    // that took Recitation off before Adloquium's own row ran would leave it taking the non-critical
+    // path. The real handler therefore has to be driven, not ClearStatuses alone.
+    [Test]
+    public void RecitationAdloquiumStillGrantsCatalyzeAndCostsNoMP()
+    {
+        Playing(JobId.Scholar);
+        Player.AddStatus(1896, 15f);
+        Press(Adloquium);
+        Assert.That(Player.HasStatus(1918), "Catalyze under Recitation");
+        Assert.That(Player.HasStatus(1896), Is.False, "Recitation is spent");
+        Assert.That(Mana, Is.EqualTo(Max), "Recitation pays for Adloquium");
+    }
+
+    // Finding 2: Manifestation and Accession are the Seraphism buttons, which Recitation does not
+    // name. They are not made free, do not consume Recitation and never grant Catalyze.
+    [TestCase(37015u)] // Manifestation
+    [TestCase(37016u)] // Accession
+    public void RecitationDoesNotApplyToManifestationOrAccession(uint spell)
+    {
+        Playing(JobId.Scholar);
+        Player.AddStatus(1896, 15f);
+        Press(spell);
+        Assert.That(Mana, Is.EqualTo(Max - SheetCost(spell)), "the spell pays its own MP");
+        Assert.That(Player.HasStatus(1896), Is.True, "Recitation is untouched");
+        Assert.That(Player.HasStatus(1918), Is.False, "no Catalyze");
     }
 
     // Finding 6a: Glare IV is a spell that costs no MP (cost type 0), so Thin Air neither pays for it

@@ -406,6 +406,38 @@ public class SupportActionTests
         Assert.That(Caster.HasStatus(1918), Is.False);
     }
 
+    // Finding 1: the real press order is ClearStatuses first, then the action's own effects. Adloquium's
+    // Recitation must survive the clear so its own row still sees it and grants the critical barrier.
+    [TestCase(185u, "Adloquium")]
+    [TestCase(186u, "Succor")]
+    [TestCase(37013u, "Concitation")]
+    public void RecitationSurvivesTheClearAndMakesTheBarrierCritical(uint action, string name)
+    {
+        Player.AddStatus(1896, 15f);
+        var spent = JobActions.ClearStatuses(Player, action);
+        Assert.That(spent, Does.Not.Contain((ushort)1896), $"{name} leaves Recitation for its own row");
+        Assert.That(Player.HasStatus(1896), Is.True, $"{name} still has Recitation up");
+        Press(action, Ally, Player);
+        Assert.That(Player.HasStatus(1896), Is.False, $"{name} spends Recitation");
+        Assert.That(Ally.HasStatus(297), $"{name} grants Galvanize");
+        Assert.That(Ally.HasStatus(1918), $"{name} grants Catalyze");
+    }
+
+    // Finding 2: Manifestation and Accession are the Seraphism buttons and are not under Recitation:
+    // Galvanize only, and Recitation stays up.
+    [TestCase(37015u, "Manifestation")]
+    [TestCase(37016u, "Accession")]
+    public void ManifestationAndAccessionIgnoreRecitation(uint action, string name)
+    {
+        Player.AddStatus(1896, 15f);
+        var spent = JobActions.ClearStatuses(Player, action);
+        Assert.That(spent, Does.Not.Contain((ushort)1896), $"{name} does not take Recitation in the clear");
+        Press(action, Ally, Player);
+        Assert.That(Player.HasStatus(1896), Is.True, $"{name} leaves Recitation up");
+        Assert.That(Ally.HasStatus(297), $"{name} grants Galvanize");
+        Assert.That(Ally.HasStatus(1918), Is.False, $"{name} grants no Catalyze");
+    }
+
     [Test]
     public void ShieldHealersBarriersDontStack()
     {

@@ -12,7 +12,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Resurrection | — | ➖ | |
 | Whispering Dawn | — | ✅ | 315, or 1874 while Seraph is out, on the party around the Scholar (no pet) |
 | Adloquium | 185 | ✅ | Galvanize (297); Catalyze (1918) too under Recitation; none under Emergency Tactics |
-| Succor / Concitation | 37013 | ✅ | Galvanize on the party; none under Emergency Tactics |
+| Succor / Concitation | 37013 | ✅ | Galvanize on the party; Catalyze too under Recitation; none under Emergency Tactics |
 | Ruin II | — | ➖ | |
 | Fey Illumination | — | ✅ | 317, or 1875 while Seraph is out, around the Scholar |
 | Aetherflow | 166 | ✅ | +3 Aetherflow; restores 2,000 MP (20% of max) |
@@ -36,8 +36,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Expedient | 25868 | ✅ | 2711 and 2712 |
 | Baneful Impaction | 37012 | ✅ | consumes Impact Imminent |
 | Seraphism | 37014 | ✅ | 3884 + 4327, the button swaps, 3885 around the Scholar, Emergency Tactics' recast back |
-| Manifestation | 37015 | ✅ | as Adloquium |
-| Accession | 37016 | ✅ | as Concitation |
+| Manifestation | 37015 | ✅ | Galvanize only; not under Recitation |
+| Accession | 37016 | ✅ | Galvanize only; not under Recitation |
 
 ## Traits
 All potency or native button-swaps → ➖.

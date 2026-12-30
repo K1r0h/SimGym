@@ -30,6 +30,7 @@ internal sealed class PlayerManaHandler : IUserActionHandler
     // the bar follows rather than waiting for a leave.
     public void OnRunEnd()
     {
+        if (!isOurs) return;
         isOurs = false;
         mana = Full();
         Natives.BattleCharas.LocalPlayer.SetMana(Natives.BattleCharas.LocalPlayer.MaxMana);

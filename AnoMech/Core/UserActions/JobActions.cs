@@ -543,8 +543,8 @@ internal static unsafe class JobActions
         [167]  = [Gauge(SchFaerie, 10)], [189] = [Gauge(SchFaerie, 10)], [3583] = [Gauge(SchFaerie, 10)],   // Energy Drain, Lustrate, Indomitability
         [188]  = [Gauge(SchFaerie, 10), Area(1944, 15f, 299, 15f)],   // Sacred Soil
         [7434] = [Gauge(SchFaerie, 10), TargetStatus(1220, 45f, 50)],   // Excogitation
-        [185]  = Adloquium(540f), [37015] = Adloquium(648f),   // Adloquium / Manifestation
-        [186]  = [Galvanize(Target, 320f)], [37013] = [Galvanize(Target, 360f)], [37016] = [Galvanize(Target, 432f)],   // Succor / Concitation / Accession
+        [185]  = Adloquium(540f), [186] = Succor(320f), [37013] = Succor(360f),   // Adloquium / Succor / Concitation: Recitation makes them critical
+        [37015] = [Galvanize(Target, 648f)], [37016] = [Galvanize(Target, 432f)],   // Manifestation / Accession: the Seraphism buttons, not under Recitation
         [3585] = [Deploy()],                  // Deployment Tactics
         [3586] = [Status(792, 15f)], [37037] = [Status(792, 15f)],   // Emergency Tactics
         [16537] = [Fairy(315, 1874, 21f, 20f)],    // Whispering Dawn / Angel's Whisper
@@ -852,7 +852,7 @@ internal static unsafe class JobActions
         [3881] = [ActionId(37011)],   // Divine Grace: consumed by Divine Caress
         [155]  = [ActionId(135)],     // Freecure: consumed by Cure II
 
-        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(186), ActionId(37013), ActionId(3583), ActionId(7434)],   // Adloquium, Succor/Concitation, Indomitability, Excogitation (Manifestation/Accession are not under it)
+        [3882] = [ActionId(37012)], [1896] = [ActionId(3583), ActionId(7434)],   // Indomitability, Excogitation: the table takes Recitation here; Adloquium/Succor/Concitation in their own rows (SupportEffects), Manifestation/Accession are not under it
         [2606] = [ActionId(24291), ActionId(24292), ActionId(24293), ActionId(24308), ActionId(24314), ActionId(37032), ActionId(37034)],
         // Soteria: a stack with each Kardia heal; Zoe: the next healing spell; Thin Air: the next that costs MP
         [2610] = [.. KardiaSpells.Select(ActionId)], [2611] = [.. new uint[] { 24284, 24286, 24291, 24292, 37034, 24318 }.Select(ActionId)],
@@ -976,6 +976,8 @@ internal static unsafe class JobActions
     public static IReadOnlyList<ushort> ClearStatuses(SimPlayer player, uint actionId)
     {
         // Divine Might goes first, and alone; Freecure pays for Cure II before Thin Air does, so Thin Air stays.
+        // Recitation's Adloquium, Succor and Concitation are not here: their effect row is the only thing that
+        // takes it, so the status is still up when the critical barrier is decided.
         var sparesRequiescat = actionId is HolySpirit or HolyCircle && player.HasStatus(DivineMight);
         var sparesThinAir = actionId == 135 && player.HasStatus(155);
         var spent = new List<ushort>();
