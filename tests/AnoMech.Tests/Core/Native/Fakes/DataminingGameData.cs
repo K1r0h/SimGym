@@ -24,6 +24,21 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     private static readonly Lazy<Sheet> ContentFinderConditions = Load("ContentFinderCondition");
     private static readonly Lazy<Sheet> Weathers = Load("Weather");
 
+    private static IReadOnlyList<(uint ActionId, uint Prerequisite)>? actionCombos;
+
+    public IReadOnlyList<(uint ActionId, uint Prerequisite)> ActionCombos
+    {
+        get
+        {
+            if (actionCombos != null) return actionCombos;
+            var list = new List<(uint, uint)>();
+            foreach (var id in Actions.Value.Ids)
+                if (Actions.Value.Row(id) is { } row && row.UInt("ActionCombo") is var prereq and not 0)
+                    list.Add((id, prereq));
+            return actionCombos = list;
+        }
+    }
+
     public ActionRow? Action(uint actionId)
     {
         if (Actions.Value.Row(actionId) is not { } row) return null;
@@ -49,7 +64,8 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             row.UInt("Recast100ms") / 10f,
             row.Byte("MaxCharges"),
             row.UInt("PrimaryCostType"),
-            row.Int("PrimaryCostValue"));
+            row.Int("PrimaryCostValue"),
+            row.UInt("ActionCombo"));
     }
 
     // Every action a player presses outside PvP.

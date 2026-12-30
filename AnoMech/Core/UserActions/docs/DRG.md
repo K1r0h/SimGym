@@ -42,6 +42,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Traits
 All potency or native button-swaps → ➖.
 
+## Combos
+The sheet's ActionCombo chain, with the DRG forms the sheet leaves out read as the action they stand for: Raiden Thrust as True Thrust, Draconian Fury as Doom Spike, Wheeling Thrust as Fang and Claw (Drakesbane follows both), Lance Barrage as Vorpal Thrust, Spiral Blow as Disembowel, Heavens' Thrust as Full Thrust and Chaotic Spring as Chaos Thrust. So Raiden Thrust → Lance Barrage/Spiral Blow and Draconian Fury → Sonic Thrust carry the combo on and still pay Drakesbane's and Coerthan Torment's Draconian Fire and Spiral Blow's Power Surge.
+
 ## Role actions
 Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
