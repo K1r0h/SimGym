@@ -453,6 +453,12 @@ public class PlayerManaTests
         fake.Zone.Revert();
         handler.OnRunEnd();
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(live), "the run's end leaves a gone zone's bar alone");
+
+        // The stop on its own, between runs: the handler has to own the pool again to reach its guard.
+        fake.Zone.Enter(0, default);
+        Press(HolySpirit);
+        Tick();
+        live = fake.BattleCharas.Player.Mana = (uint)(Max - 100);
         fake.Zone.Revert();
         handler.OnStop();
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(live), "and so does the stop");
