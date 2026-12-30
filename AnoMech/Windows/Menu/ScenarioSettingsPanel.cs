@@ -125,7 +125,7 @@ public sealed class ScenarioSettingsPanel(MenuModel model)
             yield return new(PanelKind.Next, "", reset - 34, top + 10, 28, 28) { Enabled = part < parts - 1, Tooltip = "More settings", Act = _ => part++ };
         }
         yield return new(PanelKind.Button, "Reset all", reset, top + 10, 144, 28)
-            { Enabled = forced > 0, Tooltip = "Puts every setting back to its first choice, in all phases.", Act = _ => settings.Reset() };
+            { Enabled = forced > 0, Tooltip = "Reset every setting.", Act = _ => settings.Reset() };
     }
 
     private static string NameOf(SettingsPage page, ScenarioSetting setting)
