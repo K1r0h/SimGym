@@ -13,6 +13,10 @@ internal static class StatusReactions
     private const uint AutoAttackCategory = 1;
 
     // held: what the target had up as it was hit; a barrier renewed by the hit itself takes the next one.
+    // A shield is used up by whatever the hit left of its bucket, not by being touched; a reduction
+    // with a Broken hook still goes with the first hit that wasn't a weak one. With the sim's HP
+    // counting shields (RealHealth), the hit goes through it instead, and a bucket it empties is what
+    // takes the status off (EnemyActionHandler.LandHit).
     public static void Hit(SimCharacter target, IReadOnlyList<SimStatus> held, uint actionId)
     {
         if (!Natives.UserActions.Enabled || target is not ISimPartyMember) return;
@@ -21,7 +25,9 @@ internal static class StatusReactions
         {
             if (!status.IsActive) continue;
             status.Struck?.Invoke();
-            if (!weak && status is { IsActive: true, Broken: not null }) Break(target, status);
+            if (weak || status.Broken is null) continue;
+            if (!Mitigation.Of(status).IsShield) Break(target, status);
+            else if (target.Health is null) Break(target, status);
         }
     }
 
@@ -31,6 +37,9 @@ internal static class StatusReactions
         target.RemoveStatus(status.StatusId, sourceObject: status.SourceObject);
         broken?.Invoke();
     }
+
+    // A shield the hit used up, which has already been taken off: only its broken hook runs.
+    public static void BreakThrough(SimCharacter target, SimStatus status) => status.Broken?.Invoke();
 }
 
 // Living Dead turns into Walking Dead with the hit that would have killed. The healing it then asks for isn't simulated.

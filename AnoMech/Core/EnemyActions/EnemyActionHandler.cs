@@ -239,8 +239,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             Schedule(action.Timing.ImpactDelay, () =>
             {
                 foreach (var outcome in ctx.Outcomes)
-                    foreach (var (target, amount) in outcome.PendingHits)
-                        LandHit(target, amount);
+                    foreach (var (target, amount, shields) in outcome.PendingHits)
+                        LandHit(target, amount, shields);
                 Impact(delivery);
             }, Judging.None);
         foreach (var outcome in ctx.Outcomes)
@@ -272,10 +272,13 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
     // A profiled hit landing on a party member: the sim's HP takes it, shields first. For one killed by
     // the number, with RealHealth off, nothing is left to take off the HP and only the scheduled death runs.
-    private static void LandHit(SimCharacter target, int amount)
+    // The hit soaks only from the buckets it was worked out against (`standing`), those still there at
+    // impact; one that empties a bucket takes its status off and tells the status (Renewing's next
+    // stack, Dark Arts).
+    private static void LandHit(SimCharacter target, int amount, IReadOnlyList<(SimStatus Status, int Amount)> standing)
     {
         if (amount <= 0 || target.Health is null) return;
-        target.TakeDamage(amount, Mitigation.AbsorbableTotal(target));
+        target.TakeDamage(amount, Mitigation.AbsorbableTotal(target), standing);
     }
 
     private const ushort HolmgangStatus = 409;

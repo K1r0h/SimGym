@@ -540,14 +540,15 @@ internal static unsafe class JobActions
         // SCH — an Aetherflow action also fills the Faerie Gauge; what the faerie does is given by the press itself
         [166]  = [Gauge(SchAetherflow, 3)],   // Aetherflow
         [3587] = [Gauge(SchAetherflow, 3), Status(791, 30f)],   // Dissipation
-        [167]  = [Gauge(SchFaerie, 10)], [189] = [Gauge(SchFaerie, 10)], [3583] = [Gauge(SchFaerie, 10)],   // Energy Drain, Lustrate, Indomitability
+        [167]  = [Gauge(SchFaerie, 10)], [189] = [Gauge(SchFaerie, 10), Heal(Target, 600f)], [3583] = [Gauge(SchFaerie, 10), Heal(Party(30f), 400f)],   // Energy Drain, Lustrate, Indomitability
         [188]  = [Gauge(SchFaerie, 10), Area(1944, 15f, 299, 15f)],   // Sacred Soil
         [7434] = [Gauge(SchFaerie, 10), TargetStatus(1220, 45f, 50)],   // Excogitation
-        [185]  = Adloquium(540f), [186] = Succor(320f), [37013] = Succor(360f),   // Adloquium / Succor / Concitation: Recitation makes them critical
+        [190]  = [Heal(Target, 400f)],                     // Physick
+        [185]  = [Heal(Target, 300f), .. Adloquium(540f)], [186] = [Heal(Party(30f), 200f), .. Succor(320f)], [37013] = [Heal(Party(30f), 200f), .. Succor(360f)],   // Adloquium / Succor / Concitation: Recitation makes them critical
         [37015] = [Galvanize(Target, 648f)], [37016] = [Galvanize(Target, 432f)],   // Manifestation / Accession: the Seraphism buttons, not under Recitation
         [3585] = [Deploy()],                  // Deployment Tactics
         [3586] = [Status(792, 15f)], [37037] = [Status(792, 15f)],   // Emergency Tactics
-        [16537] = [Fairy(315, 1874, 21f, 20f)],    // Whispering Dawn / Angel's Whisper
+        [16537] = [Fairy(315, 1874, 21f, 20f), Hot(Party(20f))],    // Whispering Dawn / Angel's Whisper
         [16538] = [Fairy(317, 1875, 20f, 30f)],    // Fey / Seraphic Illumination
         [16546] = [Give(Party(30f), 1917, 30f)],   // Consolation → Seraphic Veil
         [7436]  = [EnemyStatus(1221, 20f), Status(3882, 30f)],   // Chain Stratagem (+ Impact Imminent)
@@ -578,19 +579,22 @@ internal static unsafe class JobActions
         [34633] = [Status(3665, 60f)],                               // Uncoiled Fury → Poised for Twinfang
 
         // WHM — Blood Lily only; casting these needs a Lily (passive gauge, not fed here)
-        [16531] = [Gauge(WhmBloodLily, 1)],   // Afflatus Solace
-        [16534] = [Gauge(WhmBloodLily, 1)],   // Afflatus Rapture
+        [16531] = [Gauge(WhmBloodLily, 1), Heal(Target, 800f)],   // Afflatus Solace
+        [16534] = [Gauge(WhmBloodLily, 1), Heal(Party(30f), 400f)],   // Afflatus Rapture
         [136]   = [Status(157, 15f), Status(3879, 30f, 3)],   // Presence of Mind → self-haste + Sacred Sight (3 stk)
         [16536] = [Area(1872, 20f, 1873, 50f, follows: true), Status(3881, 30f)],   // Temperance (+ Divine Grace, enabling Divine Caress)
-        [37011] = [Give(Target, 3903, 10f, then: ThenDivineAura)],   // Divine Caress, then Divine Aura
-        [137]   = [TargetStatus(158, 18f)], [133] = [TargetStatus(150, 15f)], [37010] = [TargetStatus(3880, 15f)],   // Regen / Medica II / Medica III
+        [37011] = [Give(Target, 3903, 10f, then: ThenDivineAura), Heal(Target, 400f)],   // Divine Caress, then Divine Aura
+        [137]   = [TargetStatus(158, 18f), Hot(Target)], [133] = [Heal(Party(30f), 250f), TargetStatus(150, 15f), Hot(Party(30f))], [37010] = [Heal(Party(30f), 400f), TargetStatus(3880, 15f), Hot(Party(30f))],   // Regen / Medica II / Medica III
+        [135]   = [Heal(Target, 800f)],       // Cure II
+        [120]   = [Heal(Target, 500f), Random(0.15f, Status(155, 15f))],   // Cure (+ Freecure, 15%)
+        [3570]  = [Heal(Target, 700f)],       // Tetragrammaton
+        [3571]  = [Heal(Party(30f), 400f)],   // Assize
         [3569]  = [Area(1911, 24f, 1912, 15f)],          // Asylum
         [7430]  = [Status(1217, 12f, unchecked((ushort)-100))],   // Thin Air
         [7432]  = [TargetStatus(1218, 15f)],             // Divine Benison
         [7433]  = [TargetStatus(1219, 10f, unchecked((ushort)-10))],   // Plenary Indulgence → Confession
         [25861] = [TargetStatus(2708, 8f)],              // Aquaveil
         [25862] = [Give(Self, 2709, 20f, 5, Rings)], [28509] = [Take(Self, 2709)],   // Liturgy of the Bell, and its second press
-        [120]   = [Random(0.15f, Status(155, 15f))],   // Cure → Freecure (15%)
 
         // DNC — Feathers only (50% procs); Esprit is buff-gated, not modelled
         // Esprit +5 per own damage GCD, +10 for the procs (the party's contribution not modelled), +50 from Tillana.
@@ -703,17 +707,20 @@ internal static unsafe class JobActions
         [3606]  = [Status(841, 15f, unchecked((ushort)-25))],   // Lightspeed (param = tenths of a second off a cast)
         [16559] = [Status(1892, 20f), Status(3895, 30f)],   // Neutral Sect + Suntouched (enables Sun Sign)
         [37031] = [TargetStatus(3896, 15f)],   // Sun Sign
-        [25874] = [TargetStatus(2718, 15f)], [25875] = [Take(Target, 2718)],   // Macrocosmos (enables Microcosmos)
-        [3594]  = [Random(0.15f, Status(815, 15f))],   // Benefic → Enhanced Benefic II (15%)
+        [25874] = [TargetStatus(2718, 15f)], [25875] = [Take(Target, 2718), Heal(Party(30f), 500f)],   // Macrocosmos (enables Microcosmos)
+        [3594]  = [Heal(Target, 400f), Random(0.15f, Status(815, 15f))],   // Benefic (+ Enhanced Benefic II, 15%)
+        [3610]  = [Heal(Target, 700f)],   // Benefic II
+        [3600]  = [HoroscopeHelios, Heal(Party(30f), 400f)],   // Helios
+        [3601]  = [HoroscopeHelios, TargetStatus(836, 15f), Hot(Party(30f)), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Aspected Helios
+        [37030] = [HoroscopeHelios, TargetStatus(3894, 15f), Hot(Party(30f)), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Helios Conjunction
+        [3614]  = [Heal(Target, 700f)],   // Essential Dignity
         [7439]  = [Give(Self, 1224, 10f, then: ThenGiantDominance)],   // Earthly Star → Earthly, then Giant Dominance (enable Stellar Detonation)
-        [3595]  = [TargetStatus(835, 15f), While(1892, spend: false, [Give(Target, 1921, 30f, new Mitigation(HealerPotency: 625f))])],   // Aspected Benefic (+ Neutral Sect's barrier)
-        [3601]  = [HoroscopeHelios, TargetStatus(836, 15f), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Aspected Helios
-        [37030] = [HoroscopeHelios, TargetStatus(3894, 15f), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Helios Conjunction
-        [3600]  = [HoroscopeHelios],   // Helios
-        [16557] = [TargetStatus(1890, 10f)], [16558] = [Take(Target, 1890, 1891)],   // Horoscope, and reading it
+        [8324]  = [Heal(Party(30f), 540f)],   // Stellar Detonation
+        [3595]  = [Heal(Target, 250f), TargetStatus(835, 15f), Hot(Target), While(1892, spend: false, [Give(Target, 1921, 30f, new Mitigation(HealerPotency: 625f))])],   // Aspected Benefic (+ Neutral Sect's barrier)
+        [16557] = [TargetStatus(1890, 10f)], [16558] = [Take(Target, 1890, 1891), Heal(Party(30f), 400f)],   // Horoscope, and reading it
         [3612]  = [Status(845, 20f), TargetStatus(846, 20f)],   // Synastry
-        [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), TargetStatus(849, 10f)],   // Collective Unconscious; its circle is HeldActionHandler's
-        [16553] = [TargetStatus(1879, 15f)],   // Celestial Opposition
+        [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), TargetStatus(849, 10f), Hot(Party(10f))],   // Collective Unconscious; its circle is HeldActionHandler's
+        [16553] = [TargetStatus(1879, 15f), Heal(Party(30f), 250f), Hot(Party(30f))],   // Celestial Opposition
         [16556] = [TargetStatus(1889, 30f)],   // Celestial Intersection
         [25873] = [TargetStatus(2717, 8f)],    // Exaltation
         [37023] = [TargetStatus(3887, 15f)], [37026] = [TargetStatus(3889, 15f)],   // The Balance / The Spear
@@ -745,17 +752,21 @@ internal static unsafe class JobActions
         [24314] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis III
         [37032] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dyskrasia
         [37034] = [Give(Target, 2609, 30f, then: Stings), Gauge(SgeEukrasia, -1)],               // Eukrasian Prognosis II
-        [37035] = [Status(3898, 20f), TargetStatus(3899, 20f)], // Philosophia + Eudaimonia
+        [24284] = [Heal(Target, 450f)],                   // Diagnosis
+        [24286] = [Heal(Party(30f), 300f)],               // Prognosis
+        [24296] = [Gauge(SgeAddersgall, -1), Heal(Target, 600f)],             // Druochole
+        [24299] = [Gauge(SgeAddersgall, -1), Heal(Party(30f), 300f)],         // Ixochole
+        [24301] = [Take(Target, 2607, 2608, 2609), Heal(Target, 450f)],       // Pepsis turns the barrier into healing
+        [24303] = [TargetStatus(2619, 15f), Heal(Target, 700f)],              // Taurochole
+        [37035] = [Status(3898, 20f), TargetStatus(3899, 20f), Hot(Party(30f))], // Philosophia + Eudaimonia
         [24285] = [Kardia()],                             // Kardia + Kardion
-        [24288] = [TargetStatus(2617, 15f)], [24302] = [TargetStatus(2620, 15f), TargetStatus(2621, 15f)],   // Physis / Physis II (+ Autophysis)
+        [24288] = [TargetStatus(2617, 15f), Hot(Party(30f))], [24302] = [TargetStatus(2620, 15f), TargetStatus(2621, 15f), Hot(Party(30f))],   // Physis / Physis II (+ Autophysis)
         [24294] = [Status(2610, 15f, 4)],                 // Soteria (4 stk)
-        [24298] = [TargetStatus(2618, 15f), TargetStatus(2938, 15f)],   // Kerachole + Kerakeia
+        [24298] = [TargetStatus(2618, 15f), TargetStatus(2938, 15f), Hot(Party(30f))],   // Kerachole + Kerakeia
         [24300] = [Status(2611, 30f)],                    // Zoe
-        [24301] = [Take(Target, 2607, 2608, 2609)],       // Pepsis
-        [24303] = [TargetStatus(2619, 15f)],              // Taurochole
         [24305] = [Renewing(Target, 2612, 2642)],         // Haima + Haimatinon (5 stk)
         [24310] = [TargetStatus(3003, 20f), TargetStatus(3365, 30f)],   // Holos + Holosakos
-        [24311] = [Renewing(Target, 2613, 2643)],         // Panhaima + Panhaimatinon (5 stk)
+        [24311] = [Renewing(Target, 2613, 2643)],         // Panhaima + Panhaimasinon (5 stk)
         [24317] = [TargetStatus(2622, 10f)],              // Krasis
         [24309] = [Gauge(SgeAddersgall, 1)],              // Rhizomata → +1 Addersgall (passive fill in TimedGauges)
     };
@@ -930,10 +941,11 @@ internal static unsafe class JobActions
 
     public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 
-    // What the action does, whoever used it.
+    // What the action does, whoever used it. With RealHealth on a bot's press resolves even with the
+    // player's own module off: the party's real HP only moves if the bots' heals and shields land.
     public static void ApplyEffects(SimCharacter caster, uint actionId, ulong targetId, System.Random rng)
     {
-        if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
+        if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId) && !(Plugin.Config.RealHealth && caster is SimPartyNpc)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
         if (!TryGetEffects(actionId, out var effects)) return;

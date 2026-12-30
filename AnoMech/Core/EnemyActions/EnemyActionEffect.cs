@@ -203,7 +203,7 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
         // RealHealth off leaves nothing to land on the HP: the number still goes out, and a hit that would
         // have emptied it kills, as DamageCheck decided before.
         if (target.Health is null && dead) ctx.Kill(target, "HP ran out", byHp: true);
-        else ctx.Hit(target, (uint)(hpLoss + absorbed), type);
+        else ctx.Hit(target, (uint)(hpLoss + absorbed), type, Mitigation.Absorbable(target));
         hpDeath = dead;
         return true;
     }

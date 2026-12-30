@@ -20,7 +20,7 @@ public readonly record struct Mitigation(
 
     // From level 100 logs: a healer's barrier is about 66 HP per potency, a tank has about 233k HP, the others about 150k.
     public const float TankHpPerHealerPotency = 0.00028f;
-    private const float TankHpToOthers = 1.55f;
+    public const float TankHpToOthers = 1.55f;
 
     private const float Invulnerable = 1f;
 
@@ -187,7 +187,7 @@ public readonly record struct Mitigation(
     // order, each counted only while its grantor status is active.
     internal static List<(SimStatus Status, int Amount)> Absorbable(SimCharacter target)
     {
-        var list = new List<(SimStatus Status, int Amount)>();
+        var list = new List<(SimStatus, int)>();
         if (target.Health is not { } hp) return list;
         foreach (var bucket in hp.Absorbs)
             if (FindStatus(target, bucket.StatusId) is { } granted && Of(granted).IsShield)

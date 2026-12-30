@@ -37,7 +37,9 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
 
     // From inside OnServer: counts there now, and shows when the player hears back. Listed as the caster's own, as in the
     // logs. UNVERIFIED: that the client turns the wings of Passage of Arms by it.
-    public SimStatus Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam = null)
+    // worth: what the status mitigates where it isn't its id's usual; a shield then opens its bucket
+    // straight away, or once the press is heard back with a ping.
+    public SimStatus Grant(SimCharacter who, ushort statusId, float duration, ushort? statusParam = null, Mitigation? worth = null)
     {
         var status = link is { Ping: > 0f }
             ? who.AddUnseenStatus(statusId, duration, statusParam)
@@ -46,7 +48,14 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
         status.GrantedBy(Caster);
         // An earlier press's, where this one refreshed it.
         status.Broken = status.Struck = status.RanOut = null;
-        status.Worth = null;
+        status.Worth = worth;
+        var shield = Mitigation.Of(status);
+        if (link is not { Ping: > 0f }) SupportEffects.GrantShield(who, statusId, shield);
+        else
+        {
+            var bucket = SupportEffects.ShieldAmount(who, statusId, shield);
+            if (bucket > 0) link.AfterOneWay(() => who.AddAbsorb(statusId, bucket));
+        }
         return status;
     }
 

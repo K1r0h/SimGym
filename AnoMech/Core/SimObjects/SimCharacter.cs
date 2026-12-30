@@ -434,13 +434,21 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     // Applies an already-mitigated hit to the sim's HP, up to `absorbable` from the shields. Returns what
-    // landed and the shield statuses the hit emptied, which have been removed from the sim.
-    internal (int HpLoss, int Absorbed, List<ushort> Emptied) TakeDamage(int amount, int? absorbable = null)
+    // landed and the shield statuses the hit emptied, which have been removed from the sim. `standing`:
+    // the buckets the hit was worked out against; those still there (same status, same amount) soak
+    // it, so a bucket granted after it was worked out is never counted. A bucket the hit empties takes
+    // its status off and still tells the status's broken hook (the next Haima stack, Dark Arts).
+    internal (int HpLoss, int Absorbed, List<ushort> Emptied) TakeDamage(int amount, int? absorbable = null, IReadOnlyList<(SimStatus Status, int Amount)>? standing = null)
     {
         if (Health is not { } state) return (0, 0, []);
-        var result = state.Damage(amount, absorbable);
+        if (standing is not null) absorbable = Math.Min(absorbable ?? int.MaxValue, standing.Where(s => state.Absorbs.Contains(new Absorb(s.Status.StatusId, s.Amount))).Sum(s => s.Amount));
+        var held = ActiveStatuses;
+        var result = state.Damage(amount, until: absorbable);
         if (result.HpLoss > 0 || result.Absorbed > 0) healthDirty = true;
         foreach (var statusId in result.Emptied) RemoveStatus(statusId);
+        foreach (var statusId in result.Emptied)
+            if (held.FirstOrDefault(s => s.StatusId == statusId && !s.IsActive) is { } status)
+                StatusReactions.BreakThrough(this, status);
         return result;
     }
 
@@ -451,6 +459,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
         if (restored > 0) healthDirty = true;
         return restored;
     }
+
+    // Opens or adds to the status's shield bucket; nothing happens while there is no sim HP.
+    internal void AddAbsorb(ushort statusId, int amount) => Health?.AddAbsorb(statusId, amount);
+
+    // Drops the status's bucket, for a shield taken off by something other than being used up.
+    internal void DropAbsorb(ushort statusId) => Health?.RemoveAbsorb(statusId);
 
     // Puts the sim's HP back to full on the next status list; a character with no HealthState is unaffected.
     private void ResetHealth()

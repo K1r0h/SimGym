@@ -12,6 +12,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Scenarios;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.SimObjects;
 
@@ -301,6 +302,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         BotFaults.Tick();
         Damage.Tick(deltaSeconds);
         BotAttacks.Tick(deltaSeconds);
+        HealTicker.Tick(deltaSeconds);
         enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);
         SimEvents.Dispatch();
     }
@@ -311,6 +313,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Teardown.Run("clear sim events", SimEvents.Clear);
         Teardown.Run("damage reset", Damage.Reset);
         Teardown.Run("bot attacks reset", BotAttacks.Reset);
+        Teardown.Run("heal ticker reset", HealTicker.Reset);
         Teardown.Run("children despawn", children.Despawn);
         Teardown.Run("enemy list clear", enemyList.Clear);
         Teardown.Run("obstacles clear", Obstacles.Clear);

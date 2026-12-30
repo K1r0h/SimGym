@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -35,16 +36,31 @@ internal static class SupportEffects
         => new DoEffect(ctx =>
         {
             foreach (var member in who(ctx).ToList())
-            {
-                ctx.Grant(member, statusId, duration, param).Worth = worth;
-            }
+                ctx.Grant(member, statusId, duration, param, worth);
         });
+
+    // The bucket a shield status just granted, as RealHealth counts it: the share its mitigation is
+    // worth against the holder's own max HP.
+    public static void GrantShield(SimCharacter member, ushort statusId, Mitigation worth)
+    {
+        var amount = ShieldAmount(member, statusId, worth);
+        if (amount > 0) member.AddAbsorb(statusId, amount);
+    }
+
+    public static int ShieldAmount(SimCharacter member, ushort statusId, Mitigation worth)
+        => worth.IsShield && member.Health is { } health ? DamageModel.AbsorbAmount(worth, health.MaxHp, DamageCheck.IsTank(member)) : 0;
 
     public static IActionEffect Take(Recipients who, params ushort[] statusIds) => new DoEffect(ctx =>
     {
         foreach (var member in who(ctx).ToList())
             foreach (var id in statusIds) member.RemoveStatus(id);
     });
+
+    // Direct healing at the spell's potency, on the same recipients a grant would go to.
+    public static IActionEffect Heal(Recipients who, float potency) => new HealEffect(who, potency);
+
+    // Registers the holders of a heal-over-time status so its ticks land; the table carries the potency.
+    public static IActionEffect Hot(Recipients who) => new HealOverTime(who);
 
     // Adds to the time left of the caster's own, up to `max` seconds; `grants`: also when it isn't up.
     public static IActionEffect Extend(ushort statusId, float seconds, float max, bool grants) => new DoEffect(ctx =>
@@ -120,7 +136,8 @@ internal static class SupportEffects
         foreach (var id in dispelled) ctx.Caster.RemoveStatus(id);
         foreach (var member in Target(ctx))
         {
-            ctx.Grant(member, 1457, 30f).Worth = new Mitigation(ShieldHp: 0.15f + 0.02f * count);
+            var worth = new Mitigation(ShieldHp: 0.15f + 0.02f * count);
+            ctx.Grant(member, 1457, 30f, worth: worth);
             ctx.Grant(member, 2108, 15f);
         }
     });
@@ -198,7 +215,7 @@ internal static class SupportEffects
         if (target.FindStatus(297) is not { } galvanize) return;
         foreach (var member in ActionTargets.PartyWithin(target.Position, 30f).Where(m => m != target))
         {
-            ctx.Grant(member, 297, galvanize.RemainingTime).Worth = Mitigation.Of(galvanize);
+            ctx.Grant(member, 297, galvanize.RemainingTime, worth: Mitigation.Of(galvanize));
         }
     });
 
@@ -209,7 +226,7 @@ internal static class SupportEffects
         foreach (var member in ActionTargets.PartyWithin(ctx.Caster.Position, range)) ctx.Grant(member, status, duration);
     });
 
-    // A barrier that comes back while its stacks last.
+    // A barrier that comes back while its stacks last; each new one gets a fresh bucket.
     public static IActionEffect Renewing(Recipients who, ushort barrier, ushort stacks) => new DoEffect(ctx =>
     {
         const float lasts = 15f;
@@ -220,12 +237,16 @@ internal static class SupportEffects
         }
     });
 
-    private static void Renew(SimStatus barrier, SimCharacter member, ushort stacks) => barrier.Broken = () =>
+    private static void Renew(SimStatus barrier, SimCharacter member, ushort stacks)
     {
-        if (member.FindStatus(stacks) is not { RemainingTime: > 0f and var left }) return;
-        member.RemoveStatus(stacks, stacks: 1);
-        Renew(member.AddStatus(barrier.StatusId, left), member, stacks);
-    };
+        GrantShield(member, barrier.StatusId, Mitigation.Of(barrier));
+        barrier.Broken = () =>
+        {
+            if (member.FindStatus(stacks) is not { RemainingTime: > 0f and var left }) return;
+            member.RemoveStatus(stacks, stacks: 1);
+            Renew(member.AddStatus(barrier.StatusId, left), member, stacks);
+        };
+    }
 
     // Addersting when the hit uses up Eukrasian Diagnosis on anyone, or Eukrasian Prognosis on the Sage.
     public static void Stings(ActionContext ctx, SimCharacter holder, SimStatus barrier)
@@ -281,7 +302,7 @@ internal static class SupportEffects
         ctx.Caster.RemoveStatus(improvisation);
         foreach (var member in Party(8f)(ctx))
         {
-            ctx.Grant(member, 2697, 30f).Worth = new Mitigation(ShieldHp: shield[stacks]);
+            ctx.Grant(member, 2697, 30f, worth: new Mitigation(ShieldHp: shield[stacks]));
         }
     });
 
