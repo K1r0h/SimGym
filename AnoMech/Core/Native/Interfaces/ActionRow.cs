@@ -28,4 +28,6 @@ public sealed record ActionRow(
     byte MaxCharges,
     // What the sheet says the action costs: cost type 3 is MP, in hundreds (8 = 800).
     uint PrimaryCostType,
-    int PrimaryCostValue);
+    int PrimaryCostValue,
+    // The action this one chains from in a combo, 0 where its row has none.
+    uint ActionCombo);

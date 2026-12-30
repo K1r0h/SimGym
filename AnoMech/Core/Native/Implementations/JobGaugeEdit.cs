@@ -19,11 +19,18 @@ internal unsafe ref struct JobGaugeEdit
     public static JobGaugeEdit Begin()
     {
         if (open) throw new InvalidOperationException("A job gauge edit is already open.");
-        var live = JobGaugeManager.Instance();
+        var live = Live();
         if (live == null || live->CurrentGauge == null) return default;
         open = true;
         *Scratch = *live;
         return new JobGaugeEdit { Gauge = Scratch };
+    }
+
+    // The client's gauge manager; null where the native isn't there, as in the headless tests.
+    private static JobGaugeManager* Live()
+    {
+        try { return JobGaugeManager.Instance(); }
+        catch (InvalidOperationException) { return null; }
     }
 
     public void Dispose()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AnoMech.Core.Native.Interfaces;
 using Lumina.Excel;
 using LuminaAction = Lumina.Excel.Sheets.Action;
@@ -17,6 +18,23 @@ namespace AnoMech.Core.Native.Implementations;
 
 internal sealed class GameData : IGameData
 {
+    // Read once: the combo column never changes in a run.
+    private static IReadOnlyList<(uint ActionId, uint Prerequisite)>? actionCombos;
+
+    public IReadOnlyList<(uint ActionId, uint Prerequisite)> ActionCombos
+        => actionCombos ??= BuildActionCombos();
+
+    private static List<(uint ActionId, uint Prerequisite)> BuildActionCombos()
+    {
+        var list = new List<(uint, uint)>();
+        foreach (var row in Plugin.DataManager.GetExcelSheet<LuminaAction>())
+        {
+            var prereq = row.ActionCombo.RowId;
+            if (prereq != 0) list.Add((row.RowId, prereq));
+        }
+        return list;
+    }
+
     public ActionRow? Action(uint actionId)
     {
         if (!Plugin.DataManager.GetExcelSheet<LuminaAction>().TryGetRow(actionId, out var row)) return null;
@@ -42,7 +60,8 @@ internal sealed class GameData : IGameData
             row.Recast100ms / 10f,
             row.MaxCharges,
             (uint)row.PrimaryCostType,
-            row.PrimaryCostValue);
+            row.PrimaryCostValue,
+            row.ActionCombo.RowId);
     }
 
     public KnockbackRow? Knockback(uint knockbackId)
