@@ -43,7 +43,7 @@ public sealed class PluginSettings
             [
                 Check("Open when entering an inn", "Opens the menu when you enter an inn room.", () => config.OpenSimMenuOnInn, on => config.OpenSimMenuOnInn = on),
                 Check("Game-style menu",
-                    "On: the game's own window style. Off: the old look.\nFalls back by itself if it has a problem; toggle to retry.",
+                    "On: game-style windows. Off: old look.\nFalls back by itself; toggle to retry.",
                     () => config.GameStyleMenu, on => config.GameStyleMenu = on),
                 Check("Small menu in the sim", "Shrinks the menu during a sim so you can see the arena.", () => config.SmallMenuInSim, on => config.SmallMenuInSim = on),
                 Check("Shrink the old menu while running", "Folds the old menu up during a run.", () => config.AutoCollapseWhileRunning, on => config.AutoCollapseWhileRunning = on)
@@ -55,21 +55,18 @@ public sealed class PluginSettings
                 Choice("Looks", "What the bots look like; new looks each time you enter the sim.",
                     LookLabel, () => config.BotLooks, look => config.BotLooks = look),
                 Choice("Difficulty",
-                    "Easy: bots follow the strat exactly.\n" +
-                    "Normal: a bit late and off, but survive. Party Finder: sloppier, with real mistakes.\n" +
-                    "Chat names a bot whose mistake ended the run.\n" +
-                    "Next start; host's choice counts in multiplayer.",
+                    "Easy: exact. Normal: a bit late and off. Party Finder: real mistakes, named in chat.\n" +
+                    "Next start; host picks in multiplayer.",
                     LevelLabel, () => config.BotMovement, level => config.BotMovement = level),
                 Check("Bots attack",
-                    "Bots run their rotation on the boss for show: no damage, no mechanical effect. Applies at once; local only.",
+                    "Bots attack the boss for show. No damage, no mechanics, local only.",
                     () => config.BotAttacks, on => config.BotAttacks = on),
             ]),
             new("Realism",
             [
                 Choice("Ping",
-                    "Off: hits and actions count where you stand, at once.\n" +
-                    $"On: hits check where the server would still have you; mitigation, Sprint and knockback immunity count late.\n" +
-                    $"{Configuration.TypicalPingMs} ms is typical. Applies at once; not used in multiplayer, which has a real delay.",
+                    $"On: real-fight latency ({Configuration.TypicalPingMs} ms typical); mitigation counts late.\n" +
+                    "Off: instant. Not in multiplayer.",
                     PingLabel, () => config.Ping, ping => config.Ping = ping),
                 new NumberSetting("Custom ping (ms)", "", (0, Configuration.MaxPingMs, 10), () => config.CustomPingMs,
                     ms => Save(() => config.CustomPingMs = Math.Clamp(ms, 0, Configuration.MaxPingMs))) { IsShown = () => config.Ping == PingSetting.Custom },
@@ -78,7 +75,7 @@ public sealed class PluginSettings
                 Check("Require tank mitigation", "Some tankbusters check that you used enough mitigation.",
                     () => config.EnableTankMitigation, on => config.EnableTankMitigation = on) with { IsEnabled = () => config.EnableUserActions },
                 Check("Damage checks",
-                    "Bosses lose HP and enrage if the phase takes too long.\nYour buttons count; bots do an average party's damage.\nFull phases and pulls only; next start; local only.",
+                    "Bosses lose HP and enrage if you're slow.\nYour buttons count; bots play average. Next start; local only.",
                     () => config.DamageChecks, on => config.DamageChecks = on),
                 new NumberSetting("Slidecast window (ms)", "How early you can move before a cast ends without losing it.", (0, 5000, 50),
                     () => (int)MathF.Round(config.CastInterruptThreshold * 1000), ms => Save(() => config.CastInterruptThreshold = Math.Clamp(ms, 0, 5000) / 1000f))
