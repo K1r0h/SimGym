@@ -8,8 +8,8 @@ namespace AnoMech.Core.UserActions.Jobs;
 // come from the Action sheet's MP column (cost type 3); restores are listed per job below.
 internal sealed class PlayerManaHandler : IUserActionHandler
 {
-    private const ushort LucidDreaming = 1204, ThinAir = 1217, BloodWeapon = 742;
-    private const uint CostTypeMP = 3;
+    private const ushort LucidDreaming = 1204, ThinAir = 1217, BloodWeapon = 742, Freecure = 155;
+    private const uint CostTypeMP = 3, CureII = 135;
 
     private static PlayerMana mana;
     private static float nextTick = PlayerMana.TickSeconds;
@@ -38,7 +38,8 @@ internal sealed class PlayerManaHandler : IUserActionHandler
         if (PlayerJob.Current == JobId.BlackMage) return;
         if (Plugin.Game?.Player is not { } player) return;
         var cost = ManaCost(actionId);
-        if (cost > 0 && !player.HasStatus(ThinAir)) mana = mana.Spent(cost);
+        var free = player.HasStatus(ThinAir) || actionId == CureII && player.HasStatus(Freecure);
+        if (cost > 0 && !free) mana = mana.Spent(cost);
         if (Restores.TryGetValue(actionId, out var restore) && (!restore.ComboOnly || PlayerCombo.IsActiveContinuation(actionId)))
             mana = mana.Restored(restore.Of(mana.Max));
         // Blood Weapon: a stack per weaponskill or spell that lands, which JobActions' status clear takes.

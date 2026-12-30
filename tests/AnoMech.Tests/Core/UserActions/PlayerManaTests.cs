@@ -22,7 +22,7 @@ public class PlayerManaTests
     private const ushort LucidDreamingStatus = 1204;
     private const uint RiotBlade = 15, Prominence = 16457, SpiritsWithin = 29, Expiacion = 25747, Supplication = 36918, Sepulchre = 36919;
     private const uint SyphonStrike = 3623, CarveAndSpit = 3643, AbyssalDrain = 3641, Delirium = 7390;
-    private const uint Assize = 3571, Aetherflow = 166, HolySpirit = 7384, Adloquium = 185;
+    private const uint Assize = 3571, Aetherflow = 166, HolySpirit = 7384, Adloquium = 185, CureII = 135;
     private const uint Fire = 141, Despair = 16505, GlareIII = 25859, HardSlash = 3617, TheBlackestNight = 7393;
     private const ushort BloodWeaponStatus = 742;
 
@@ -300,6 +300,20 @@ public class PlayerManaTests
         Player.AddStatus(1217, 12f);
         Press(Assize);   // costs no MP
         Assert.That(Mana, Is.GreaterThanOrEqualTo(spent), "no MP was waived because none was due");
+    }
+
+    // White Mage: Freecure makes the next Cure II free and comes off on that press.
+    [Test]
+    public void FreecureWaivesCureIIOnly()
+    {
+        Playing(JobId.WhiteMage);
+        Assert.That(SheetCost(CureII), Is.GreaterThan(0));
+        Player.AddStatus(155, 15f);
+        Press(CureII);
+        Assert.That(Mana, Is.EqualTo(Max), "Freecure pays for Cure II");
+        Assert.That(Player.HasStatus(155), Is.False, "and is spent");
+        Press(CureII);
+        Assert.That(Mana, Is.EqualTo(Max - SheetCost(CureII)), "the next one costs MP again");
     }
 
     // The Black Mage keeps its own handler; the generic one leaves its MP alone.
