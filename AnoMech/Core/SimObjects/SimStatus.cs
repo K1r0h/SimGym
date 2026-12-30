@@ -81,6 +81,10 @@ public sealed class SimStatus : ISimObject
         return this;
     }
 
+    // Hidden statuses (an ActionEffect grant shown only at impact) open their bucket when revealed;
+    // everything else opened it on the grant.
+    internal bool AppearsAtImpact => Hidden;
+
     // From a party member's own action: its end names them too.
     private bool endNamesSource;
 
@@ -139,10 +143,13 @@ public sealed class SimStatus : ISimObject
     internal void Despawn(bool announceLoss, bool listed = true) => End(StatusLossReason.Removed, announceLoss, listed);
 
     // A null reason raises nothing: the character itself is going away, or leaving the run.
+    // A status ending takes its shield bucket with it, whether it ran out, was replaced, or was taken
+    // off: the bucket only soaks while the status is there.
     internal void End(StatusLossReason? reason, bool announceLoss = true, bool listed = true)
     {
         if (!IsActive) return;
         IsActive = false;
+        target.DropAbsorb(StatusId);
         if (Slot >= 0 && !Hidden)
         {
             if (listed) target.StatusListChanged();

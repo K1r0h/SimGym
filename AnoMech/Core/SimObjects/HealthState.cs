@@ -34,14 +34,17 @@ internal sealed class HealthState
         if (Hp > maxHp) Hp = maxHp;
     }
 
-    public void AddAbsorb(ushort statusId, int amount)
+    public void AddAbsorb(ushort statusId, int amount, bool accumulate = true)
     {
         if (amount <= 0) return;
-        for (var i = 0; i < Absorbs.Count; i++)
+        if (accumulate)
         {
-            if (Absorbs[i].StatusId != statusId) continue;
-            Absorbs[i] = Absorbs[i] with { Amount = Absorbs[i].Amount + amount };
-            return;
+            for (var i = 0; i < Absorbs.Count; i++)
+            {
+                if (Absorbs[i].StatusId != statusId) continue;
+                Absorbs[i] = Absorbs[i] with { Amount = Absorbs[i].Amount + amount };
+                return;
+            }
         }
         Absorbs.Add(new Absorb(statusId, amount));
     }
@@ -59,6 +62,33 @@ internal sealed class HealthState
     }
 
     public int AbsorbTotal => Absorbs.Sum(a => a.Amount);
+
+    // Takes up to `amount` off the given buckets, in their order; what a bucket drains to nothing is
+    // reported like one a hit emptied. `drain`: only these statuses' buckets; null for any.
+    public (int Absorbed, List<ushort> Emptied) Drain(int amount, IReadOnlyList<ushort>? drain = null)
+    {
+        if (amount <= 0) return (0, []);
+        var absorbed = 0;
+        var emptied = new List<ushort>();
+        for (var i = 0; i < Absorbs.Count && amount > absorbed;)
+        {
+            var bucket = Absorbs[i];
+            if (drain is not null && !drain.Contains(bucket.StatusId)) { i++; continue; }
+            var soak = Math.Min(bucket.Amount, amount - absorbed);
+            absorbed += soak;
+            if (bucket.Amount == soak)
+            {
+                emptied.Add(bucket.StatusId);
+                Absorbs.RemoveAt(i);
+            }
+            else
+            {
+                Absorbs[i] = bucket with { Amount = bucket.Amount - soak };
+                i++;
+            }
+        }
+        return (absorbed, emptied);
+    }
 
     // Applies an already-mitigated hit: shields absorb first, then HP. Returns what landed on HP and what the
     // shields soaked; a bucket that empties is removed and its status id is reported so the status can break.

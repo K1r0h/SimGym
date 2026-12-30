@@ -171,7 +171,7 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
             var held = target.ActiveStatuses;
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out var shortOfMitigation);
-            if (cause is null && TryHit(ctx, target, hit, hitSeverity, type, out var hpDeath))
+            if (cause is null && TryHit(ctx, target, hit, vulns, hitSeverity, type, out var hpDeath))
             {
                 if (hpDeath) ctx.Kill(target, Explain(reason, "HP ran out"), byHeadcount: hit is not null && split.CountsHeads(hits.Count), byHp: true);
                 else StatusReactions.Hit(target, held, ctx.Action.ActionId);
@@ -185,25 +185,24 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
 
     // A hit on a party member for a fight with a damage profile, once the rules let them live: the
     // profile's number for the action, cut by their reductions and soaked by their shields. Shown and
-    // landed as what the hit takes off shields plus HP; shields soak only up to the part of it their
-    // reductions leave. The shields are spent when the hit lands, not here: what soak it is what is up
+    // landed as the whole number, shields and HP together; shields soak only up to the part of it their
+    // reductions leave. The shields are spent when the hit lands, not here: what soaks it is what is up
     // at the impact, and a hit can only empty a bucket that was there when it was worked out.
+    // `hpDeath` is whether the hit was worked out to empty the HP by impact; real death waits for the
+    // impact to see whether a shield raised in between saved them.
     // False when this hit stays on the rule/flytext path.
-    private static bool TryHit(EnemyActionContext ctx, SimCharacter target, Hit? hit, Severity hitSeverity, DamageType type, out bool hpDeath)
+    private static bool TryHit(EnemyActionContext ctx, SimCharacter target, Hit? hit, VulnSpec vulns, Severity hitSeverity, DamageType type, out bool hpDeath)
     {
         hpDeath = false;
         if (target is not ISimPartyMember) return false;
         if (DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) is not > 0) return false;
-        if (DamageCheck.IsRuleKill(hit?.Vulns ?? VulnSpec.None, hitSeverity, target)) return false;
+        if (DamageCheck.IsRuleKill(hit?.Vulns ?? vulns, hitSeverity, target)) return false;
         var amount = (int)Math.Round(DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) * (1f - DamageModel.Reductions(target, type)));
         if (hitSeverity.Kind == SeverityKind.Harmless) amount = 0;
-        var absorbable = Mitigation.AbsorbableTotal(target);
-        if (target.PredictHit(amount, absorbable) is not { } hitResult) return false;
-        var (hpLoss, absorbed, dead) = hitResult;
-        // RealHealth off leaves nothing to land on the HP: the number still goes out, and a hit that would
-        // have emptied it kills, as DamageCheck decided before.
-        if (target.Health is null && dead) ctx.Kill(target, "HP ran out", byHp: true);
-        else ctx.Hit(target, (uint)(hpLoss + absorbed), type, Mitigation.Absorbable(target));
+        var standing = Mitigation.Absorbable(target);
+        if (target.PredictHit(amount, standing.Sum(s => s.Amount)) is not { } hitResult) return false;
+        var (_, _, dead) = hitResult;
+        ctx.Hit(target, (uint)amount, type, standing, lethal: dead);
         hpDeath = dead;
         return true;
     }

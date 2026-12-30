@@ -16,6 +16,7 @@ internal static class DamageCheck
     // takes its number off HP.
     public static bool IsRuleKill(VulnSpec spec, Severity severity, SimCharacter? target)
         => severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath or SeverityKind.TankBuster
+           || severity.MinMitigation > 0f
            || spec.Vulnerabilities.Any(v => v.RequiredMitigation is not null || v.TankMitigation is not null)
            || target is not null && spec.Vulnerabilities.Any(v => v.RequiredMitigation is null && v.TankMitigation is null
                && target.FindStatus(v.StatusId) is { } carried && carried.Stacks >= v.MinStacks);

@@ -452,6 +452,32 @@ public abstract class SimCharacter : ISimObject, IPositioned
         return result;
     }
 
+    // Soaks the part of a hit that has to be measured in buckets the status list no longer carries: the
+    // standing buckets whose status broke at resolve. Returns what it soaked and the statuses it emptied.
+    internal (int Absorbed, List<ushort> Emptied) AbsorbShield(int amount, IReadOnlyList<(SimStatus Status, int Amount)> standing)
+    {
+        if (Health is not { } state || amount <= 0) return (0, []);
+        var absorbed = 0;
+        var emptied = new List<ushort>();
+        foreach (var (status, _) in standing)
+        {
+            if (absorbed >= amount) break;
+            if (status.IsActive && HasStatus(status.StatusId)) continue;
+            var (soak, gone) = state.Drain(amount - absorbed, [status.StatusId]);
+            absorbed += soak;
+            emptied.AddRange(gone);
+        }
+        if (absorbed > 0) healthDirty = true;
+        foreach (var statusId in emptied.Distinct())
+        {
+            if (!HasStatus(statusId)) continue;
+            RemoveStatus(statusId);
+            if (ActiveStatuses.FirstOrDefault(s => s.StatusId == statusId && !s.IsActive) is not { } ended) continue;
+            StatusReactions.BreakThrough(this, ended);
+        }
+        return (absorbed, emptied);
+    }
+
     internal int HealBy(int amount)
     {
         if (Health is not { } state) return 0;

@@ -69,7 +69,28 @@ public class DamageModelTests
         {
             Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 4), Is.EqualTo(73_850));
             Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 8), Is.EqualTo(73_050));
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 3), Is.Zero, "a count the table never saw");
+            // A count the table never saw, or one it left empty, falls back to the action's own hit.
+            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 3), Is.EqualTo(80_050));
+            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 2), Is.EqualTo(80_050));
+            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 1), Is.EqualTo(80_050));
+            Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(40156), PartyRoleKind.Dps, 4), Is.EqualTo(115_550),
+                "FaithSinblaze at a real 4-player stack is not listed by count");
+            Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(40156), PartyRoleKind.Dps, 3), Is.EqualTo(104_050));
+        });
+    }
+
+    [Test]
+    public void AGuaranteedBlockCutsTheHitLikeTheEffectiveCheck()
+    {
+        var bulwark = Mitigation.ByStatusId[77];
+        Assert.Multiple(() =>
+        {
+            Assert.That(DamageModel.Reductions([bulwark], Physical), Is.EqualTo(0.20f).Within(1e-5f));
+            Assert.That(DamageModel.Reductions([bulwark], Magic), Is.EqualTo(0.20f).Within(1e-5f));
+            // Two blocks do not stack a second one.
+            Assert.That(DamageModel.Reductions([bulwark, Mitigation.ByStatusId[1175]], Physical), Is.EqualTo(0.20f).Within(1e-5f));
+            // A block stacks with a percentage reduction.
+            Assert.That(DamageModel.Reductions([bulwark, Mitigation.ByStatusId[Rampart]], Physical), Is.EqualTo(1f - 0.8f * 0.8f).Within(1e-5f));
         });
     }
 
@@ -96,5 +117,6 @@ public class DamageModelTests
         Assert.That(DamageCheck.IsRuleKill(VulnSpec.None, Severity.Normal, null), Is.False);
         Assert.That(DamageCheck.IsRuleKill(EnemyActionEffects.VulnerableTo(2940, requiredMitigation: 0.5f), Severity.Normal, null), Is.True);
         Assert.That(DamageCheck.IsRuleKill(EnemyActionEffects.VulnerableTo(2940), Severity.Normal, null), Is.False, "a bare vuln is no threshold");
+        Assert.That(DamageCheck.IsRuleKill(VulnSpec.None, Severity.Normal.MinMit(0.1f), null), Is.True, "a severity threshold is a rule kill");
     }
 }

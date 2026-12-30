@@ -81,14 +81,16 @@ public sealed class EnemyActionContext
         if (outcome.Damage is not { } shown || amount > shown.Amount) outcome.Damage = (amount, type);
     }
 
-    // A profiled hit's number, worked out now and landed on the sim's HP at impact. It takes over the
-    // shown amount, being the real one. `shields`: the buckets standing when it was worked out, which
-    // are the only ones it can soak from at impact.
-    public void Hit(SimCharacter who, uint amount, DamageType type, IReadOnlyList<(SimStatus Status, int Amount)>? shields = null)
+    // A profiled hit's number, worked out now and landed on the sim's HP at impact. `amount` is the whole
+    // hit as it stands now (shields and HP together), `shields` the buckets standing when it was worked
+    // out, which are the only ones it can soak from at impact, and `lethal` whether it was worked out to
+    // empty the HP: death is decided when it lands, not now.
+    public void Hit(SimCharacter who, uint amount, DamageType type, IReadOnlyList<(SimStatus Status, int Amount)>? shields = null, bool lethal = false)
     {
         var outcome = Outcome(who);
         outcome.Damage = (amount, type);
-        outcome.PendingHits.Add((who, (int)Math.Min(amount, int.MaxValue), shields ?? []));
+        outcome.PendingHits.Add((who, (int)Math.Min(amount, int.MaxValue), shields ?? [], lethal));
+        if (lethal) outcome.HpDeath = true;
     }
 
     // Decided now; moves the character after `delay` (null = TimingSpec.ImpactDelay), unless it died
@@ -180,9 +182,9 @@ public sealed class EnemyActionContext
     {
         public SimCharacter Target { get; } = target;
         public (uint Amount, DamageType Type)? Damage { get; set; }
-        // Profiled hits to land on the target's HP at impact: the target, what is left for its HP and
-        // the shield buckets it was worked out against.
-        public List<(SimCharacter Target, int Amount, IReadOnlyList<(SimStatus Status, int Amount)> Shields)> PendingHits { get; } = [];
+        // Profiled hits to land on the target's HP at impact: the target, the whole hit, the shield
+        // buckets it was worked out against and whether it was worked out to empty the HP.
+        public List<(SimCharacter Target, int Amount, IReadOnlyList<(SimStatus Status, int Amount)> Shields, bool Lethal)> PendingHits { get; } = [];
         // A profiled hit landed on the target's HP, so the EffectResult goes out even for a 0.
         public bool DamageApplied => PendingHits.Count > 0;
         public bool Killed { get; set; }

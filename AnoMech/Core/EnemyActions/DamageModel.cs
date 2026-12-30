@@ -13,13 +13,18 @@ namespace AnoMech.Core.EnemyActions;
 // its shield buckets before HP. A hit the table has no entry for stays on the legacy flytext path.
 internal static class DamageModel
 {
-    // Mitigation percentage reductions. Shield and max-HP fractions are not part of it.
+    // Mitigation percentage reductions. Shield and max-HP fractions are not part of it; a guaranteed
+    // block is, taking the larger of the blocks held, as Mitigation.Effective does.
     public static float Reductions(IEnumerable<Mitigation> held, DamageType type)
     {
         var taken = 1f;
+        var block = 0f;
         foreach (var m in held)
+        {
             taken *= (1f - m.Damage) * (1f - (type.IsMagic ? m.Magic : type.IsPhysical ? m.Physical : 0f));
-        return 1f - taken;
+            block = MathF.Max(block, m.Block);
+        }
+        return 1f - taken * (1f - block);
     }
 
     // What a status's shield bucket holds, in HP.
@@ -34,9 +39,12 @@ internal static class DamageModel
 
     public static int UnmitigatedFor(EnemyAction action, PartyRoleKind role, int count)
     {
-        if (!FruP1Damage.Hits.TryGetValue(action.ActionId, out var roles)) return 0;
-        if (FruP1Damage.Stacks.TryGetValue(action.ActionId, out var byCount))
-            return byCount.TryGetValue(count, out roles) ? roles.For(role).Unmitigated : 0;
+        if (!FruP1Damage.Hits.TryGetValue(action.ActionId, out var roles) || roles.For(role).Unmitigated <= 0) return 0;
+        // A shared hit is listed by the headcount it took; a count the table never saw (or a role it
+        // left out at that count) falls back to the action's one-target hit rather than to nothing.
+        if (FruP1Damage.Stacks.TryGetValue(action.ActionId, out var byCount)
+            && byCount.GetValueOrDefault(count).For(role).Unmitigated is > 0 and var stacked)
+            return stacked;
         return roles.For(role).Unmitigated;
     }
 

@@ -197,6 +197,10 @@ public readonly record struct Mitigation(
 
     internal static int AbsorbableTotal(SimCharacter target) => Absorbable(target).Sum(s => s.Amount);
 
+    // The bucket a shield status is worth on its holder, in HP.
+    internal static int ShieldAmount(SimCharacter target, Mitigation worth)
+        => target.Health is { } health ? DamageModel.AbsorbAmount(worth, health.MaxHp, DamageCheck.IsTank(target)) : 0;
+
     private static SimStatus? FindStatus(SimCharacter target, ushort statusId)
     {
         foreach (var status in target.ActiveStatuses)

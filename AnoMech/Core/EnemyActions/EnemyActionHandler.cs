@@ -234,13 +234,23 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 if (who.IsAlive()) who.FindStatus(statusId)?.Despawn(announceLoss, listed);
             }, Judging.None);
         // After the statuses it confirms, ahead of the deaths it shares a time with, so the killing
-        // hit lands on a living target.
+        // hit lands on a living target. A shield granted by the hit's own ActionEffect (hidden until
+        // impact) opens its bucket as it lands, before it soaks its share.
         if (ctx.Outcomes.Any(o => o.Damage is not null || o.Instakilled || o.ChangedSlots.Count > 0 || o.PendingHits.Count > 0) || ctx.CasterStates.Count > 0)
             Schedule(action.Timing.ImpactDelay, () =>
             {
+                var landed = new List<SimCharacter>();
                 foreach (var outcome in ctx.Outcomes)
-                    foreach (var (target, amount, shields) in outcome.PendingHits)
+                    foreach (var (target, amount, shields, _) in outcome.PendingHits)
+                    {
                         LandHit(target, amount, shields);
+                        landed.Add(target);
+                    }
+                // A hit worked out on its own may not empty the pool, but two that overlap can: whoever
+                // the landed hits took to 0 since they were worked out dies here too.
+                foreach (var target in landed.Distinct())
+                    if (target.IsAlive() && target.Health is { Hp: 0 } && !ctx.IsKilled(target))
+                        target.Die(action.ActionId, Explain(action.DeathExplanation, "HP ran out"));
                 Impact(delivery);
             }, Judging.None);
         foreach (var outcome in ctx.Outcomes)
@@ -270,15 +280,24 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         }
     }
 
-    // A profiled hit landing on a party member: the sim's HP takes it, shields first. For one killed by
-    // the number, with RealHealth off, nothing is left to take off the HP and only the scheduled death runs.
-    // The hit soaks only from the buckets it was worked out against (`standing`), those still there at
-    // impact; one that empties a bucket takes its status off and tells the status (Renewing's next
-    // stack, Dark Arts).
+    // A profiled hit landing on a party member: the sim's HP takes it, shields first. The hit soaks
+    // only from the buckets it was worked out against (`standing`), those still there at impact; one
+    // that empties a bucket takes its status off and tells the status (Renewing's next stack, Dark
+    // Arts). With nothing to land on (RealHealth off), no HP is touched.
     private static void LandHit(SimCharacter target, int amount, IReadOnlyList<(SimStatus Status, int Amount)> standing)
     {
         if (amount <= 0 || target.Health is null) return;
-        target.TakeDamage(amount, Mitigation.AbsorbableTotal(target), standing);
+        // A shield granted by the hit's own ActionEffect (hidden until impact) opens its bucket as it
+        // lands, before it soaks its share of the hit.
+        foreach (var status in target.ActiveStatuses)
+            if (status.AppearsAtImpact && Mitigation.Of(status).IsShield)
+                target.AddAbsorb(status.StatusId, Mitigation.ShieldAmount(target, Mitigation.Of(status)));
+        // The standing buckets still up soak first; any part of the hit left over may come off a
+        // bucket whose status broke at resolve. The rest lands on the sim's HP.
+        var shielded = standing.Sum(s => s.Amount);
+        var soak = target.PredictHit(amount, shielded) is { } predicted ? predicted.Absorbed : 0;
+        var extra = amount > soak ? target.AbsorbShield(amount - soak, standing).Absorbed : 0;
+        target.TakeDamage(amount - extra, shielded, standing);
     }
 
     private const ushort HolmgangStatus = 409;
