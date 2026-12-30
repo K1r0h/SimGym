@@ -67,7 +67,7 @@ internal static class SettingsGrid
         if (ImGui.Combo(id, ref idx, labels, labels.Length) && idx is >= 0 and < 8)
             current = (PartyRole)idx;
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Which seat the rows below are for. Each seat keeps its own settings; everyone left on Random gets the fight's usual roll.");
+            ImGui.SetTooltip("Which seat you are editing. Random seats get the fight's usual roll.");
         return current;
     }
 
