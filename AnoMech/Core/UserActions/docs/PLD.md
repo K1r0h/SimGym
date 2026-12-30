@@ -50,8 +50,9 @@ Oath Mastery: +5 Oath per landed auto-attack (`JobActions.AutoAttacks`); Oath is
 
 ## MP
 The generic `PlayerManaHandler`: costs from the sheet (Holy Spirit 2,000, Holy Circle 2,000, Clemency 4,000, Confiteor and
-the three Blades 2,000), the 3-second tick, Lucid Dreaming. Restores: Riot Blade +1,000 and Prominence +500 as combos;
-Spirits Within and Expiacion +500; Supplication and Sepulchre +400. UNVERIFIED in game: the MP bar and greyed-out buttons.
+the three Blades 2,000; Divine Magic Mastery halves every spell's cost from level 64), the 3-second tick, Lucid Dreaming.
+Restores: Riot Blade +1,000 and Prominence +500 as combos; Spirits Within and Expiacion +500; Atonement, Supplication and
+Sepulchre +400. UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Role actions
 Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart ✅, Reprisal ✅ (on the enemies in range). Low Blow, Interject — ➖. Arm's Length ✅ against knockbacks it works on.

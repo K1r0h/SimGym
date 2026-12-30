@@ -852,11 +852,11 @@ internal static unsafe class JobActions
         [3881] = [ActionId(37011)],   // Divine Grace: consumed by Divine Caress
         [155]  = [ActionId(135)],     // Freecure: consumed by Cure II
 
-        [3882] = [ActionId(37012)], [1896] = [ActionId(37013), ActionId(3583), ActionId(7434), ActionId(37016)],   // Adloquium / Manifestation take it in their own rows
+        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(186), ActionId(37013), ActionId(3583), ActionId(7434)],   // Adloquium, Succor/Concitation, Indomitability, Excogitation (Manifestation/Accession are not under it)
         [2606] = [ActionId(24291), ActionId(24292), ActionId(24293), ActionId(24308), ActionId(24314), ActionId(37032), ActionId(37034)],
         // Soteria: a stack with each Kardia heal; Zoe: the next healing spell; Thin Air: the next that costs MP
         [2610] = [.. KardiaSpells.Select(ActionId)], [2611] = [.. new uint[] { 24284, 24286, 24291, 24292, 37034, 24318 }.Select(ActionId)],
-        [1217] = [new SpellPredicate(but: [16531, 16534, 16535])],
+        [1217] = [new CostingSpellPredicate(but: [16531, 16534, 16535])],
         // VPR
         [3772] = [ActionId(34607), ActionId(34615)], [3672] = [ActionId(34606), ActionId(34614)],
         [3645] = [ActionId(34610)], [3646] = [ActionId(34611)], [3647] = [ActionId(34612)], [3648] = [ActionId(34613)],
@@ -975,12 +975,13 @@ internal static unsafe class JobActions
     // Returns the ones there was something of, for ApplySpent.
     public static IReadOnlyList<ushort> ClearStatuses(SimPlayer player, uint actionId)
     {
-        // Divine Might goes first, and alone.
+        // Divine Might goes first, and alone; Freecure pays for Cure II before Thin Air does, so Thin Air stays.
         var sparesRequiescat = actionId is HolySpirit or HolyCircle && player.HasStatus(DivineMight);
+        var sparesThinAir = actionId == 135 && player.HasStatus(155);
         var spent = new List<ushort>();
         foreach (var (statusId, predicates) in StatusClearedOnAction)
         {
-            if (!player.HasStatus(statusId) || statusId == Requiescat && sparesRequiescat || !predicates.Any(p => p.Matches(actionId))) continue;
+            if (!player.HasStatus(statusId) || statusId == Requiescat && sparesRequiescat || statusId == 1217 && sparesThinAir || !predicates.Any(p => p.Matches(actionId))) continue;
             player.RemoveStatus(statusId, stacks: 1);
             spent.Add(statusId);
         }

@@ -55,7 +55,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Repose, Esuna, Rescue, Surecast, Lucid Dreaming (✅ 1204) — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## MP
-The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming; Astral Draw and Umbral Draw restore 20% of maximum MP.
 UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated

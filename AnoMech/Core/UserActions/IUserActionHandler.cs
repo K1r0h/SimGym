@@ -27,6 +27,12 @@ internal interface IUserActionHandler
     // A scenario started — reset cooldowns/gauges the server would otherwise track.
     void OnScenarioStart() { }
 
+    // The module was switched on: a handler that wasn't running at the scenario's start catches up.
+    void OnEnabled() { }
+
+    // The run ended but the stay in the zone goes on: hand back what the run left of its own.
+    void OnRunEnd() { }
+
     // The player leaves the sim zone, or the module is switched off: hand back what the server never took.
     void OnStop() { }
 

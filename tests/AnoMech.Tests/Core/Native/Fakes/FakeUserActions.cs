@@ -20,6 +20,7 @@ internal sealed class FakeUserActions : IUserActions
     public void Disable() => Enabled = false;
     public void OnSessionStart() => SessionCalls.Add("start");
     public void OnScenarioStart() { }
+    public void OnRunEnd() { }
     public void OnSessionEnd() => SessionCalls.Add("end");
     public void Tick(float deltaSeconds) { }
 

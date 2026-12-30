@@ -46,7 +46,7 @@ All potency or native button-swaps → ➖.
 Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## MP
-The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming; Aetherflow restores 2,000 MP.
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming; Aetherflow restores 2,000 MP; Recitation (1896) makes Adloquium, Succor and Concitation cost no MP.
 Energy Drain restores none. UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated

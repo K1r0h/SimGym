@@ -456,6 +456,8 @@ public sealed class ScenarioSession
         Teardown.Run("unsubscribe damage", () => world.Damage.Decided -= checks.Add);
         Teardown.Run("clear events", world.Events.Clear);
         Teardown.Run("world despawn", world.Despawn);
+        // The party stays, so its ClearRunState has already put the status lists back at full MP.
+        Teardown.Run("user actions run end", Natives.UserActions.OnRunEnd);
 #if DEBUG
         AnoMech.Windows.DamageDebugWindow.Instance?.ResetFreeze();
 #endif

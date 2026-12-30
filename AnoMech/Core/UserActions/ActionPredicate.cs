@@ -26,6 +26,13 @@ internal sealed class SpellPredicate(uint[] but) : IActionPredicate
     public bool Matches(uint actionId) => !but.Contains(actionId) && Natives.Data.Action(actionId)?.ActionCategory == 2;
 }
 
+// A spell the sheet says costs MP (cost type 3) — what Thin Air is spent by. Glare IV (cost type 0)
+// is a spell but costs nothing, so it neither gets the waiver nor uses the status up.
+internal sealed class CostingSpellPredicate(uint[] but) : IActionPredicate
+{
+    public bool Matches(uint actionId) => !but.Contains(actionId) && Natives.Data.Action(actionId) is { ActionCategory: 2, PrimaryCostType: 3 };
+}
+
 // Any GCD — Weaponskill (3) or Spell (2). For procs consumed by the "next spell/GCD".
 internal sealed class AnyGcdPredicate : IActionPredicate
 {

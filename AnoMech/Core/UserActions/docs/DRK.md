@@ -48,8 +48,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 
 ## MP
 The generic `PlayerManaHandler`: costs from the sheet (Edge/Flood of Shadow 3,000, The Blackest Night 3,000), the 3-second
-tick, Lucid Dreaming. Restores: Syphon Strike +600 as a combo; Carve and Spit and Abyssal Drain +600; Blood Weapon (742),
-one stack per weaponskill or spell that lands, +600 each (Delirium grants the same stacks). UNVERIFIED in game: the MP bar
+tick, Lucid Dreaming. Restores: Syphon Strike and Stalwart Soul +600 as combos; Carve and Spit and Abyssal Drain +600;
+Scarlet Delirium, Comeuppance and Torcleaver +200 each; Blood Weapon (742), one stack per weaponskill or spell that lands,
++600 each (Delirium grants the same stacks). Dark Arts (the gauge flag) waives the next Edge/Flood's MP cost. UNVERIFIED in game: the MP bar
 and greyed-out buttons.
 
 ## Role actions

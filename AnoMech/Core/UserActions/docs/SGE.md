@@ -55,7 +55,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## MP
-The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming; Druochole, Kerachole, Ixochole and Taurochole restore 7% of maximum MP.
 UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated

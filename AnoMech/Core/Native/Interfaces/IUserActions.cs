@@ -12,6 +12,8 @@ public interface IUserActions : IDisposable
     // A true zone entry: snapshots the real job gauge for OnSessionEnd to restore.
     void OnSessionStart();
     void OnScenarioStart();
+    // The run ended (a stop or restart) while the stay in the zone goes on.
+    void OnRunEnd();
     void OnSessionEnd();
 
     // Runs the player's cooldowns on by time the sim leaves out, such as a cutscene.

@@ -95,7 +95,12 @@ public sealed unsafe class UserActions : IUserActions
 
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;
 
-    public void Enable() => Enabled = true;
+    public void Enable()
+    {
+        Enabled = true;
+        if (!SimActive) return;
+        foreach (var handler in handlers) Teardown.Run($"{handler.GetType().Name}.OnEnabled", handler.OnEnabled);
+    }
     public void Disable()
     {
         Enabled = false;
@@ -116,6 +121,13 @@ public sealed unsafe class UserActions : IUserActions
         frozen = null;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
+    }
+
+    // Called by Game at a run's end that doesn't leave the zone (a stop or restart): the party's
+    // ClearRunState puts the status lists back at full MP, so a handler that tracks MP catches up.
+    public void OnRunEnd()
+    {
+        foreach (var handler in handlers) Teardown.Run($"{handler.GetType().Name}.OnRunEnd", handler.OnRunEnd);
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within

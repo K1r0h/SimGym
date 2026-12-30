@@ -11,7 +11,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Medica | 124 | ➖ | |
 | Raise | 125 | ➖ | |
 | Stone II | 127 | ➖ | |
-| Cure II | 135 | ✅ | Consumes Freecure (155). |
+| Cure II | 135 | ✅ | Consumes Freecure (155); 1,000 MP without it. |
 | Presence of Mind | 136 | ✅ | Grants haste (157, 15s) + Sacred Sight (3879, 3 stk, 30s). |
 | Regen | 137 | ✅ | 158. |
 | Cure III | 131 | ➖ | |
@@ -24,7 +24,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Asylum | 3569 | ✅ | 1911; the area gives 1912 to whoever stands in it. |
 | Stone III | 3568 | ➖ | |
 | Assize | 3571 | ✅ | Restores 500 MP (5% of max). |
-| Thin Air | 7430 | ✅ | 1217; the next spell that costs MP is free, then the status is spent. UNVERIFIED in game: the status's consumption. |
+| Thin Air | 7430 | ✅ | 1217; the next spell that costs MP is free, then the status is spent (a 0-MP spell such as Glare IV does not use it up, and Freecure pays for Cure II first). |
 | Tetragrammaton | 3570 | ➖ | |
 | Stone IV | 7431 | ➖ | |
 | Divine Benison | 7432 | ✅ | 1218 (barrier). |
