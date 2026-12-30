@@ -7,6 +7,29 @@ namespace AnoMech.Core.SimObjects;
 // One shield bucket on a character: the status that granted it and how much HP it can still absorb.
 public readonly record struct Absorb(ushort StatusId, int Amount);
 
+// Per-run gate for real party HP (HealthState): on only for local runs in a zone that opts in
+// and while Plugin.Config.RealHealth is on.
+public sealed class WorldHealth
+{
+    private bool plays;
+
+    public bool Enabled { get; set; }
+
+    public bool Active => Enabled && plays && Plugin.Config.RealHealth;
+
+    internal void StartRun(bool plays)
+    {
+        Enabled = false;
+        this.plays = plays;
+    }
+
+    internal void Reset()
+    {
+        Enabled = false;
+        plays = false;
+    }
+}
+
 // A party member's HP as the sim counts it. MaxHp is fixed for a run; Absorbs are spent in grant order,
 // so the oldest shield breaks first, as the client's status slots do.
 internal sealed class HealthState

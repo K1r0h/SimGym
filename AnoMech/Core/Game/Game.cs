@@ -262,7 +262,11 @@ public sealed class Game : IDisposable
 
         if (GodMode)
         {
-            // TODO: don't kill player but indicate damage was fatal
+            if (target is SimCharacter { Health: { Hp: 0 } state } character)
+            {
+                state.SetHp(1);
+                character.HealthChanged();
+            }
             return false;
         }
         target.OnKilled(byEnvironment: actionId == SimCharacterDeathExtensions.Environment);

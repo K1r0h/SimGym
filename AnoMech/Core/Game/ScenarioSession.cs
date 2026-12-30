@@ -199,6 +199,8 @@ public sealed class ScenarioSession
         // An empty seat has nobody to do its share.
         world.Damage.StartRun(Plugin.Config.DamageChecks && Mode == SessionMode.Local && roster.All(slot => slot is not null));
         world.BotAttacks.StartRun(Mode == SessionMode.Local);
+        world.Health.StartRun(Mode == SessionMode.Local);
+        world.HealerBot.StartRun(Mode == SessionMode.Local);
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);
         instance.ApplyPhase(phase);

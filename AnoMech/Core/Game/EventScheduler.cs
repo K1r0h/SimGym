@@ -111,6 +111,9 @@ public sealed class EventScheduler
     public void AddLasting(float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => Insert(Reach.Lasting, Judging.Unknown, offset, action, file, line);
 
+    public void AddLasting(Judging judging, float offset, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => Insert(Reach.Lasting, judging, offset, action, file, line);
+
     private void Insert(Reach reach, Judging judging, float offset, Action action, string file, int line)
     {
         var time = elapsed + MathF.Max(0f, offset);

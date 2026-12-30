@@ -31,7 +31,14 @@ internal static class DamageModel
     public static int AbsorbAmount(Mitigation m, uint maxHp, bool tank)
         => (int)(m.ShieldFractionOfMaxHp(tank) * maxHp);
 
-    public static bool Active => Plugin.Config.RealHealth;
+    public static bool Active => Plugin.Config.RealHealth && (Plugin.Game is not { } game || game.World.Health.Active);
+
+    internal static event Action<SimCharacter, int>? Damaged;
+
+    internal static void NotifyDamaged(SimCharacter target, int hpLoss)
+    {
+        if (hpLoss > 0) Damaged?.Invoke(target, hpLoss);
+    }
 
     // The profile's unmitigated hit for this action and target, 0 when the profile has none.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count)

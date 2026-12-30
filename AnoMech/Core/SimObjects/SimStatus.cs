@@ -46,6 +46,9 @@ public sealed class SimStatus : ISimObject
     // What it mitigates where that isn't its id's usual (Mitigation.ByStatusId).
     internal Mitigation? Worth { get; set; }
 
+    // Granted by HealerBot: counts for real HP damage/absorbs, excluded from human tankbuster rule checks.
+    internal bool FromHealerBot { get; set; }
+
     // The status of the same exclusion group this one takes the place of when it shows.
     private SimStatus? replaces;
 

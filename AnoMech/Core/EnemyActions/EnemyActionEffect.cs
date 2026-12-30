@@ -174,7 +174,7 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             if (cause is null && TryHit(ctx, target, hit, vulns, hitSeverity, type, out var hpDeath))
             {
                 if (hpDeath) ctx.Kill(target, Explain(reason, "HP ran out"), byHeadcount: hit is not null && split.CountsHeads(hits.Count), byHp: true);
-                else StatusReactions.Hit(target, held, ctx.Action.ActionId);
+                else StatusReactions.Hit(target, held, ctx.Action.ActionId, profiled: true);
                 continue;
             }
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);

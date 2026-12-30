@@ -142,7 +142,7 @@ public class Configuration : IPluginConfiguration
     public bool EnableTankMitigation { get; set; } = true;
 
     // Party HP is counted by the sim (HealthState) and sent in the status list. Off: the client's own HP stands.
-    public bool RealHealth { get; set; } = false;
+    public bool RealHealth { get; set; } = true;
 
     // A phase whose enrage the party's damage doesn't beat ends the run (DamageRace).
     public bool DamageChecks { get; set; } = true;

@@ -403,7 +403,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         if (Health is { } health) return health.Hp;
         return Proxy?.Health ?? 0;
     }
-    private bool RealHealthOn => Plugin.Config.RealHealth;
+    private bool RealHealthOn => DamageModel.Active;
     private HealthState? health;
     private bool healthDirty;
 
@@ -449,6 +449,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         foreach (var statusId in result.Emptied)
             if (held.FirstOrDefault(s => s.StatusId == statusId && !s.IsActive) is { } status)
                 StatusReactions.BreakThrough(this, status);
+        if (result.HpLoss > 0) DamageModel.NotifyDamaged(this, result.HpLoss);
         return result;
     }
 

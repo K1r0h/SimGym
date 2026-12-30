@@ -17,7 +17,7 @@ internal static class StatusReactions
     // with a Broken hook still goes with the first hit that wasn't a weak one. With the sim's HP
     // counting shields (RealHealth), the hit goes through it instead, and a bucket it empties is what
     // takes the status off (EnemyActionHandler.LandHit).
-    public static void Hit(SimCharacter target, IReadOnlyList<SimStatus> held, uint actionId)
+    public static void Hit(SimCharacter target, IReadOnlyList<SimStatus> held, uint actionId, bool profiled = false)
     {
         if (!Natives.UserActions.Enabled || target is not ISimPartyMember) return;
         var weak = Natives.Data.Action(actionId)?.ActionCategory == AutoAttackCategory;
@@ -26,8 +26,7 @@ internal static class StatusReactions
             if (!status.IsActive) continue;
             status.Struck?.Invoke();
             if (weak || status.Broken is null) continue;
-            if (!Mitigation.Of(status).IsShield) Break(target, status);
-            else if (target.Health is null) Break(target, status);
+            if (!profiled || !Mitigation.Of(status).IsShield) Break(target, status);
         }
     }
 
@@ -51,7 +50,7 @@ internal static class LivingDead
     public static void Hold(SimCharacter target, DamageType type, float required)
     {
         if (!target.HasStatus(Status)) return;
-        var without = target.ActiveStatuses.Where(s => s.StatusId != Status).Select(Mitigation.Of);
+        var without = target.ActiveStatuses.Where(s => s.StatusId != Status && !s.FromHealerBot).Select(Mitigation.Of);
         if (Mitigation.Effective(without, type, DamageCheck.IsTank(target)) >= required) return;
         target.RemoveStatus(Status);
         target.AddStatus(WalkingDead, WalkingSeconds);
