@@ -103,6 +103,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
 
     protected override void OnPacketSpawned(IBattleCharaProxy chara)
     {
+        if (Plugin.Config.RealHealth) chara.SetHealth(DoppelHealth.MaxHealthFor(Role), DoppelHealth.MaxHealthFor(Role));
         ActorControl.ZoneIn();
         if (weaponDrawn) ActorControl.SetWeaponDrawn(true);
     }

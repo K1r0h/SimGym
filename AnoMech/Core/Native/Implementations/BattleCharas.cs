@@ -178,12 +178,14 @@ internal sealed unsafe class BattleCharas : IBattleCharas
             packet.HomeWorldId = localChara->HomeWorld;
             packet.CurrentWorldId = localChara->CurrentWorld;
         }
+        // RealHealth gives each seat its role's real max HP; off, the old flat spawn value stands.
+        var maxHealth = Plugin.Config.RealHealth ? DoppelHealth.MaxHealthFor(preset.ClassJob) : DoppelMaxHealth;
         ref var common = ref packet.Common;
         common.TargetId = 0xE0000000;
         common.OwnerId = 0xE0000000;
         common.TetherTargetId = 0xE0000000;
-        common.MaxHealthPoints = DoppelMaxHealth;
-        common.HealthPoints = DoppelMaxHealth;
+        common.MaxHealthPoints = maxHealth;
+        common.HealthPoints = maxHealth;
         common.DisplayFlags = SpawnPlayerDisplayFlags;
         common.MaxResourcePoints = SpawnResourcePoints;
         common.ResourcePoints = SpawnResourcePoints;

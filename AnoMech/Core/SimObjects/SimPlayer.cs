@@ -125,6 +125,12 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
         Teardown.Run("player statuses", () =>
         {
             if (Dead) Revive();
+            else if (Health is { } state)
+            {
+                // Leaving gives the client back its own full HP, not the HP the run left the sim with.
+                state.Reset();
+                SendHealth();
+            }
             else SendStatusList(Proxy.Health, Proxy.Mana);
         });
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })

@@ -390,11 +390,61 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // keeps its slot, so the client sees a refresh and doesn't replay the gain effects.
     private void FlushStatusList()
     {
-        if (statusListChanged) SendStatusList(Proxy?.Health ?? 0, Proxy?.Mana ?? 0);
+        if (statusListChanged || healthDirty) SendStatusList(CurrentHealth(), Proxy?.Mana ?? 0);
         foreach (var status in unannouncedGains)
             if (status.IsActive)
                 ActorControl.GainEffect(status.StatusId, status.StatusParam);
         unannouncedGains.Clear();
+    }
+
+    // The HP the client is shown: the sim's own once RealHealth is on and it has an actor to read max HP from.
+    private uint CurrentHealth()
+    {
+        if (Health is { } health) return health.Hp;
+        return Proxy?.Health ?? 0;
+    }
+    private bool RealHealthOn => Plugin.Config.RealHealth;
+    private HealthState? health;
+    private bool healthDirty;
+
+    // The sim's HP for this character, built from the actor's max HP the first time RealHealth is on.
+    // Null while RealHealth is off or there is no actor, so the client's own HP stands.
+    internal HealthState? Health
+    {
+        get
+        {
+            if (!RealHealthOn) return null;
+            if (health is null && Proxy is { Exists: true, MaxHealth: > 0 } chara) health = new HealthState(chara.MaxHealth, chara.Health);
+            return health;
+        }
+    }
+
+    // Marks the status list to go out on the next tick with the health the HealthState now holds.
+    internal void HealthChanged() => healthDirty = true;
+
+    // For tests and Step 2 damage: apply an already-mitigated hit to the sim's HP.
+    internal (int HpLoss, int Absorbed, List<ushort> Emptied) TakeDamage(int amount)
+    {
+        if (Health is not { } state) return (0, 0, []);
+        var result = state.Damage(amount);
+        if (result.HpLoss > 0 || result.Absorbed > 0) healthDirty = true;
+        return result;
+    }
+
+    internal int HealBy(int amount)
+    {
+        if (Health is not { } state) return 0;
+        var restored = state.Heal(amount);
+        if (restored > 0) healthDirty = true;
+        return restored;
+    }
+
+    // Puts the sim's HP back to full on the next status list; a character with no HealthState is unaffected.
+    private void ResetHealth()
+    {
+        if (Health is not { } state) return;
+        state.Reset();
+        healthDirty = true;
     }
 
     // The client runs its timers down through a pause; each frame of it puts them back to the run's.
@@ -406,9 +456,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
                 chara.HoldStatusTime(status.Slot, status.StatusId, status.RemainingTime);
     }
 
+    // When RealHealth is off this is the proxy's HP, as it always was. On, the sim's own HP goes out; the
+    // client only learns HP from the status list, so the list is the one place health is written.
     private protected void SendStatusList(uint health, uint mana)
     {
         statusListChanged = false;
+        healthDirty = false;
         if (Proxy is not { } chara) return;
         var slots = new StatusSlot[StatusSlots];
         foreach (var status in statusList)
@@ -417,6 +470,9 @@ public abstract class SimCharacter : ISimObject, IPositioned
         var shield = Mitigation.ShieldFraction(this);
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
     }
+
+    // The same, with the HP the sim holds once RealHealth is on.
+    private protected void SendHealth() => SendStatusList(CurrentHealth(), Proxy?.Mana ?? 0);
 
     // The whole status, or `stacks` of it; a non-stacking status, or its last stack, ends it.
     public void RemoveStatus(ushort statusId, int? stacks = null, GameObjectId sourceObject = default)
@@ -519,6 +575,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         ActorControl.PlayDeathAnimation();
         ActorControl.SetMode(CharacterModes.Dead);
         EndStatuses(StatusLossReason.Died);
+        if (Health is { } state) state.SetHp(0);
         SendStatusList(0, 0);
     }
 
@@ -529,7 +586,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
         try
         {
             ActorControl.Revive();
-            if (Proxy is { } chara) SendStatusList(chara.MaxHealth, chara.MaxMana);
+            ResetHealth();
+            if (Proxy is { } chara) SendStatusList(Health is { } state ? state.Hp : chara.MaxHealth, chara.MaxMana);
         }
         catch
         {
@@ -548,7 +606,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
         confusedChaseHold = 0f;
         Motion.Clear();
         if (Dead) Revive();
-        else if (Proxy is { } chara) SendStatusList(chara.MaxHealth, chara.MaxMana);
+        else
+        {
+            ResetHealth();
+            if (Proxy is { } chara) SendStatusList(Health is { } state ? state.Hp : chara.MaxHealth, chara.MaxMana);
+        }
     }
 
     private ActorControl? actorControl;

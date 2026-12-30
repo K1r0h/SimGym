@@ -141,6 +141,9 @@ public class Configuration : IPluginConfiguration
     // Survivable hits kill a human player whose mitigation is below the hit's threshold; off, they always survive. Gated by EnableUserActions.
     public bool EnableTankMitigation { get; set; } = true;
 
+    // Party HP is counted by the sim (HealthState) and sent in the status list. Off: the client's own HP stands.
+    public bool RealHealth { get; set; } = false;
+
     // A phase whose enrage the party's damage doesn't beat ends the run (DamageRace).
     public bool DamageChecks { get; set; } = true;
 
