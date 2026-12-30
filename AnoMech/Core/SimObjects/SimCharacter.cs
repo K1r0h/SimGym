@@ -422,12 +422,25 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Marks the status list to go out on the next tick with the health the HealthState now holds.
     internal void HealthChanged() => healthDirty = true;
 
-    // For tests and Step 2 damage: apply an already-mitigated hit to the sim's HP.
-    internal (int HpLoss, int Absorbed, List<ushort> Emptied) TakeDamage(int amount)
+    // What a hit would do to the sim's HP as things stand, without touching it: a copy of the state
+    // takes a hit of `amount` up to `absorbable` from the shields first. Null while the sim has no HP.
+    internal (int HpLoss, int Absorbed, bool Dead)? PredictHit(int amount, int absorbable)
+    {
+        if (Health is not { } state) return null;
+        var copy = new HealthState(state.MaxHp, state.Hp);
+        foreach (var absorb in state.Absorbs) copy.AddAbsorb(absorb.StatusId, absorb.Amount);
+        var (hpLoss, absorbed, _) = copy.Damage(amount, absorbable);
+        return (hpLoss, absorbed, copy.Dead);
+    }
+
+    // Applies an already-mitigated hit to the sim's HP, up to `absorbable` from the shields. Returns what
+    // landed and the shield statuses the hit emptied, which have been removed from the sim.
+    internal (int HpLoss, int Absorbed, List<ushort> Emptied) TakeDamage(int amount, int? absorbable = null)
     {
         if (Health is not { } state) return (0, 0, []);
-        var result = state.Damage(amount);
+        var result = state.Damage(amount, absorbable);
         if (result.HpLoss > 0 || result.Absorbed > 0) healthDirty = true;
+        foreach (var statusId in result.Emptied) RemoveStatus(statusId);
         return result;
     }
 

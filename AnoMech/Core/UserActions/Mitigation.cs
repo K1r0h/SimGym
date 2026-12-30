@@ -29,7 +29,7 @@ public readonly record struct Mitigation(
 
     public bool IsShield => ShieldHp > 0f || ShieldPotency > 0f || HealerPotency > 0f || TankHp > 0f;
 
-    private float ShieldFractionOfMaxHp(bool tank)
+    internal float ShieldFractionOfMaxHp(bool tank)
         => ShieldHp + (ShieldPotency * ShieldHpPerPotency + HealerPotency * TankHpPerHealerPotency + TankHp) * (tank ? 1f : TankHpToOthers);
 
     public static readonly IReadOnlyDictionary<ushort, Mitigation> ByStatusId = new Dictionary<ushort, Mitigation>
@@ -182,6 +182,27 @@ public readonly record struct Mitigation(
     // Banked shield as a fraction of max HP: what the gold overlay on the HP bar shows.
     internal static float ShieldFraction(SimCharacter target)
         => target.ActiveStatuses.Sum(s => Of(s).ShieldFractionOfMaxHp(DamageCheck.IsTank(target)));
+
+    // The shield buckets a profiled hit may soak from: one per bucket the health state holds, in grant
+    // order, each counted only while its grantor status is active.
+    internal static List<(SimStatus Status, int Amount)> Absorbable(SimCharacter target)
+    {
+        var list = new List<(SimStatus Status, int Amount)>();
+        if (target.Health is not { } hp) return list;
+        foreach (var bucket in hp.Absorbs)
+            if (FindStatus(target, bucket.StatusId) is { } granted && Of(granted).IsShield)
+                list.Add((granted, bucket.Amount));
+        return list;
+    }
+
+    internal static int AbsorbableTotal(SimCharacter target) => Absorbable(target).Sum(s => s.Amount);
+
+    private static SimStatus? FindStatus(SimCharacter target, ushort statusId)
+    {
+        foreach (var status in target.ActiveStatuses)
+            if (status.StatusId == statusId) return status;
+        return null;
+    }
 
     // A shield is used up by the hit it was counted against. A status carries either a
     // shield or a reduction, never both, so dropping the whole status loses nothing else.

@@ -49,15 +49,19 @@ public sealed class EnemyActionContext
     // The NPCs the area caught, the caster aside; effects reach them only through OnNpcs.
     public IReadOnlyList<SimEnemy> NpcHits { get; internal set; } = [];
 
+    // Everyone the action caught this resolve, set before its effects run: what a shared hit counts.
+    public IReadOnlyList<SimCharacter> Hits { get; internal set; } = [];
+
     // Decided now; the character dies to this action after TimingSpec.ImpactDelay. The first kill wins.
     // shortOfMitigation: a Holmgang up by then still saves them. byHeadcount: too many or too few in it made it deadly.
-    public void Kill(SimCharacter who, string? explanation = null, bool shortOfMitigation = false, bool byHeadcount = false)
+    public void Kill(SimCharacter who, string? explanation = null, bool shortOfMitigation = false, bool byHeadcount = false, bool byHp = false)
     {
         var outcome = Outcome(who);
         outcome.ShortOfMitigation = shortOfMitigation && (!outcome.Killed || outcome.ShortOfMitigation);
         if (outcome.Killed) return;
         outcome.Killed = true;
         outcome.ByHeadcount = byHeadcount;
+        outcome.HpDeath = byHp;
         outcome.Explanation = explanation;
     }
 
@@ -75,6 +79,15 @@ public sealed class EnemyActionContext
     {
         var outcome = Outcome(who);
         if (outcome.Damage is not { } shown || amount > shown.Amount) outcome.Damage = (amount, type);
+    }
+
+    // A profiled hit's number, worked out now and landed on the sim's HP at impact. It takes over the
+    // shown amount, being the real one.
+    public void Hit(SimCharacter who, uint amount, DamageType type)
+    {
+        var outcome = Outcome(who);
+        outcome.Damage = (amount, type);
+        outcome.PendingHits.Add((who, (int)Math.Min(amount, int.MaxValue)));
     }
 
     // Decided now; moves the character after `delay` (null = TimingSpec.ImpactDelay), unless it died
@@ -166,9 +179,15 @@ public sealed class EnemyActionContext
     {
         public SimCharacter Target { get; } = target;
         public (uint Amount, DamageType Type)? Damage { get; set; }
+        // Profiled hits to land on the target's HP at impact: the target and what is left for its HP.
+        public List<(SimCharacter Target, int Amount)> PendingHits { get; } = [];
+        // A profiled hit landed on the target's HP, so the EffectResult goes out even for a 0.
+        public bool DamageApplied => PendingHits.Count > 0;
         public bool Killed { get; set; }
         public bool ShortOfMitigation { get; set; }
         public bool ByHeadcount { get; set; }
+        // Killed by the hit's own number, not by a rule.
+        public bool HpDeath { get; set; }
         public bool Instakilled { get; set; }
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }

@@ -5,6 +5,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
@@ -147,7 +148,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             var effects = new List<ActionEffectEntry>();
             if (first && delivery.Unknown3D) effects.Add(ActionEffectEntry.Unknown3D());
             // A hit for 0 gets an EffectResult only when the action changes the target's statuses.
-            var statusesChanged = outcome is not null && (outcome.StatusGains.Exists(g => !g.Unchanged) || outcome.StatusLosses.Count > 0);
+            var statusesChanged = outcome is not null && (outcome.StatusGains.Exists(g => !g.Unchanged) || outcome.StatusLosses.Count > 0 || outcome.DamageApplied);
             if (outcome?.Instakilled == true)
             {
                 effects.Add(ActionEffectEntry.Instakill());
@@ -209,6 +210,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             : AreaHits(action, origin, origin.Position == caster.Position ? caster.HitboxRadius : 0f, party)
                 .Where(h => h != caster).ToList();
         if (action.Area.AdjustTargets is { } adjust) hits = adjust.Adjust(ctx, hits);
+        ctx.Hits = hits;
         if (!IsSingleTarget(action))
             ctx.NpcHits = NpcAreaHits(action, origin, origin.Position == caster.Position ? caster.HitboxRadius : 0f);
         DiagnosticLog.Info(
@@ -233,8 +235,14 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             }, Judging.None);
         // After the statuses it confirms, ahead of the deaths it shares a time with, so the killing
         // hit lands on a living target.
-        if (ctx.Outcomes.Any(o => o.Damage is not null || o.Instakilled || o.ChangedSlots.Count > 0) || ctx.CasterStates.Count > 0)
-            Schedule(action.Timing.ImpactDelay, () => Impact(delivery), Judging.None);
+        if (ctx.Outcomes.Any(o => o.Damage is not null || o.Instakilled || o.ChangedSlots.Count > 0 || o.PendingHits.Count > 0) || ctx.CasterStates.Count > 0)
+            Schedule(action.Timing.ImpactDelay, () =>
+            {
+                foreach (var outcome in ctx.Outcomes)
+                    foreach (var (target, amount) in outcome.PendingHits)
+                        LandHit(target, amount);
+                Impact(delivery);
+            }, Judging.None);
         foreach (var outcome in ctx.Outcomes)
         {
             var who = outcome.Target;
@@ -255,9 +263,19 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 Schedule(action.Timing.ImpactDelay, () =>
                 {
                     if (outcome.ShortOfMitigation && who.IsAlive() && who.HasStatus(HolmgangStatus)) Spare(action, who);
-                    else who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation));
+                    // A death by the hit's own number only happens if the number took the HP to 0 when it
+                    // landed: a shield up by then can save them. A rule kill dies whatever the HP.
+                    else if (!outcome.HpDeath || who.Health is not { Hp: > 0 }) who.Die(action.ActionId, Explain(action.DeathExplanation, outcome.Explanation));
                 }, Judging.None);
         }
+    }
+
+    // A profiled hit landing on a party member: the sim's HP takes it, shields first. For one killed by
+    // the number, with RealHealth off, nothing is left to take off the HP and only the scheduled death runs.
+    private static void LandHit(SimCharacter target, int amount)
+    {
+        if (amount <= 0 || target.Health is null) return;
+        target.TakeDamage(amount, Mitigation.AbsorbableTotal(target));
     }
 
     private const ushort HolmgangStatus = 409;

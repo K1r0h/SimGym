@@ -171,10 +171,41 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
             var held = target.ActiveStatuses;
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out var shortOfMitigation);
+            if (cause is null && TryHit(ctx, target, hit, hitSeverity, type, out var hpDeath))
+            {
+                if (hpDeath) ctx.Kill(target, Explain(reason, "HP ran out"), byHeadcount: hit is not null && split.CountsHeads(hits.Count), byHp: true);
+                else StatusReactions.Hit(target, held, ctx.Action.ActionId);
+                continue;
+            }
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
             if (cause != null) ctx.Kill(target, Explain(reason, cause), shortOfMitigation: shortOfMitigation, byHeadcount: hit is not null && split.CountsHeads(hits.Count));
             else StatusReactions.Hit(target, held, ctx.Action.ActionId);
         }
+    }
+
+    // A hit on a party member for a fight with a damage profile, once the rules let them live: the
+    // profile's number for the action, cut by their reductions and soaked by their shields. Shown and
+    // landed as what the hit takes off shields plus HP; shields soak only up to the part of it their
+    // reductions leave. The shields are spent when the hit lands, not here: what soak it is what is up
+    // at the impact, and a hit can only empty a bucket that was there when it was worked out.
+    // False when this hit stays on the rule/flytext path.
+    private static bool TryHit(EnemyActionContext ctx, SimCharacter target, Hit? hit, Severity hitSeverity, DamageType type, out bool hpDeath)
+    {
+        hpDeath = false;
+        if (target is not ISimPartyMember) return false;
+        if (DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) is not > 0) return false;
+        if (DamageCheck.IsRuleKill(hit?.Vulns ?? VulnSpec.None, hitSeverity, target)) return false;
+        var amount = (int)Math.Round(DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) * (1f - DamageModel.Reductions(target, type)));
+        if (hitSeverity.Kind == SeverityKind.Harmless) amount = 0;
+        var absorbable = Mitigation.AbsorbableTotal(target);
+        if (target.PredictHit(amount, absorbable) is not { } hitResult) return false;
+        var (hpLoss, absorbed, dead) = hitResult;
+        // RealHealth off leaves nothing to land on the HP: the number still goes out, and a hit that would
+        // have emptied it kills, as DamageCheck decided before.
+        if (target.Health is null && dead) ctx.Kill(target, "HP ran out", byHp: true);
+        else ctx.Hit(target, (uint)(hpLoss + absorbed), type);
+        hpDeath = dead;
+        return true;
     }
 
     // NPCs have no HP in the sim: a nominal number, never a kill. Retail hits a friendly NPC typeless and

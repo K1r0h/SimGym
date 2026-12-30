@@ -62,15 +62,19 @@ internal sealed class HealthState
 
     // Applies an already-mitigated hit: shields absorb first, then HP. Returns what landed on HP and what the
     // shields soaked; a bucket that empties is removed and its status id is reported so the status can break.
-    public (int HpLoss, int Absorbed, List<ushort> Emptied) Damage(int amount)
+    // `until`: the amount that still soaks this hit from the shields, whatever they hold, so a partial soak
+    // can be worked out on a copy before the hit lands.
+    public (int HpLoss, int Absorbed, List<ushort> Emptied) Damage(int amount, int? until = null)
     {
         if (amount <= 0 || Hp == 0) return (0, 0, []);
         var absorbed = 0;
+        var remain = until ?? amount;
         List<ushort>? emptied = null;
-        for (var i = 0; i < Absorbs.Count && amount > 0;)
+        for (var i = 0; i < Absorbs.Count && amount > 0 && remain > 0;)
         {
             var bucket = Absorbs[i];
-            var soak = Math.Min(bucket.Amount, amount);
+            var soak = Math.Min(Math.Min(bucket.Amount, amount), remain);
+            remain -= soak;
             absorbed += soak;
             amount -= soak;
             if (bucket.Amount == soak)

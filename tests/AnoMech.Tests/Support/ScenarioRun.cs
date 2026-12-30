@@ -108,6 +108,13 @@ internal sealed record ScenarioRun(
         var config = new Configuration { PullCountdownSeconds = 0 };
         options.Configure?.Invoke(config);
         DalamudServices.Install(nameof(Plugin.Config), config);
+        if (config.RealHealth)
+        {
+            // The client's own actor carries the player's job pool, as in game.
+            var max = DoppelHealth.MaxHealthFor(role);
+            fake.BattleCharas.Player.MaxHealth = max;
+            fake.BattleCharas.Player.Health = max;
+        }
         DebugBotControl.Enabled = true;
         PerRole.ForceSeats = true;
         AoeQuery.Evaluated += OnAoeEvaluated;

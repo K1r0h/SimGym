@@ -9,6 +9,17 @@ namespace AnoMech.Core.EnemyActions;
 
 internal static class DamageCheck
 {
+    // A hit the sim decides by a rule rather than by a number, whether it kills or the target has the
+    // mitigation to live: the action's severity (Lethal, InstantDeath, a tank buster), a vuln that
+    // names a mitigation threshold, or a vuln the target carries that names none (the hit with the
+    // wrong debuff). Such a hit stays on the legacy rule/flytext path; the rest of a profiled fight
+    // takes its number off HP.
+    public static bool IsRuleKill(VulnSpec spec, Severity severity, SimCharacter? target)
+        => severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath or SeverityKind.TankBuster
+           || spec.Vulnerabilities.Any(v => v.RequiredMitigation is not null || v.TankMitigation is not null)
+           || target is not null && spec.Vulnerabilities.Any(v => v.RequiredMitigation is null && v.TankMitigation is null
+               && target.FindStatus(v.StatusId) is { } carried && carried.Stacks >= v.MinStacks);
+
     // Null when the hit is survivable, otherwise why it kills ("" when it simply does). shortOfMitigation: for want of
     // mitigation alone.
     public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party, out bool shortOfMitigation)
