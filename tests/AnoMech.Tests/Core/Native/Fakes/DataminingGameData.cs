@@ -47,7 +47,9 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             row.UInt("ClassJobCategory"),
             row.SByte("Range"),
             row.UInt("Recast100ms") / 10f,
-            row.Byte("MaxCharges"));
+            row.Byte("MaxCharges"),
+            row.UInt("PrimaryCostType"),
+            row.Int("PrimaryCostValue"));
     }
 
     // Every action a player presses outside PvP.
@@ -224,6 +226,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     {
         public string Text(string column) => fields[sheet.Column(column)];
         public uint UInt(string column) => uint.Parse(Text(column), CultureInfo.InvariantCulture);
+        public int Int(string column) => int.Parse(Text(column), CultureInfo.InvariantCulture);
         public byte Byte(string column) => byte.Parse(Text(column), CultureInfo.InvariantCulture);
         public sbyte SByte(string column) => sbyte.Parse(Text(column), CultureInfo.InvariantCulture);
         public ushort UShort(string column) => ushort.Parse(Text(column), CultureInfo.InvariantCulture);

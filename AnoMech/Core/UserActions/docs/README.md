@@ -51,7 +51,10 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 - **Areas on the ground have no picture**: Ley Lines, Sacred Soil, Asylum, Salted Earth, Doton, Earthly Star, Liturgy of the
   Bell and the Starry Muse landscape. The server spawns an AreaObject for them (object kind 11; UNVERIFIED: its base id is a
   row of the VFX sheet, 377 for Ley Lines, 1770 Sacred Soil, 1771 Asylum); the sim only ever spawns event objects (kind 7).
-- **MP** is simulated for BLM alone; every other job stays at what it has.
+- **MP** is simulated for every job. BLM keeps its own rules in `ElementalGauge`; the others go through
+  `PlayerManaHandler`: costs from the Action sheet (cost type 3), the 3-second tick (200, +550 under Lucid Dreaming),
+  the job restores in `PlayerManaHandler.Restores`, Thin Air waiving an MP cost, and a full pool on death and leaving.
+  UNVERIFIED in game: the MP bar and greyed-out buttons, and Thin Air's consumption.
 - **Barriers have no HP**: any hit but an auto-attack uses a whole one up. What a barrier in potency is worth
   comes from level 100 logs, a median, without crits.
 - **Online**: the host gets a peer's mitigation, but not a barrier's own size (Shake It Off, Intervention,

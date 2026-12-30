@@ -15,7 +15,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Succor / Concitation | 37013 | ✅ | Galvanize on the party; none under Emergency Tactics |
 | Ruin II | — | ➖ | |
 | Fey Illumination | — | ✅ | 317, or 1875 while Seraph is out, around the Scholar |
-| Aetherflow | 166 | ✅ | +3 Aetherflow |
+| Aetherflow | 166 | ✅ | +3 Aetherflow; restores 2,000 MP (20% of max) |
 | Energy Drain | 167 | ✅ | +10 Faerie Gauge |
 | Lustrate | 189 | ✅ | +10 Faerie Gauge |
 | Art of War / II | 16539/25866 | ➖ | AoE damage |
@@ -44,6 +44,10 @@ All potency or native button-swaps → ➖.
 
 ## Role actions
 Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
+
+## MP
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming; Aetherflow restores 2,000 MP.
+Energy Drain restores none. UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated
 - **Pet**: no Eos or Seraph; their buffs come from the Scholar's own position.

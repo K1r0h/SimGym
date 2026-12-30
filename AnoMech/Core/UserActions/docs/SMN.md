@@ -55,6 +55,10 @@ All potency or native button-swaps → ➖.
 ## Role actions
 Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
+## MP
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+UNVERIFIED in game: the MP bar and greyed-out buttons.
+
 ## Not simulated
 - **Attunement and Arcanum codes** assumed, not confirmed in-game.
 - **Pets**; Everlasting Flight comes from the Summoner's own position.

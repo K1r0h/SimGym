@@ -298,6 +298,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public uint Mana => Actor?.Mana ?? 0;
     public uint MaxMana => Actor?.MaxMana ?? 0;
 
+    public void SetMana(uint mana)
+    {
+        if (Actor is { } a) a.Mana = mana;
+    }
+
     public byte TargetableStatus => Actor?.TargetableStatus ?? 0;
 
     // ── Statuses ─────────────────────────────────────────────────────────────

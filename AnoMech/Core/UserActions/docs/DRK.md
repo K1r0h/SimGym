@@ -6,14 +6,14 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Action | ID | Status | Note |
 |--------|----|:------:|------|
 | Hard Slash | 3617 | ➖ | Linear combo state handled generically. |
-| Syphon Strike | 3623 | ➖ | MP restore not a job gauge. |
+| Syphon Strike | 3623 | ✅ | +600 MP as a combo (after Hard Slash). |
 | Unleash | 3621 | ➖ | AoE combo starter. |
 | Grit | 3629 | ✅ | Tank stance (743), kept through deaths and restarts. |
 | Release Grit | 32067 | ✅ | Ends the stance. |
 | Unmend | 3624 | ✅ | 5s off Shadowstride's recast. |
 | Souleater | 3632 | ✅ | +20 Blood (combo). |
 | Flood of Darkness | 16466 | ✅ | Darkside (751). |
-| Blood Weapon | 3625 | ✅ | +10 Blood per weaponskill or spell. |
+| Blood Weapon | 3625 | ✅ | +10 Blood and +600 MP per weaponskill or spell. |
 | Shadow Wall | 3636 | ✅ | Mitigation. |
 | Stalwart Soul | 16468 | ✅ | +20 Blood (combo). |
 | Edge of Darkness | 16467 | ✅ | Darkside (751); consumes Dark Arts. |
@@ -21,12 +21,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Living Dead | 3638 | ✅ | 810; Walking Dead (811) with the hit that would have killed. |
 | Salted Earth | 3639 | ➖ | |
 | Shadowstride | 36926 | ➖ | |
-| Abyssal Drain | 3641 | ➖ | |
-| Carve and Spit | 3643 | ➖ | |
+| Abyssal Drain | 3641 | ✅ | +600 MP. |
+| Carve and Spit | 3643 | ✅ | +600 MP. |
 | Bloodspiller | 7392 | ✅ | Spends 50 Blood (CostGauges). |
 | Quietus | 7391 | ✅ | Spends 50 Blood (CostGauges). |
 | Dark Missionary | 16471 | ✅ | 1894 on the party. |
-| Delirium | 7390 | ✅ | 3836 and Blood Weapon (742), +10 Blood per stack. |
+| Delirium | 7390 | ✅ | 3836 and Blood Weapon (742), +10 Blood and +600 MP per stack. |
 | The Blackest Night | 7393 | ✅ | 1178; Dark Arts (the gauge flag) once a hit uses it up. |
 | Flood of Shadow | 16469 | ✅ | Darkside (751); consumes Dark Arts. |
 | Edge of Shadow | 16470 | ✅ | Darkside (751); consumes Dark Arts. |
@@ -45,6 +45,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Trait | Status | Note |
 |-------|:------:|------|
 | Enhanced Blackblood | ✅ | +10 Blood per weaponskill or spell under Blood Weapon (742). |
+
+## MP
+The generic `PlayerManaHandler`: costs from the sheet (Edge/Flood of Shadow 3,000, The Blackest Night 3,000), the 3-second
+tick, Lucid Dreaming. Restores: Syphon Strike +600 as a combo; Carve and Spit and Abyssal Drain +600; Blood Weapon (742),
+one stack per weaponskill or spell that lands, +600 each (Delirium grants the same stacks). UNVERIFIED in game: the MP bar
+and greyed-out buttons.
 
 ## Role actions
 Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart ✅, Reprisal ✅ (on the enemies in range). Low Blow, Interject — ➖. Arm's Length ✅ against knockbacks it works on.

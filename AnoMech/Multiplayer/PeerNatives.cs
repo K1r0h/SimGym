@@ -280,6 +280,7 @@ internal sealed class PeerProxy(IBattleCharaProxy inner, PeerSeat seat, Action<P
     public void SetHealth(uint health, uint maxHealth) => inner.SetHealth(health, maxHealth);
     public uint Mana => inner.Mana;
     public uint MaxMana => inner.MaxMana;
+    public void SetMana(uint mana) => inner.SetMana(mana);
     public byte TargetableStatus => inner.TargetableStatus;
     public ushort GetTetherId(byte slot) => inner.GetTetherId(slot);
     public bool HasStatus(ushort statusId) => inner.HasStatus(statusId);

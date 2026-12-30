@@ -25,4 +25,7 @@ public sealed record ActionRow(
     sbyte Range,
     float RecastSeconds,
     // 0 for an action without charges.
-    byte MaxCharges);
+    byte MaxCharges,
+    // What the sheet says the action costs: cost type 3 is MP, in hundreds (8 = 800).
+    uint PrimaryCostType,
+    int PrimaryCostValue);

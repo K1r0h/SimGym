@@ -93,6 +93,9 @@ public interface IBattleCharaProxy
     uint Mana { get; }
     uint MaxMana { get; }
 
+    // What its MP bar shows and what its buttons charge against, on this client only.
+    void SetMana(uint mana);
+
     // What its HP bars show, on this client only. For enemies: the server never tells the sim's what they have.
     void SetHealth(uint health, uint maxHealth);
 

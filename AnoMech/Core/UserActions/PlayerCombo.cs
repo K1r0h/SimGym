@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -62,7 +63,7 @@ internal static unsafe class PlayerCombo
     // or None (not a combo action, or a continuation used out of order → doesn't advance).
     public static ComboRole RoleOf(uint actionId)
     {
-        var am = ActionManager.Instance();
+        var am = Current();
         if (am == null) return ComboRole.None;
 
         actionId = ComboId(actionId);
@@ -87,4 +88,11 @@ internal static unsafe class PlayerCombo
     // Whether two action ids denote the same action once level upgrades are applied.
     private static bool Same(ActionManager* am, uint a, uint b)
         => ComboId(a) == ComboId(b) || am->GetAdjustedActionId(a) == am->GetAdjustedActionId(b);
+
+    // The client's ActionManager; null where the native isn't there, as in the headless tests.
+    private static ActionManager* Current()
+    {
+        try { return ActionManager.Instance(); }
+        catch (InvalidOperationException) { return null; }
+    }
 }

@@ -58,6 +58,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Role actions
 Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
+## MP
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+UNVERIFIED in game: the MP bar and greyed-out buttons.
+
 ## Not simulated
 - **CreatureFlags encoding unconfirmed in-game.**
 - **The landscape's reach** is a guess (8y).

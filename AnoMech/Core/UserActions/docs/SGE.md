@@ -54,6 +54,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Role actions
 Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
 
+## MP
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+UNVERIFIED in game: the MP bar and greyed-out buttons.
+
 ## Not simulated
 - **Barriers have no HP of their own**: any hit but an auto-attack uses a whole one up. In real pulls a small hit may leave some of it.
 - **Healing** when Haima or Panhaima ends with stacks left.

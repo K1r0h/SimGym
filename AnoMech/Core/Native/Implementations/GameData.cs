@@ -40,7 +40,9 @@ internal sealed class GameData : IGameData
             row.ClassJobCategory.RowId,
             row.Range,
             row.Recast100ms / 10f,
-            row.MaxCharges);
+            row.MaxCharges,
+            (uint)row.PrimaryCostType,
+            row.PrimaryCostValue);
     }
 
     public KnockbackRow? Knockback(uint knockbackId)

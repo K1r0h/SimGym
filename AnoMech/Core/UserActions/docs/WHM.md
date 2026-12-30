@@ -23,8 +23,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Afflatus Solace | 16531 | ✅ | −1 Lily (cost 57), +1 Blood Lily. |
 | Asylum | 3569 | ✅ | 1911; the area gives 1912 to whoever stands in it. |
 | Stone III | 3568 | ➖ | |
-| Assize | 3571 | ➖ | MP restore not modelled. |
-| Thin Air | 7430 | ✅ | 1217, spent by the next spell that costs MP. |
+| Assize | 3571 | ✅ | Restores 500 MP (5% of max). |
+| Thin Air | 7430 | ✅ | 1217; the next spell that costs MP is free, then the status is spent. UNVERIFIED in game: the status's consumption. |
 | Tetragrammaton | 3570 | ➖ | |
 | Stone IV | 7431 | ➖ | |
 | Divine Benison | 7432 | ✅ | 1218 (barrier). |
@@ -54,5 +54,5 @@ All other traits are potency or native button-swaps → ➖.
 Repose, Esuna, Lucid Dreaming (✅ 1204), Surecast, Rescue — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Healing amounts and MP**.
+- **Healing amounts**.
 - **Asylum's healing boost** has no effect.

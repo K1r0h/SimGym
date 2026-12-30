@@ -20,13 +20,14 @@ public sealed unsafe class UserActions : IUserActions
     // OnAction is the action's RESOLUTION — immediately for an instant cast, on completion for a hard
     // cast, and not at all if the cast is interrupted (a spell resolves when its cast bar finishes, not
     // when it starts). In order: ResetHandler first so every other handler's OnScenarioStart lands on
-    // the reset; CastTimeHandler before JobActionHandler, which clears the statuses it checks; and
-    // JobActionHandler and the state handlers before ActionEffectHandler so their combo-gated logic reads the
-    // pre-advance combo state.
+    // the reset; PlayerManaHandler before JobActionHandler, which clears the Thin Air status it waives
+    // the MP cost with; and JobActionHandler and the state handlers before ActionEffectHandler so their
+    // combo-gated logic reads the pre-advance combo state.
     private readonly List<IUserActionHandler> handlers =
     [
         new ResetHandler(),
         new CastTimeHandler(),
+        new PlayerManaHandler(),
         new JobActionHandler(),
         new HeldActionHandler(),
         new AuraHandler(),

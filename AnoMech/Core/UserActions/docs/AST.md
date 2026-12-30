@@ -54,6 +54,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Role actions
 Repose, Esuna, Rescue, Surecast, Lucid Dreaming (✅ 1204) — ➖. Swiftcast ✅ (167 → next spell instant).
 
+## MP
+The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid Dreaming. No job action restores MP.
+UNVERIFIED in game: the MP bar and greyed-out buttons.
+
 ## Not simulated
 - **Card encoding unconfirmed in-game**: the pull opens with the Astral cards dealt and Umbral Draw next; the direction of `CurrentDraw` is an assumption.
 - **Healing** of Macrocosmos, Horoscope, Synastry and Exaltation.
