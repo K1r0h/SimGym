@@ -488,9 +488,9 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     // The heal's number, all of it: what goes over the max shows too, as in game.
-    internal void ShowHeal(uint actionId, int amount, SimCharacter? source)
+    internal void ShowHeal(uint actionId, int amount, SimCharacter? source, bool critical)
     {
-        if (Health is { Hp: > 0 } && Proxy is { Exists: true } chara) chara.ShowHeal(actionId, amount, source?.Proxy);
+        if (Health is { Hp: > 0 } && Proxy is { Exists: true } chara) chara.ShowHeal(actionId, amount, source?.Proxy, critical);
     }
 
     // Opens or adds to the status's shield bucket; nothing happens while there is no sim HP.

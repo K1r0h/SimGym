@@ -309,7 +309,7 @@ internal sealed class PeerProxy(IBattleCharaProxy inner, PeerSeat seat, Action<P
     public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null) { }
 
     // Real HP is for local runs only: nothing to pass on.
-    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source) => inner.ShowHeal(actionId, amount, source);
+    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical) => inner.ShowHeal(actionId, amount, source, critical);
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {

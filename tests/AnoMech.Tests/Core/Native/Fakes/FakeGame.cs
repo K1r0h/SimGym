@@ -54,6 +54,7 @@ internal sealed class FakeGame
     // Points Natives and Plugin.Framework at this client's fakes.
     public void Activate()
     {
+        AnoMech.Core.UserActions.NumberRolls.Enabled = false;
         Natives.Data = data;
         Natives.BattleCharas = BattleCharas;
         Natives.EventObjects = EventObjects;

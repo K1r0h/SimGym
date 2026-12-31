@@ -22,13 +22,16 @@ internal static class HealModel
         _ => OtherHpPerPotency,
     }));
 
-    // Heals the holder by what they get out of it: all of it shows, over the max or not.
-    public static void Give(SimCharacter holder, int amount, uint actionId, SimCharacter? source)
+    // Heals the holder by what they get out of it: all of it shows, over the max or not. rolls: not for a share of max HP or
+    // of damage dealt.
+    public static void Give(SimCharacter holder, int amount, uint actionId, SimCharacter? source, bool rolls = true)
     {
+        var (factor, critical) = rolls ? NumberRolls.Heal() : (1f, false);
+        amount = (int)(amount * factor);
         if (holder.HasStatus(Rampart)) amount = (int)(amount * 1.15f);
         if (holder.HasStatus(ThrillOfBattle)) amount = (int)(amount * 1.20f);
         holder.HealBy(amount);
-        holder.ShowHeal(actionId, amount, source);
+        holder.ShowHeal(actionId, amount, source, critical);
     }
 }
 
@@ -49,7 +52,7 @@ internal sealed class HealShareEffect(SupportEffects.Recipients who, float share
     public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var member in who(ctx).ToList())
-            if (member.Health is { } health) HealModel.Give(member, (int)(health.MaxHp * share), ctx.ActionId, ctx.Caster);
+            if (member.Health is { } health) HealModel.Give(member, (int)(health.MaxHp * share), ctx.ActionId, ctx.Caster, rolls: false);
     });
 }
 

@@ -367,10 +367,10 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         PacketDispatcherPointers.HandleEffectResultBasicPacket(entityId, &packet, 0);
     }
 
-    // UNVERIFIED: that the client's ScreenLogKind numbers are Dalamud's FlyTextKind ones.
-    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source)
+    // The client's ScreenLogKind numbers are Dalamud's FlyTextKind ones: seen in game for Healing. UNVERIFIED: HealingCrit.
+    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical)
     {
-        const int healing = (int)Dalamud.Game.Gui.FlyText.FlyTextKind.Healing;
+        var healing = (int)(critical ? Dalamud.Game.Gui.FlyText.FlyTextKind.HealingCrit : Dalamud.Game.Gui.FlyText.FlyTextKind.Healing);
         const byte defaultOption = 5;
         var obj = Ptr;
         if (obj == null || amount <= 0) return;

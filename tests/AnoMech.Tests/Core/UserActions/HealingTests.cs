@@ -95,6 +95,20 @@ public class HealingTests
     }
 
     [Test]
+    public void HealsVaryAndSometimesCrit()
+    {
+        var shown = ((FakeBattleChara)Player.Proxy!).ShownHeals;
+        shown.Clear();
+        NumberRolls.Enabled = true;
+        try { for (var i = 0; i < 2000; i++) Press(7541); }
+        finally { NumberRolls.Enabled = false; }
+        var crits = shown.Where(s => s.Amount > 34_800 * 1.3f).ToList();
+        Assert.That(crits.Count, Is.InRange(400, 600));
+        Assert.That(crits.Average(s => s.Amount), Is.EqualTo(34_800 * 1.6).Within(1).Percent);
+        Assert.That(shown.Except(crits).Select(s => s.Amount), Is.All.InRange(33_000, 36_600));
+    }
+
+    [Test]
     public void ClemencyOnAnotherGivesHalfBack()
     {
         var other = Member(PartyRole.MainTank);

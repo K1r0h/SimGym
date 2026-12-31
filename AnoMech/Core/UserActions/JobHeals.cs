@@ -75,7 +75,7 @@ internal static class JobHeals
         if (ctx.Caster.Health is null || Natives.Data.Action(ctx.ActionId) is not { } action) return;
         var caster = ctx.Caster;
         if (caster.HasStatus(Bloodbath) && Damage(ctx) is > 0f and var damage)
-            ctx.OnServer(() => HealModel.Give(caster, (int)(damage * 0.20f), 0, caster));
+            ctx.OnServer(() => HealModel.Give(caster, (int)(damage * 0.20f), 0, caster, rolls: false));
         if (action.ActionCategory == Weaponskill && caster.HasStatus(Bloodwhetting))
             new HealEffect(Self, 400f).Apply(ctx);
         if (action.ActionCategory == Weaponskill && caster.HasStatus(NascentFlash))
