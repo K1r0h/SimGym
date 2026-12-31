@@ -57,7 +57,7 @@ internal static class DamageModel
 
     public static PartyRoleKind RoleOf(PartyRole role) => role.IsTank() ? PartyRoleKind.Tank : role.IsDps() ? PartyRoleKind.Dps : PartyRoleKind.Healer;
 
-    // The target's stood-down reductions: what its active statuses cut from a hit of `type`.
-    public static float Reductions(SimCharacter target, DamageType type)
-        => Reductions(target.ActiveStatuses.Select(Mitigation.Of), type);
+    // What cuts a hit of `type` from this caster: the target's own statuses, and the debuffs on the caster (Reprisal, Feint).
+    public static float Reductions(SimCharacter caster, SimCharacter target, DamageType type)
+        => Reductions(target.ActiveStatuses.Concat(caster is SimEnemy enemy ? enemy.ActsFor.ActiveStatuses : []).Select(Mitigation.Of), type);
 }

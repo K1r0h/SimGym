@@ -213,6 +213,6 @@ public readonly record struct Mitigation(
     public static void SpendShields(SimCharacter target)
     {
         foreach (var status in target.ActiveStatuses)
-            if (!status.FromHealerBot && Of(status).IsShield) StatusReactions.Break(target, status);
+            if (!status.FromBot && Of(status).IsShield) StatusReactions.Break(target, status);
     }
 }

@@ -92,6 +92,9 @@ public sealed class HealerBot(SimWorld world)
 
     public bool Enabled { get; set; }
 
+    // The bots press the fight's party mitigation too (BotMitigation).
+    public bool Mitigates { get; set; } = true;
+
     internal static bool IsActing { get; private set; }
 
     private bool Active => plays && Enabled && world.Health.Active;
@@ -167,7 +170,8 @@ public sealed class HealerBot(SimWorld world)
         foreach (var healer in BotHealers())
         {
             anyHealerAlive = true;
-            var state = StateFor(healer.Role);
+            var role = ((ISimPartyMember)healer).Role;
+            var state = StateFor(role);
             var nextReady = MathF.Min(state.NextGcdAt, state.NextOgcdAt);
             if (now < nextReady)
             {
@@ -188,7 +192,7 @@ public sealed class HealerBot(SimWorld world)
             }
             catch (Exception e)
             {
-                DiagnosticLog.Warn($"[HealerBot] {healer.Role} failed to heal: {e}");
+                DiagnosticLog.Warn($"[HealerBot] {role} failed to heal: {e}");
             }
         }
 
@@ -214,13 +218,13 @@ public sealed class HealerBot(SimWorld world)
         }
     }
 
-    private bool TryAct(SimPartyNpc healer, HealerState state, float now)
+    private bool TryAct(SimCharacter healer, HealerState state, float now)
     {
-        if (!healer.CanAttack || healer.ActionsLocked) return false;
+        if (healer is SimPartyNpc { CanAttack: false } || healer.ActionsLocked) return false;
         var hurt = HurtInRange(healer, HealRange);
         if (hurt.Count == 0) return false;
 
-        var job = (JobId)healer.ClassJob;
+        var job = (JobId)((ISimPartyMember)healer).ClassJob;
         var lowest = hurt[0];
         var lowestRatio = HpRatio(lowest.Health!);
         var aoe = hurt.Count >= 2;
@@ -232,7 +236,7 @@ public sealed class HealerBot(SimWorld world)
         return false;
     }
 
-    private bool TryOgcd(SimPartyNpc healer, HealerState state, JobId job, SimCharacter lowest, float lowestRatio, bool aoe, float now)
+    private bool TryOgcd(SimCharacter healer, HealerState state, JobId job, SimCharacter lowest, float lowestRatio, bool aoe, float now)
     {
         var urgent = lowestRatio < UrgentThreshold;
         var emergency = lowestRatio < EmergencyThreshold;
@@ -285,7 +289,7 @@ public sealed class HealerBot(SimWorld world)
         };
     }
 
-    private bool TryGcd(SimPartyNpc healer, HealerState state, JobId job, SimCharacter lowest, bool aoe, float now)
+    private bool TryGcd(SimCharacter healer, HealerState state, JobId job, SimCharacter lowest, bool aoe, float now)
     {
         var (actionId, target) = aoe
             ? job switch
@@ -305,24 +309,24 @@ public sealed class HealerBot(SimWorld world)
                 _ => (0u, lowest),
             };
         if (actionId == 0) return false;
-        Press(healer, actionId, target);
+        Press((ISimPartyMember)healer, actionId, target);
         state.NextGcdAt = now + GcdCooldown;
         state.NextOgcdAt = MathF.Max(state.NextOgcdAt, now + OgcdLock);
         return true;
     }
 
-    private static bool UseOgcd(SimPartyNpc healer, HealerState state, uint actionId, SimCharacter target, float cooldown, float now, bool spendAddersgall = false)
+    private static bool UseOgcd(SimCharacter healer, HealerState state, uint actionId, SimCharacter target, float cooldown, float now, bool spendAddersgall = false)
     {
         if (now < state.ReadyAt.GetValueOrDefault(actionId)) return false;
         if (spendAddersgall) state.AddersgallCharges--;
-        Press(healer, actionId, target);
+        Press((ISimPartyMember)healer, actionId, target);
         state.ReadyAt[actionId] = now + cooldown;
         state.NextOgcdAt = now + OgcdLock;
         state.NextGcdAt = MathF.Max(state.NextGcdAt, now + OgcdLock);
         return true;
     }
 
-    private static void Press(SimPartyNpc healer, uint actionId, SimCharacter target)
+    internal static void Press(ISimPartyMember healer, uint actionId, SimCharacter target)
     {
         IsActing = true;
         try
@@ -341,10 +345,10 @@ public sealed class HealerBot(SimWorld world)
         return state;
     }
 
-    private IEnumerable<SimPartyNpc> BotHealers()
+    private IEnumerable<SimCharacter> BotHealers()
     {
         foreach (var member in world.Party.ActiveMembers())
-            if (member is SimPartyNpc bot && IsHealer(bot.ClassJob)) yield return bot;
+            if (member is ISimPartyMember { ClassJob: var job } && IsHealer(job) && world.Party.IsBotDriven(member)) yield return member;
     }
 
     private static bool IsHealer(byte classJob)
@@ -357,7 +361,7 @@ public sealed class HealerBot(SimWorld world)
         return false;
     }
 
-    private List<SimCharacter> HurtInRange(SimPartyNpc healer, float range)
+    private List<SimCharacter> HurtInRange(SimCharacter healer, float range)
     {
         var hurt = new List<SimCharacter>();
         foreach (var member in world.Party.ActiveMembers())

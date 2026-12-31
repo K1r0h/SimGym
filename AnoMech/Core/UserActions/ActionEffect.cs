@@ -49,7 +49,7 @@ internal sealed class ActionContext(uint actionId, ulong targetId, SimCharacter 
         // An earlier press's, where this one refreshed it.
         status.Broken = status.Struck = status.RanOut = null;
         status.Worth = worth;
-        status.FromHealerBot = Game.Ai.HealerBot.IsActing;
+        status.FromBot = Game.Ai.HealerBot.IsActing;
         var shield = Mitigation.Of(status);
         if (link is not { Ping: > 0f }) SupportEffects.GrantShield(who, statusId, shield);
         else

@@ -49,6 +49,9 @@ internal sealed class SimHelperPool : ISimObject
         return null;
     }
 
+    // The enemy whose cast the helper carries, null for one that carries none.
+    public SimEnemy? ParentOf(SimEnemy helper) => linkedTo.GetValueOrDefault(helper);
+
     public void Unlink(SimEnemy helper)
     {
         if (linkedTo.Remove(helper)) helper.ActorControl.ClearOwner();

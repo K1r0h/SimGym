@@ -196,6 +196,9 @@ public sealed class SimWorld : ISimObject, IDisposable
         HelperPoolExhausted?.Invoke(action.ActionId);
     }
 
+    // Whose hit it is: the enemy a pooled helper acts for, or the one asked about.
+    internal SimEnemy ActingFor(SimEnemy enemy) => children.Singleton<SimHelperPool>()?.ParentOf(enemy) ?? enemy;
+
     internal void HelperCastCancelled(SimEnemy helper) => children.Singleton<SimHelperPool>()?.Unlink(helper);
 
     // Allocates an EventObject actor in EventObjectManager's 40-slot pool and

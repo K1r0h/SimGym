@@ -50,7 +50,7 @@ internal static class LivingDead
     public static void Hold(SimCharacter target, DamageType type, float required)
     {
         if (!target.HasStatus(Status)) return;
-        var without = target.ActiveStatuses.Where(s => s.StatusId != Status && !s.FromHealerBot).Select(Mitigation.Of);
+        var without = target.ActiveStatuses.Where(s => s.StatusId != Status && !s.FromBot).Select(Mitigation.Of);
         if (Mitigation.Effective(without, type, DamageCheck.IsTank(target)) >= required) return;
         target.RemoveStatus(Status);
         target.AddStatus(WalkingDead, WalkingSeconds);

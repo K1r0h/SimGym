@@ -21,7 +21,12 @@ public class FruP1HealthTests
             WriteArtifactsOnFailure = false,
             StopAt = stopAt,
             Takeovers = takeovers ?? [],
-            Probe = probe,
+            // The numbers are the bare hits': nobody mitigates for the party.
+            Probe = p =>
+            {
+                p.World.HealerBot.Mitigates = false;
+                probe?.Invoke(p);
+            },
             Configure = configure,
         });
 

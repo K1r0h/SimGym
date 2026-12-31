@@ -53,11 +53,11 @@ internal static class DamageCheck
         return null;
     }
 
-    // Only a human's own statuses (and non-HealerBot party buffs) are checked: a bot always passes. Spends the target's shields.
+    // Only a human's own statuses (not what a bot gave them) are checked: a bot always passes. Spends the target's shields.
     private static bool Survives(SimCharacter target, SimParty party, float requiredMitigation, DamageType type)
     {
         if (requiredMitigation <= 0f || !ChecksMitigation(target, party)) return true;
-        var held = target.ActiveStatuses.Where(s => !s.FromHealerBot).Select(Mitigation.Of);
+        var held = target.ActiveStatuses.Where(s => !s.FromBot).Select(Mitigation.Of);
         var effective = Mitigation.Effective(held, type, IsTank(target));
         var survives = effective >= requiredMitigation - 0.0005f;
         if (survives) LivingDead.Hold(target, type, requiredMitigation);

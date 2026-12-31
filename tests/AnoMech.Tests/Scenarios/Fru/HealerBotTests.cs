@@ -28,6 +28,7 @@ public class HealerBotTests
             Probe = p =>
             {
                 // Human tank during both opener hits (no mitigation pressed); strat handles dodge steps between cones.
+                p.World.HealerBot.Mitigates = false;
                 DebugBotControl.Enabled = !(p.Time is >= 11.8f and <= 12.15f || p.Time is >= 14.12f and <= 14.25f);
                 if (p.Member(PartyRole.OffTank) is not { Health: { } health }) return;
                 maxHp = health.MaxHp;
@@ -66,6 +67,7 @@ public class HealerBotTests
             StopAt = 22f,
             Probe = p =>
             {
+                p.World.HealerBot.Mitigates = false;
                 DebugBotControl.Enabled = !(p.Time is >= 11.8f and <= 12.15f || p.Time is >= 14.12f and <= 14.25f);
                 p.Game.GodMode = true;
                 p.World.HealerBot.Enabled = false;
@@ -102,7 +104,7 @@ public class HealerBotTests
     public void EveryHealerJobHealsLowestTargetAndResetsOnClearRunState(JobId healerJob)
     {
         var fake = FakeGame.Install();
-        fake.UserActions.Enabled = false;
+        fake.UserActions.Enabled = true;
         DebugBotControl.Enabled = false;
         fake.BattleCharas.Player.MaxHealth = DoppelHealth.TankMaxHealth;
         fake.BattleCharas.Player.Health = DoppelHealth.TankMaxHealth;

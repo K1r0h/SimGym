@@ -454,6 +454,9 @@ public sealed class SimEnemy : SimNpc
     // No boss's or mechanic's: the zone's pooled helpers and the like, there for the whole run.
     internal bool IsFixture { get; init; }
 
+    // Whose statuses count for what this one deals: a helper's hits are its parent's.
+    internal SimEnemy ActsFor => world.ActingFor(this);
+
     // Whatever it was doing comes to nothing, a hit already on its way included.
     internal void CallOffActions()
     {

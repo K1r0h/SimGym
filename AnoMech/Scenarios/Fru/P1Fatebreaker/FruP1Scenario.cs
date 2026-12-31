@@ -63,6 +63,7 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
         towers = parts.HasFlag(FruP1Parts.Towers) ? new FruP1Towers(stage, state) : null;
         towers?.Schedule();
+        BotMitigation.Schedule(world, startsAt, FruP1Mitigation.Plan, () => stage.Fatebreaker);
     }
 
     public void OnCountdown(SimWorld world, float pullsIn)

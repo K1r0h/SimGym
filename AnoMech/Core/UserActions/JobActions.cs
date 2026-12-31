@@ -945,7 +945,7 @@ internal static unsafe class JobActions
     // player's own module off: the party's real HP only moves if the bots' heals and shields land.
     public static void ApplyEffects(SimCharacter caster, uint actionId, ulong targetId, System.Random rng)
     {
-        if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId) && !(EnemyActions.DamageModel.Active && caster is SimPartyNpc)) return;
+        if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId) && !(EnemyActions.DamageModel.Active && Plugin.Game?.World.Party.IsBotDriven(caster) == true)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
         if (!TryGetEffects(actionId, out var effects)) return;
