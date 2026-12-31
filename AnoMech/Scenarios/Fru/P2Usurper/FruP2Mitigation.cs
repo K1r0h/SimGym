@@ -11,8 +11,9 @@ internal static class FruP2Mitigation
     private const uint Reprisal = 7535, Feint = 7549, Addle = 7560, Troubadour = 7405;
     private const uint ShakeItOff = 7388, DivineVeil = 3540, Holmgang = 43, HallowedGround = 30;
     private const uint Rampart = 7531, ThrillOfBattle = 40, Bloodwhetting = 25751, Bulwark = 22, HolySheltron = 25746;
-    private const uint Plenary = 7433, Temperance = 16536, DivineCaress = 37011;
+    private const uint Plenary = 7433, Temperance = 16536, MedicaIII = 37010;
     private const uint SacredSoil = 188, DivineBenison = 7432, FeyIllumination = 16538, Concitation = 37013, Expedient = 25868;
+    private const uint Recitation = 16542, Adloquium = 185, DeploymentTactics = 3585;
 
     private static readonly PlannedMitigation[] Plan =
     [
@@ -29,11 +30,14 @@ internal static class FruP2Mitigation
         new(28f, JobId.WhiteMage, Plenary),
         new(28.5f, JobId.Scholar, SacredSoil),
 
-        // Sinbound Holy: the shield before the knockback splits them up
-        new(44.5f, JobId.Scholar, Concitation),
-        new(47f, JobId.Bard, Troubadour),
+        // Sinbound Holy: a critical shield, spread to everyone. All of it before the knockback puts half the party out of reach.
+        new(45f, JobId.Scholar, Recitation),
+        new(45.3f, JobId.Scholar, Adloquium),
+        new(45.9f, JobId.Scholar, DeploymentTactics),
+        new(46.5f, JobId.Scholar, Expedient),
+        new(46.5f, JobId.Bard, Troubadour),
+        new(49.5f, JobId.WhiteMage, MedicaIII),
         new(52f, JobId.WhiteMage, DivineBenison),
-        new(48.5f, JobId.Scholar, Expedient),
 
         // Hallowed Ray
         new(72.5f, JobId.Paladin, Reprisal),
@@ -64,7 +68,10 @@ internal static class FruP2Mitigation
         new(125f, JobId.Scholar, Concitation),
 
         // Powerful Light, and the second Banish
-        new(139.5f, JobId.Scholar, Concitation),
+        new(138f, JobId.WhiteMage, MedicaIII),
+        new(138.5f, JobId.Scholar, Recitation),
+        new(139f, JobId.Scholar, Adloquium),
+        new(140f, JobId.Scholar, DeploymentTactics),
         new(140.5f, JobId.Paladin, DivineVeil),
         new(141.5f, JobId.Bard, Troubadour),
         new(150.5f, JobId.Scholar, SacredSoil),

@@ -29,8 +29,19 @@ public class FruP2HealthTests
         var run = Run(265f, strat: strat, seed: seed);
         Assert.That(run.Failure, Is.Null);
         Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(264f));
-        // JP's Holy stacks leave little: one may fall there and be raised.
-        Assert.That(run.Deaths, Has.Count.LessThanOrEqualTo(strat == 1 ? 1 : 0), run.ToString);
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+    }
+
+    // Pressed after Heavenly Strike it would miss the half thrown the other way.
+    [Test]
+    public void TheShieldForSinboundHolyReachesBothGroups([Values(0, 1, 2)] int strat)
+    {
+        var covered = 0;
+        Run(50f, p =>
+        {
+            if (p.Crossed(49f)) covered = Enum.GetValues<PartyRole>().Count(role => p.Member(role)!.HasStatus(297) && p.Member(role)!.HasStatus(2711));
+        }, strat);
+        Assert.That(covered, Is.EqualTo(8));
     }
 
     // Unmitigated it is more than a damage dealer has.
