@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios.Fru.P2Usurper;
 
 namespace AnoMech.Scenarios.Fru.P2MirrorMirror;
@@ -28,6 +29,7 @@ public sealed class FruP2MirrorMirrorScenario : IScenario
         world.Events.Add(0f, () => stage.SpawnLightUsurper(new Placement(Vector3.Zero, 0f)));
         world.Events.Add(0.6f, stage.TakeUpTheBattlePose);
         new FruP2MirrorMirror(stage, state).Schedule();
+        FruP2Mitigation.Schedule(stage, FruP2MirrorMirror.PhaseStart, until: FruP2LightRampant.PhaseStart);
         FruP2Interludes.ScheduleAutoAttacks(stage, FruP2MirrorMirror.PhaseStart, until: FruP2MirrorMirror.PhaseStart + FruP2MirrorMirror.BanishAt);
     }
 }

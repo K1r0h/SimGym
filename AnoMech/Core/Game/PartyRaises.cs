@@ -77,11 +77,11 @@ public sealed class PartyRaises(SimWorld world)
     private readonly Dictionary<SimPartyNpc, float> failedAt = [];
     private readonly HashSet<SimPartyNpc> walkingOff = [];
 
-    // seconds: on the run's own clock. Passed ones are skipped.
+    // seconds: from now. Passed ones are skipped.
     internal void Gap(float seconds, float arenaRadius)
     {
         if (seconds < 0f) return;
-        gaps.Add(seconds);
+        gaps.Add(world.Events.Elapsed + seconds);
         world.Events.AddLasting(Judging.None, seconds, () => WalkOff(arenaRadius));
     }
 
@@ -93,7 +93,8 @@ public sealed class PartyRaises(SimWorld world)
     {
         if (!Active || actionId is null or SimCharacterDeathExtensions.Environment || who is not SimPartyNpc bot || failed.Contains(bot)) return false;
         if (bot.Health is not { Hp: > 0 } state || world.BotFaults.HumanCaused(bot)) return false;
-        if (!gaps.Any(at => at > world.Events.Elapsed)) return false;
+        // An enrage is the end for everyone.
+        if (world.Damage.Missed || !gaps.Any(at => at > world.Events.Elapsed)) return false;
         failed.Add(bot);
         failedAt[bot] = world.Events.Elapsed;
         var left = Math.Min(state.Hp, (uint)(state.MaxHp * LeftWithShare));

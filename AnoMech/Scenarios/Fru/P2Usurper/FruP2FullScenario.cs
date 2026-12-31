@@ -38,6 +38,7 @@ public sealed class FruP2FullScenario : IScenario
 
         var stage = new FruP2Stage(world, puller: ai?.Puller ?? PartyRole.OffTank);
         new FruP2Interludes(stage, state).Schedule();
+        FruP2Mitigation.Schedule(stage);
         world.Events.Add(Judging.None, FruP2DiamondDust.PhaseStart, () => (diamondDust = new FruP2DiamondDust(stage, state.DiamondDust)).Schedule());
         world.Events.Add(Judging.None, FruP2MirrorMirror.PhaseStart, () => new FruP2MirrorMirror(stage, state.MirrorMirror).Schedule());
         world.Events.Add(Judging.None, FruP2LightRampant.PhaseStart, () =>

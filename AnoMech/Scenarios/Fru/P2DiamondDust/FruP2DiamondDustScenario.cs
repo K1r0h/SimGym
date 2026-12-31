@@ -30,6 +30,7 @@ public sealed class FruP2DiamondDustScenario : IScenario
         world.Events.Add(0f, () => stage.SpawnUsurper(new Placement(Vector3.Zero, 0f)));
         diamondDust = new FruP2DiamondDust(stage, state);
         diamondDust.Schedule();
+        FruP2Mitigation.Schedule(stage, FruP2DiamondDust.PhaseStart, until: FruP2Interludes.HallowedRayAt - 8f);
     }
 
     public void OnActionResolved(ActionResolved resolved) => diamondDust.OnActionResolved(resolved);
