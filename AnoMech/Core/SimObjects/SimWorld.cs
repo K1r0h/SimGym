@@ -136,6 +136,20 @@ public sealed class SimWorld : ISimObject, IDisposable
         return enemy;
     }
 
+    // In place of the one before.
+    internal SimPet? SpawnPet(uint baseId, uint nameId)
+    {
+        DismissPet();
+        var pet = SimPet.Spawn(baseId, nameId, this);
+        if (pet != null) children.Add(pet);
+        return pet;
+    }
+
+    internal void DismissPet()
+    {
+        foreach (var pet in children.OfType<SimPet>().ToList()) pet.Despawn();
+    }
+
     // One that no phase takes with it as it ends.
     internal SimEnemy? SpawnFixture(EnemySpawnConfig config)
     {

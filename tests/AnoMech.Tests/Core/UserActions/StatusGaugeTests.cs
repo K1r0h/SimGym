@@ -146,6 +146,31 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
     }
 
     [Test]
+    public void APetArrivesFollowsAndMakesWayForTheNext()
+    {
+        var carbuncle = game.World.SpawnPet(PetHandler.Carbuncle.BaseId, PetHandler.Carbuncle.NameId);
+        Assert.That(carbuncle, Is.Not.Null);
+        for (var i = 0; i < 30; i++) fake.Frame(Frame, game.Tick);
+        Player.SetPosition(Player.Position + new System.Numerics.Vector3(8f, 0f, 0f));
+        for (var t = 0f; t < 4f; t += Frame) fake.Frame(Frame, game.Tick);
+        Assert.That(System.Numerics.Vector3.Distance(carbuncle!.Position, Player.Position), Is.LessThan(4f));
+        Assert.That(game.World.Party.ActiveMembers().Count(), Is.EqualTo(8), "no party member");
+        var seraph = game.World.SpawnPet(PetHandler.Seraph.BaseId, PetHandler.Seraph.NameId);
+        fake.Frame(Frame, game.Tick);
+        Assert.That(game.World.Children.OfType<SimPet>().Where(p => p.IsActive), Is.EqualTo(new[] { seraph }));
+        game.World.DismissPet();
+        fake.Frame(Frame, game.Tick);
+        Assert.That(game.World.Children.OfType<SimPet>(), Is.Empty);
+    }
+
+    // The ids the client's own checks for the trance buttons want.
+    [TestCase(7427u, 10)]
+    [TestCase(25831u, 14)]
+    [TestCase(36992u, 46)]
+    [TestCase(16545u, 15)]
+    public void ASummonChangesThePetsEntry(uint action, int pet) => Assert.That(PetHandler.CalledBy(action)?.Id, Is.EqualTo((byte)pet));
+
+    [Test]
     public void SpeedBuffsMultiply()
     {
         Assert.That(HasteHandler.Of(_ => false), Is.EqualTo(100));

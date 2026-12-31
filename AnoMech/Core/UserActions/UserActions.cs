@@ -37,6 +37,7 @@ public sealed unsafe class UserActions : IUserActions
         new ScholarStateHandler(),
         new BlackMageStateHandler(),
         new SummonerStateHandler(),
+        new PetHandler(),
         new AstrologianStateHandler(),
         new MonkStateHandler(),
         new PictomancerStateHandler(),
