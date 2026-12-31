@@ -45,8 +45,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
         castGrantsDualcast = OnPress(actionType, actionId);
     }
 
-    // Whether the client shortens casts and recasts by itself under a granted Presence of Mind, Circle of Power
-    // or Inspiration can only be read off a live one.
+    // Whether HasteHandler's speed reaches the client can only be read off a live cast.
     private static unsafe void LogSpeed(ActionType actionType, uint actionId)
         => DiagnosticLog.Info($"[CastTime] {actionId}: cast {ActionManager.GetAdjustedCastTime(actionType, actionId)} ms, recast {ActionManager.GetAdjustedRecastTime(actionType, actionId)} ms, "
                               + $"hastened by [{string.Join(", ", Plugin.Game?.Player?.ActiveStatuses.Select(s => s.StatusId).Where(HasteStatuses.Contains) ?? [])}].");

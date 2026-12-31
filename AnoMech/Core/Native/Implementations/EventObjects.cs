@@ -27,7 +27,7 @@ internal sealed unsafe class EventObjects : IEventObjects
     {
         var packet = new SpawnObjectPacket
         {
-            ObjectKind = 7, // EventObject
+            ObjectKind = config.ObjectKind,
             // Retail sends 4 or 5 here, not the 0/1 that IsTargetable assumes.
 #pragma warning disable CS0618
             TargetableStatus = config.TargetableStatus,

@@ -72,10 +72,10 @@ internal static class SupportEffects
 
     // The caster's own status keeps up an area that gives another every few seconds to the party inside.
     // endsTogether: the given one goes as the caster's own runs out, not some seconds later.
-    public static IActionEffect Area(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows = false, bool selfOnly = false, ushort? param = null, bool endsTogether = false)
-        => new AreaEffect(ownStatus, duration, givenStatus, range, follows, selfOnly, param, endsTogether);
+    public static IActionEffect Area(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows = false, bool selfOnly = false, ushort? param = null, bool endsTogether = false, uint circle = 0)
+        => new AreaEffect(ownStatus, duration, givenStatus, range, follows, selfOnly, param, endsTogether, circle);
 
-    private sealed class AreaEffect(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows, bool selfOnly, ushort? param, bool endsTogether) : IActionEffect
+    private sealed class AreaEffect(ushort ownStatus, float duration, ushort givenStatus, float range, bool follows, bool selfOnly, ushort? param, bool endsTogether, uint circle) : IActionEffect
     {
         private const float GivenSeconds = 5f;
 
@@ -86,11 +86,22 @@ internal static class SupportEffects
             {
                 var own = duration > 0f ? ctx.Grant(ctx.Caster, ownStatus, duration, param) : ctx.Caster.FindStatus(ownStatus);
                 if (own is null) return;
+                void GiveTo(SimCharacter member) => member.AddStatus(givenStatus, endsTogether ? MathF.Min(GivenSeconds, own.RemainingTime) : GivenSeconds);
+                bool Inside() => ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range).Contains(ctx.Caster);
+                // Circle of Power and Inspiration come on the way in and go on the way out (from logs), renewed in between.
+                var inside = ctx.Caster.HasStatus(givenStatus);
+                var drawn = circle != 0 ? GroundCircles.Place(circle, at, range, ctx.Caster) : null;
                 AuraHandler.Start(own, () =>
                 {
                     foreach (var member in ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range))
-                        if (!selfOnly || member == ctx.Caster) member.AddStatus(givenStatus, endsTogether ? MathF.Min(GivenSeconds, own.RemainingTime) : GivenSeconds);
-                });
+                        if (!selfOnly || member == ctx.Caster) GiveTo(member);
+                }, !selfOnly ? null : () =>
+                {
+                    var now = Inside();
+                    if (now && !inside) GiveTo(ctx.Caster);
+                    else if (!now && inside) ctx.Caster.RemoveStatus(givenStatus);
+                    inside = now;
+                }, ended: () => drawn?.Despawn());
             });
         }
     }

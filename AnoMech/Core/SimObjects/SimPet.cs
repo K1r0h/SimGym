@@ -1,0 +1,33 @@
+using System;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Geometry;
+using AnoMech.Core.Game.Motion;
+using AnoMech.Core.Native.Interfaces;
+
+namespace AnoMech.Core.SimObjects;
+
+// The player's own Carbuncle or faerie: it keeps by them and does nothing else. No part of the party, and no enemy.
+public sealed class SimPet : SimNpc
+{
+    private const float Reach = 2.5f, Speed = 7f, TurnSpeed = MathF.PI * 8f / 3f;
+
+    public uint BNpcBaseId { get; }
+
+    private SimPet(IBattleCharaProxy proxy, uint baseId, SimWorld world)
+        : base(proxy, world.Coordinates,
+            self => new SimulatedMotion(() => self.Proxy, world.Coordinates, self.ActorControl, ObstacleField.Empty, TurnSpeed, npc: true))
+        => BNpcBaseId = baseId;
+
+    internal static SimPet? Spawn(uint baseId, uint nameId, SimWorld world)
+    {
+        if (world.Party.Player is not { } player || !Natives.BattleCharas.LocalPlayer.Exists) return null;
+        var at = new Placement(player.Position + new System.Numerics.Vector3(1.5f, 0f, 1.5f), player.Rotation);
+        var config = new EnemySpawnConfig(baseId, nameId, Level: world.DutyLevel, EnemyList: EnemyListMode.Never, Engaged: false, IsHostile: false,
+            Placement: at, IsPlayersPet: true);
+        if (Natives.BattleCharas.SpawnBattleNpcFromPacket(config, world.Coordinates.ToGlobal(at), out var entityId) is not { } chara) return null;
+        var pet = new SimPet(chara, baseId, world);
+        pet.BeginPacketSpawn(entityId, at);
+        ((SimulatedMotion)pet.Motion).Follow(player, Speed, Reach);
+        return pet;
+    }
+}

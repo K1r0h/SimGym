@@ -118,6 +118,11 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         common.ObjectKind = ObjectKind.BattleNpc;
         common.SubKind = (byte)BattleNpcSubKind.Combatant;
         common.Battalion = config.IsHostile ? HostileBattalion : FriendlyBattalion;
+        if (config.IsPlayersPet)
+        {
+            common.SubKind = (byte)BattleNpcSubKind.Pet;
+            common.OwnerId = BattleCharaProxy.LocalPlayer.EntityId;
+        }
         common.Level = config.Level;
         common.ModelAttributeFlags = config.InitialModeAttributeFlags ?? 0;
         common.ModelState = config.ModelState;

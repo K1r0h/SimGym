@@ -230,4 +230,24 @@ public unsafe class PlayerComboTests
         combo->Combo.Timer = 0f;
         Assert.That(Continuation(Drakesbane), Is.False);
     }
+
+    // -- Red Mage's enchanted melee, by the ids in the server's combo marker --
+
+    [TestCase(7527u, 7528u, 7504u)]
+    [TestCase(45960u, 45961u, 7504u)]
+    [TestCase(7528u, 7529u, 7512u)]
+    [TestCase(45961u, 45962u, 7512u)]
+    public void EnchantedMeleeIsNamedAsThePlainOneAndStillLeadsOn(uint pressed, uint next, uint named)
+    {
+        Assert.That(PlayerCombo.MarkerOf(pressed), Is.EqualTo(named));
+        combo->Combo.Action = PlayerCombo.MarkerOf(pressed);
+        combo->Combo.Timer = 10f;
+        Assert.That(Continuation(next), Is.True);
+    }
+
+    [TestCase(7529u)]
+    [TestCase(45962u)]
+    [TestCase(RaidenThrust)]
+    [TestCase(7526u)]
+    public void OthersAreNamedAsThemselves(uint action) => Assert.That(PlayerCombo.MarkerOf(action), Is.EqualTo(action));
 }

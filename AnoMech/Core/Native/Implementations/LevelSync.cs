@@ -129,7 +129,7 @@ internal sealed unsafe class LevelSync
         PacketDispatcherPointers.HandleStatusEffectListDoublePacket(player->EntityId, &packet, 0);
     }
 
-    private static PlayerStatsPacket ReadPlayerStats()
+    internal static PlayerStatsPacket ReadPlayerStats()
     {
         var packet = new PlayerStatsPacket();
         var playerState = &UIState.Instance()->PlayerState;
@@ -151,7 +151,7 @@ internal sealed unsafe class LevelSync
         return packet;
     }
 
-    private static int? PacketIndex(uint baseParamId)
+    internal static int? PacketIndex(uint baseParamId)
     {
         if (!Plugin.DataManager.GetExcelSheet<BaseParam>().TryGetRow(baseParamId, out var row)) return null;
         int index = row.PacketIndex;

@@ -126,6 +126,20 @@ public sealed class SimWorld : ISimObject, IDisposable
         return enemy;
     }
 
+    // In place of the one before.
+    internal SimPet? SpawnPet(uint baseId, uint nameId)
+    {
+        DismissPet();
+        var pet = SimPet.Spawn(baseId, nameId, this);
+        if (pet != null) children.Add(pet);
+        return pet;
+    }
+
+    internal void DismissPet()
+    {
+        foreach (var pet in children.OfType<SimPet>().ToList()) pet.Despawn();
+    }
+
     // One that no phase takes with it as it ends.
     internal SimEnemy? SpawnFixture(EnemySpawnConfig config)
     {
@@ -156,7 +170,7 @@ public sealed class SimWorld : ISimObject, IDisposable
                     tether.Despawn();
                     break;
                 // Those of the territory's own layout are scenery.
-                case SimEventObject { IsActive: true, SpawnConfig.LayoutId: 0 } thing:
+                case SimEventObject { IsActive: true, SpawnConfig: { LayoutId: 0, ObjectKind: EventObjectSpawnConfig.EventObject } } thing:
                     thing.DirectorEObjMod(VoidzoneFades);
                     Events.AddLasting(VoidzoneFadeSeconds, thing.Despawn);
                     break;

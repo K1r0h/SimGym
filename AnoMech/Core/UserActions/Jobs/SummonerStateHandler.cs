@@ -9,9 +9,10 @@ namespace AnoMech.Core.UserActions.Jobs;
 // two Aetherflow-stack bits. The Favor/Trance/Arcanum statuses are granted by the JobActions data
 // table already — this only writes the SummonerGauge struct.
 //
-// Attunement is a packed byte: AttunementType = Attunement & 3, AttunementCount = Attunement >> 2,
-// so a write is (count << 2) | type. The AetherFlags summon-state bits (Phoenix / Solar) form a
-// 2-bit field (bits 2-3); on trance expiry they clear back to the default Bahamut state.
+// Attunement is a packed byte: AttunementType = Attunement & 3, AttunementCount = Attunement >> 2.
+//
+// From the client's code: it runs both timers down itself, and bits 2-3 of the AetherFlags say which demi-summon is up
+// while the timer runs and which comes next once it doesn't (bit 3 Solar Bahamut, else bit 2 Phoenix, else Bahamut).
 internal sealed unsafe class SummonerStateHandler : IUserActionHandler
 {
     // Attunement type codes (Attunement & 3). Ordered Fire/Earth/Wind = Ifrit/Titan/Garuda,
@@ -20,11 +21,43 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
     private const byte Earth = 2;  // VERIFY in-game: Titan == type 2
     private const byte Wind = 3;   // VERIFY in-game: Garuda == type 3
 
-    // Bits 2-3: which demi-summon is active (0 = Bahamut/Dreadwyrm). Cleared when SummonTimer expires.
+    // Bits 2-3: which demi-summon is up, or comes next.
     private const AetherFlags SummonState = AetherFlags.PhoenixPrimed | AetherFlags.SolarBahamutFirstPrimed;
 
     // Ruby, Topaz and Emerald Arcanum: each elemental can be summoned once after every demi-summon.
     private const AetherFlags Arcana = AetherFlags.IfritReady | AetherFlags.TitanReady | AetherFlags.GarudaReady;
+
+    private const int SolarBahamutLevel = 100, PhoenixLevel = 80;
+
+    // The demi-summon whose trance runs; null outside one.
+    private AetherFlags? running;
+
+    // The one after `state`. UNVERIFIED: which of the two Solar Bahamuts Bahamut comes after; the client doesn't tell them apart.
+    internal static AetherFlags After(AetherFlags state, int level)
+    {
+        if (level < PhoenixLevel) return AetherFlags.None;
+        if (level < SolarBahamutLevel) return state == AetherFlags.None ? AetherFlags.PhoenixPrimed : AetherFlags.None;
+        return state switch
+        {
+            AetherFlags.SolarBahamutFirstPrimed => AetherFlags.None,
+            AetherFlags.None => AetherFlags.SolarBahamutSecondPrimed,
+            AetherFlags.SolarBahamutSecondPrimed => AetherFlags.PhoenixPrimed,
+            _ => AetherFlags.SolarBahamutFirstPrimed,
+        };
+    }
+
+    // A pull at level 100 opens with Solar Bahamut.
+    internal static AetherFlags First(int level) => level < SolarBahamutLevel ? AetherFlags.None : AetherFlags.SolarBahamutFirstPrimed;
+
+    private static int Level => Plugin.Game?.World.DutyLevel ?? SolarBahamutLevel;
+
+    public void OnScenarioStart()
+    {
+        running = null;
+        if (PlayerJob.Current != JobId.Summoner) return;
+        using var edit = JobGaugeEdit.Begin();
+        if (edit.Gauge != null) edit.Gauge->Summoner.AetherFlags = First(Level);
+    }
 
     public void OnAction(ActionType actionType, uint actionId)
     {
@@ -43,8 +76,10 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
                 Trance(g, AetherFlags.None); break;
             case 25831: // Summon Phoenix
                 Trance(g, AetherFlags.PhoenixPrimed); break;
-            case 36992: // Summon Solar Bahamut
-                Trance(g, AetherFlags.SolarBahamutSecondPrimed); break;  // VERIFY in-game: solar sets both bits (value 12)
+            case 36992: // Summon Solar Bahamut: the one that was primed
+                Trance(g, (g->AetherFlags & SummonState) == AetherFlags.SolarBahamutSecondPrimed
+                    ? AetherFlags.SolarBahamutSecondPrimed : AetherFlags.SolarBahamutFirstPrimed);
+                break;
 
             // Elemental summons → set attunement (type + count) and refresh its 30s timer.
             // Ifrit grants 2, Titan/Garuda grant 4. Base + level-90 "II" ids both resolve here.
@@ -80,23 +115,21 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
         if (jgm == null) return;
         var g = &jgm->Summoner;
 
-        var step = (int)(deltaSeconds * 1000f);
-        if (g->SummonTimer > 0)
+        if (running is { } over && g->SummonTimer == 0)
         {
-            var t = g->SummonTimer - step;
-            if (t <= 0) { g->SummonTimer = 0; g->AetherFlags &= ~SummonState; }
-            else g->SummonTimer = (ushort)t;
+            running = null;
+            g->AetherFlags = (g->AetherFlags & ~SummonState) | After(over, Level);
         }
-        if (g->AttunementTimer > 0)
+        if (g->AttunementTimer == 0 && g->AttunementCount > 0)
         {
-            var t = g->AttunementTimer - step;
-            if (t <= 0) { g->AttunementTimer = 0; g->AttunementCount = 0; g->AttunementType = 0; }
-            else g->AttunementTimer = (ushort)t;
+            g->AttunementCount = 0;
+            g->AttunementType = 0;
         }
     }
 
-    private static void Trance(SummonerGauge* g, AetherFlags state)
+    private void Trance(SummonerGauge* g, AetherFlags state)
     {
+        running = state;
         g->SummonTimer = 15000;
         g->AetherFlags = (g->AetherFlags & ~SummonState) | state | Arcana;
     }

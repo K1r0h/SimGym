@@ -2,9 +2,11 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Core.UserActions.Jobs;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Tests;
 
@@ -112,6 +114,107 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
             areas.OnTick(Frame);
             if (t > 0.1f && MathF.Abs(t - 20f) > 0.1f) Assert.That((Player.HasStatus(lines), Player.HasStatus(circle)), Is.EqualTo((t < 20f, t < 20f)), $"at {t:F2}s");
         }
+    }
+
+    // Ley Lines; Starry Muse is the same effect, but its press needs the client's sheets.
+    [TestCase(3573u, 738, 3f)]
+    public void ACirclesBuffComesAndGoesWithTheStep(uint action, int buff, float radius)
+    {
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        var home = Player.Position;
+        Press(action);
+        void Step(float away)
+        {
+            Player.SetPosition(home + new System.Numerics.Vector3(away, 0f, 0f));
+            Player.Tick(Frame);
+            areas.OnTick(Frame);
+        }
+        for (var t = 0f; t < 1f; t += Frame) Step(0f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.True);
+        Step(radius + 2f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.False, "at once on the way out");
+        for (var t = 0f; t < 4f; t += Frame) Step(radius + 2f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.False);
+        Step(0f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.True, "at once on the way in");
+        for (var t = 0f; t < 8f; t += Frame)
+        {
+            Step(0f);
+            Assert.That(Player.HasStatus((ushort)buff), Is.True, "renewed while inside");
+        }
+    }
+
+    [Test]
+    public void LeyLinesAreDrawnUntilTheyEndAndRetraceMovesThem()
+    {
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        List<SimEventObject> Drawn() => game.World.Children.OfType<SimEventObject>().Where(o => o.IsActive && o.EObjRowId == GroundCircles.LeyLines).ToList();
+        var first = Player.Position;
+        Press(3573);
+        Assert.That(Drawn().Single().Position, Is.EqualTo(first));
+        Assert.That(Drawn().Single().SpawnConfig.Radius, Is.EqualTo(3f));
+        Player.SetPosition(first + new System.Numerics.Vector3(7f, 0f, 0f));
+        Press(36988);
+        Assert.That(Drawn().Single().Position, Is.EqualTo(Player.Position), "moved, not doubled");
+        for (var t = 0f; t < 20.2f; t += Frame)
+        {
+            Player.Tick(Frame);
+            areas.OnTick(Frame);
+        }
+        Assert.That(Drawn(), Is.Empty);
+    }
+
+    [Test]
+    public void APetArrivesFollowsAndMakesWayForTheNext()
+    {
+        var carbuncle = game.World.SpawnPet(PetHandler.Carbuncle.BaseId, PetHandler.Carbuncle.NameId);
+        Assert.That(carbuncle, Is.Not.Null);
+        for (var i = 0; i < 30; i++) fake.Frame(Frame, game.Tick);
+        Player.SetPosition(Player.Position + new System.Numerics.Vector3(8f, 0f, 0f));
+        for (var t = 0f; t < 4f; t += Frame) fake.Frame(Frame, game.Tick);
+        Assert.That(System.Numerics.Vector3.Distance(carbuncle!.Position, Player.Position), Is.LessThan(4f));
+        Assert.That(game.World.Party.ActiveMembers().Count(), Is.EqualTo(8), "no party member");
+        var seraph = game.World.SpawnPet(PetHandler.Seraph.BaseId, PetHandler.Seraph.NameId);
+        fake.Frame(Frame, game.Tick);
+        Assert.That(game.World.Children.OfType<SimPet>().Where(p => p.IsActive), Is.EqualTo(new[] { seraph }));
+        game.World.DismissPet();
+        fake.Frame(Frame, game.Tick);
+        Assert.That(game.World.Children.OfType<SimPet>(), Is.Empty);
+    }
+
+    // The ids the client's own checks for the trance buttons want.
+    [TestCase(7427u, 10)]
+    [TestCase(25831u, 14)]
+    [TestCase(36992u, 46)]
+    [TestCase(16545u, 15)]
+    public void ASummonChangesThePetsEntry(uint action, int pet) => Assert.That(PetHandler.CalledBy(action)?.Id, Is.EqualTo((byte)pet));
+
+    [Test]
+    public void SpeedBuffsMultiply()
+    {
+        Assert.That(HasteHandler.Of(_ => false), Is.EqualTo(100));
+        Assert.That(HasteHandler.Of(s => s == 738), Is.EqualTo(85));
+        Assert.That(HasteHandler.Of(s => s == 157), Is.EqualTo(80));
+        Assert.That(HasteHandler.Of(s => s == 3689), Is.EqualTo(100), "the client does Inspiration itself");
+    }
+
+    [Test]
+    public void DemiSummonsComeInTurn()
+    {
+        const AetherFlags bahamut = AetherFlags.None, phoenix = AetherFlags.PhoenixPrimed;
+        static string Name(AetherFlags f) => (f & AetherFlags.SolarBahamutFirstPrimed) != 0 ? "Solar" : f == phoenix ? "Phoenix" : f == bahamut ? "Bahamut" : "?";
+        string Turns(int at)
+        {
+            var state = SummonerStateHandler.First(at);
+            var names = new List<string>();
+            for (var i = 0; i < 5; i++) { names.Add(Name(state)); state = SummonerStateHandler.After(state, at); }
+            return string.Join(" ", names);
+        }
+        Assert.That(Turns(100), Is.EqualTo("Solar Bahamut Solar Phoenix Solar"));
+        Assert.That(Turns(80), Is.EqualTo("Bahamut Phoenix Bahamut Phoenix Bahamut"));
+        Assert.That(Turns(70), Is.EqualTo("Bahamut Bahamut Bahamut Bahamut Bahamut"));
     }
 
     [Test]

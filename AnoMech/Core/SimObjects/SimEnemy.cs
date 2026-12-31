@@ -78,7 +78,9 @@ public record struct EnemySpawnConfig(
     // ModelScale row; retail sends 0 for most BNpcs.
     byte ModelScale = 0,
     // What SetAnimationState sets, already in place at spawn: 4 bits per slot.
-    byte AnimationState = 0);
+    byte AnimationState = 0,
+    // The player's own pet: owned by them and shown as a pet.
+    bool IsPlayersPet = false);
 
 public readonly record struct SpawnStatus(ushort StatusId, ushort StatusParam = 0);
 

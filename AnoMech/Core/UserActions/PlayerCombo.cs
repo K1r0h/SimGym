@@ -56,6 +56,17 @@ internal static unsafe class PlayerCombo
         return map;
     }
 
+    // Red Mage's enchanted melee, for which the server names the plain action (from logs); the client lights up the next
+    // step by it. Enchanted Redoublement goes by its own id.
+    private static readonly Dictionary<uint, uint> NamedAs = new()
+    {
+        [7527] = 7504, [45960] = 7504,   // Enchanted Riposte
+        [7528] = 7512, [45961] = 7512,   // Enchanted Zwerchhau
+    };
+
+    // The id the server's combo marker carries for `actionId`.
+    public static uint MarkerOf(uint actionId) => NamedAs.GetValueOrDefault(actionId, actionId);
+
     // The id `actionId` stands for in a combo: its form's base, or itself.
     private static uint ComboId(uint actionId) => FormOf.GetValueOrDefault(actionId, actionId);
 
