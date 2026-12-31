@@ -60,7 +60,7 @@ public class HealingTests
         var player = Player;
         Wound(player, 40_000);
         Press(CureII, player);
-        Assert.That(player.Health!.Hp, Is.EqualTo(40_000 + 52_800), "800 potency × 66");
+        Assert.That(player.Health!.Hp, Is.EqualTo(40_000 + 34_800), "800 potency from a tank");
         Wound(player, (int)player.Health.MaxHp - 10_000);
         Press(CureII, player);
         Assert.That(player.Health.Hp, Is.EqualTo(player.Health.MaxHp), "clamped at max");
@@ -74,12 +74,68 @@ public class HealingTests
         var shown = ((FakeBattleChara)player.Proxy!).ShownHeals;
         shown.Clear();
         Press(CureII, player);
-        Assert.That(shown, Is.EqualTo(new[] { (CureII, 52_800) }), "at full HP");
+        Assert.That(shown, Is.EqualTo(new[] { (CureII, 34_800) }), "at full HP");
         shown.Clear();
         Press(Regen, player);
         player.AddStatus(3880, 15f);
         Wait(3.1f);
-        Assert.That(shown, Is.EqualTo(new[] { (0u, (int)((250 + 150) * 66f)) }));
+        Assert.That(shown, Is.EqualTo(new[] { (0u, (int)(250 * 57.4f) + (int)(175 * 57.4f)) }));
+    }
+
+    // The medians of the same presses in FRU kills are within a tenth of these.
+    [TestCase(3541u, 43_500)]   // Clemency
+    [TestCase(7384u, 17_400)]   // Holy Spirit
+    [TestCase(7541u, 34_800)]   // Second Wind
+    [TestCase(3552u, 52_200)]   // Equilibrium
+    public void ATanksOwnHealsLand(uint actionId, int amount)
+    {
+        Wound(Player, 50_000);
+        Press(actionId);
+        Assert.That(Player.Health!.Hp, Is.EqualTo(50_000 + amount));
+    }
+
+    [Test]
+    public void ClemencyOnAnotherGivesHalfBack()
+    {
+        var other = Member(PartyRole.MainTank);
+        Wound(Player, 50_000);
+        Wound(other, 50_000);
+        Press(3541, other);
+        Assert.That(other.Health!.Hp, Is.EqualTo(93_500));
+        Assert.That(Player.Health!.Hp, Is.EqualTo(71_750));
+    }
+
+    [Test]
+    public void HolySheltronTicksForItsHolder()
+    {
+        Wound(Player, 50_000);
+        Press(25746);
+        Wait(3.1f);
+        Assert.That(Player.Health!.Hp, Is.EqualTo(50_000 + 10_875));
+    }
+
+    [Test]
+    public void BloodwhettingHealsWithEveryWeaponskill()
+    {
+        Press(25751);
+        Wound(Player, 50_000);
+        Press(31);
+        Press(31);
+        Assert.That(Player.Health!.Hp, Is.EqualTo(50_000 + 2 * 17_400));
+    }
+
+    // At half HP straight away, else as it runs out; never both.
+    [Test]
+    public void CatharsisOfCorundumPaysOutOnce()
+    {
+        game.World.HealerBot.Enabled = false;
+        Press(25758, Player);
+        Wound(Player, 50_000);
+        Wait(0.1f);
+        Assert.That(Player.Health!.Hp, Is.EqualTo(50_000 + 39_150));
+        Assert.That(Player.HasStatus(2685), Is.False);
+        Wait(21f);
+        Assert.That(Player.Health!.Hp, Is.LessThanOrEqualTo(50_000 + 39_150), "the boss hits on, nothing heals");
     }
 
     [Test]
@@ -88,7 +144,7 @@ public class HealingTests
         var roles = new[] { PartyRole.MainTank, PartyRole.OffTank, PartyRole.MeleeDpsA };
         foreach (var role in roles) Wound(Member(role), 40_000);
         Press(MedicaIII, Player);
-        foreach (var role in roles) Assert.That(Member(role).Health!.Hp, Is.EqualTo(40_000 + 26_400), $"{role}: 400 potency");
+        foreach (var role in roles) Assert.That(Member(role).Health!.Hp, Is.EqualTo(40_000 + 10_875), $"{role}: 250 potency from a tank");
     }
 
     [Test]
@@ -114,7 +170,7 @@ public class HealingTests
         Wait(2f);
         Assert.That(player.Health.Hp, Is.EqualTo(max - 20_000), "nothing before the first tick");
         Wait(1.2f);
-        Assert.That(player.Health.Hp, Is.EqualTo(max - 20_000 + 16_500), "Regen's 250 potency tick");
+        Assert.That(player.Health.Hp, Is.EqualTo(max - 20_000 + 14_350), "Regen's 250 potency tick");
         Wait(3f);
         Assert.That(player.Health.Hp, Is.EqualTo(max), "second tick clamps at max");
     }

@@ -129,7 +129,7 @@ public class HealerBotTests
             game.World.HealerBot.ClearRunState();
             tank.TakeDamage(110_000);
             for (var t = 0f; t < 4.5f; t += Frame) fake.Frame(Frame, game.Tick);
-            Assert.That(tank.Health.Hp, Is.GreaterThan((uint)(tank.Health.MaxHp * 0.80f)), $"{healerJob} healed again after ClearRunState");
+            Assert.That(tank.Health.Hp, Is.GreaterThan((uint)(tank.Health.MaxHp * 0.75f)), $"{healerJob} healed again after ClearRunState");
         }
         finally
         {

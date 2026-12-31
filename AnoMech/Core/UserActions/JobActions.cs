@@ -584,7 +584,7 @@ internal static unsafe class JobActions
         [136]   = [Status(157, 15f), Status(3879, 30f, 3)],   // Presence of Mind → self-haste + Sacred Sight (3 stk)
         [16536] = [Area(1872, 20f, 1873, 50f, follows: true), Status(3881, 30f)],   // Temperance (+ Divine Grace, enabling Divine Caress)
         [37011] = [Give(Target, 3903, 10f, then: ThenDivineAura), Heal(Target, 400f)],   // Divine Caress, then Divine Aura
-        [137]   = [TargetStatus(158, 18f), Hot(Target)], [133] = [Heal(Party(30f), 250f), TargetStatus(150, 15f), Hot(Party(30f))], [37010] = [Heal(Party(30f), 400f), TargetStatus(3880, 15f), Hot(Party(30f))],   // Regen / Medica II / Medica III
+        [137]   = [TargetStatus(158, 18f), Hot(Target)], [133] = [Heal(Party(30f), 250f), TargetStatus(150, 15f), Hot(Party(30f))], [37010] = [Heal(Party(30f), 250f), TargetStatus(3880, 15f), Hot(Party(30f))],   // Regen / Medica II / Medica III
         [135]   = [Heal(Target, 800f)],       // Cure II
         [120]   = [Heal(Target, 500f), Random(0.15f, Status(155, 15f))],   // Cure (+ Freecure, 15%)
         [3570]  = [Heal(Target, 700f)],       // Tetragrammaton
@@ -715,12 +715,12 @@ internal static unsafe class JobActions
         [37030] = [HoroscopeHelios, TargetStatus(3894, 15f), Hot(Party(30f)), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Helios Conjunction
         [3614]  = [Heal(Target, 700f)],   // Essential Dignity
         [7439]  = [Give(Self, 1224, 10f, then: ThenGiantDominance)],   // Earthly Star → Earthly, then Giant Dominance (enable Stellar Detonation)
-        [8324]  = [Heal(Party(30f), 540f)],   // Stellar Detonation
+        [8324]  = [Heal(Party(30f), 720f)],   // Stellar Detonation
         [3595]  = [Heal(Target, 250f), TargetStatus(835, 15f), Hot(Target), While(1892, spend: false, [Give(Target, 1921, 30f, new Mitigation(HealerPotency: 625f))])],   // Aspected Benefic (+ Neutral Sect's barrier)
         [16557] = [TargetStatus(1890, 10f)], [16558] = [Take(Target, 1890, 1891), Heal(Party(30f), 400f)],   // Horoscope, and reading it
         [3612]  = [Status(845, 20f), TargetStatus(846, 20f)],   // Synastry
         [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), TargetStatus(849, 10f), Hot(Party(10f))],   // Collective Unconscious; its circle is HeldActionHandler's
-        [16553] = [TargetStatus(1879, 15f), Heal(Party(30f), 250f), Hot(Party(30f))],   // Celestial Opposition
+        [16553] = [TargetStatus(1879, 15f), Heal(Party(30f), 200f), Hot(Party(30f))],   // Celestial Opposition
         [16556] = [TargetStatus(1889, 30f)],   // Celestial Intersection
         [25873] = [TargetStatus(2717, 8f)],    // Exaltation
         [37023] = [TargetStatus(3887, 15f)], [37026] = [TargetStatus(3889, 15f)],   // The Balance / The Spear
@@ -755,7 +755,7 @@ internal static unsafe class JobActions
         [24284] = [Heal(Target, 450f)],                   // Diagnosis
         [24286] = [Heal(Party(30f), 300f)],               // Prognosis
         [24296] = [Gauge(SgeAddersgall, -1), Heal(Target, 600f)],             // Druochole
-        [24299] = [Gauge(SgeAddersgall, -1), Heal(Party(30f), 300f)],         // Ixochole
+        [24299] = [Gauge(SgeAddersgall, -1), Heal(Party(30f), 400f)],         // Ixochole
         [24301] = [Take(Target, 2607, 2608, 2609), Heal(Target, 450f)],       // Pepsis turns the barrier into healing
         [24303] = [TargetStatus(2619, 15f), Heal(Target, 700f)],              // Taurochole
         [37035] = [Status(3898, 20f), TargetStatus(3899, 20f), Hot(Party(30f))], // Philosophia + Eudaimonia
@@ -948,9 +948,10 @@ internal static unsafe class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId) && !(EnemyActions.DamageModel.Active && Plugin.Game?.World.Party.IsBotDriven(caster) == true)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
-        if (!TryGetEffects(actionId, out var effects)) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng, (caster as SimPlayer)?.Link);
-        foreach (var effect in effects) effect.Apply(ctx);
+        if (TryGetEffects(actionId, out var effects))
+            foreach (var effect in effects) effect.Apply(ctx);
+        JobHeals.Apply(ctx);
     }
 
     // Only the cleanse the action makes, for a copy of the world that holds the statuses but

@@ -88,7 +88,10 @@ internal static class BotMitigation
     {
         if (left <= 0f || !bot.IsAlive()) return;
         foreach (var member in ActionTargets.PartyWithin(area.Follows ? bot.Position : at, area.Range))
+        {
             member.AddStatus(area.Given, PulseLasts).FromBot = true;
+            HealTicker.Watch(member);
+        }
         world.Events.AddLasting(Judging.None, PulseEvery, () => Pulse(world, bot, area, at, left - PulseEvery));
     }
 

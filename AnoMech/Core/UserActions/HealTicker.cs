@@ -1,32 +1,47 @@
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.UserActions;
 
-// What a heal over time puts back per tick, in potency, for the statuses that tick.
+// What a heal over time puts back per tick, for the statuses that tick.
 internal static class HealOverTimeTable
 {
-    // Status id → potency a tick (every 3 s). Regen, Medica II/III, Aspected Benefic/Helios, Whispering
-    // Dawn, Physis, Kerachole, Asylum, Earthly Star, Collective Unconscious, Angel's Whisper.
-    public static readonly IReadOnlyDictionary<ushort, float> ByStatusId = new Dictionary<ushort, float>
+    private static int Healer(float potency) => (int)(potency * HealModel.HealerHpPerPotency);
+    private static int Other(float potency) => (int)(potency * HealModel.OtherHpPerPotency);
+
+    // Status id → HP a tick (every 3 s).
+    public static readonly IReadOnlyDictionary<ushort, int> ByStatusId = new Dictionary<ushort, int>
     {
-        [158] = 250f,    // Regen
-        [150] = 150f,    // Medica II
-        [3880] = 150f,   // Medica III
-        [835] = 250f,    // Aspected Benefic
-        [836] = 150f,    // Aspected Helios
-        [3894] = 150f,   // Helios Conjunction
-        [1879] = 150f,   // Celestial Opposition
-        [315] = 150f,    // Whispering Dawn
-        [1874] = 150f,   // Angel's Whisper
-        [2617] = 100f,   // Physis
-        [2620] = 130f,   // Physis II
-        [2618] = 100f,   // Kerachole
-        [1911] = 100f,   // Asylum (every 1.5 s in game; the same per-3-s potency is used here)
-        [1224] = 150f,   // Earthly Star (paid out at its detonation)
-        [1248] = 150f,   // Giant Dominance
-        [3899] = 100f,   // Eudaimonia
-        [849] = 150f,    // Collective Unconscious
+        [158] = Healer(250f),    // Regen
+        [150] = Healer(150f),    // Medica II
+        [3880] = Healer(175f),   // Medica III
+        [3904] = Healer(200f),   // Divine Aura
+        [1911] = Healer(100f),   // Asylum
+        [835] = Healer(250f),    // Aspected Benefic
+        [836] = Healer(150f),    // Aspected Helios
+        [3894] = Healer(175f),   // Helios Conjunction
+        [1879] = Healer(100f),   // Celestial Opposition
+        [849] = Healer(100f),    // Collective Unconscious
+        [1224] = Healer(150f),   // Earthly Star (paid out at its detonation)
+        [1248] = Healer(150f),   // Giant Dominance
+        [299] = Healer(100f),    // Sacred Soil
+        [315] = Healer(80f),     // Whispering Dawn
+        [1874] = Healer(100f),   // Angel's Whisper
+        [2617] = Healer(100f),   // Physis
+        [2620] = Healer(130f),   // Physis II
+        [2618] = Healer(100f),   // Kerachole
+        [3899] = Healer(150f),   // Eudaimonia
+
+        [2676] = Other(250f),    // Knight's Benediction
+        [2108] = Other(100f),    // Shake It Off (Over Time)
+        [2681] = Other(200f),    // Equilibrium
+        [3900] = Other(300f),    // Primeval Impulse
+        [1835] = Other(300f),    // Aurora
+        [1180] = Other(100f),    // Earth's Resolve
+        [2598] = Other(50f),     // Crest of Time Returned
+        [3854] = Other(200f),    // Tengentsu's Foresight
+        [2695] = Other(100f),    // Improvised Regen
     };
 }
 
@@ -43,7 +58,10 @@ internal static class HealTicker
         public float Next { get; set; }
     }
 
+    private sealed record HalfHeal(SimCharacter Who, SimStatus Status, int Amount, SimCharacter Source);
+
     private static readonly List<Holder> holders = [];
+    private static readonly List<HalfHeal> halves = [];
     private static float clock;
 
     public static void Watch(SimCharacter who)
@@ -51,15 +69,34 @@ internal static class HealTicker
         if (holders.Exists(h => h.Who == who)) return;
         holders.Add(new Holder { Who = who, Next = clock + TickSeconds });
     }
+
+    // The status pays out and goes once its holder is at half their HP or less.
+    public static void WatchForHalf(SimCharacter who, SimStatus status, int amount, SimCharacter source)
+    {
+        halves.RemoveAll(h => h.Who == who && h.Status.StatusId == status.StatusId);
+        halves.Add(new HalfHeal(who, status, amount, source));
+    }
+
     public static void Reset()
     {
         holders.Clear();
+        halves.Clear();
         clock = 0f;
     }
 
     public static void Tick(float deltaSeconds)
     {
         clock += deltaSeconds;
+        foreach (var half in halves.ToArray())
+        {
+            if (!half.Status.IsActive || !half.Who.IsAlive()) halves.Remove(half);
+            else if (half.Who.Health is { Hp: > 0 } health && health.Hp * 2 <= health.MaxHp)
+            {
+                halves.Remove(half);
+                half.Who.RemoveStatus(half.Status.StatusId);
+                HealModel.Give(half.Who, half.Amount, 0, half.Source);
+            }
+        }
         foreach (var holder in holders.ToArray())
         {
             if (!holder.Who.IsAlive())
@@ -70,12 +107,8 @@ internal static class HealTicker
             while (clock >= holder.Next)
             {
                 holder.Next += TickSeconds;
-                var amount = 0;
-                foreach (var status in holder.Who.ActiveStatuses)
-                    if (HealOverTimeTable.ByStatusId.TryGetValue(status.StatusId, out var potency)) amount += HealModel.Amount(potency);
-                if (amount == 0) continue;
-                holder.Who.HealBy(amount);
-                holder.Who.ShowHeal(0, amount, null);
+                var amount = holder.Who.ActiveStatuses.Sum(s => HealOverTimeTable.ByStatusId.GetValueOrDefault(s.StatusId));
+                if (amount > 0) HealModel.Give(holder.Who, amount, 0, null);
             }
         }
     }

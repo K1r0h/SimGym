@@ -5,12 +5,31 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.UserActions;
 
-// One point of healing potency as HP: a healer's spell heals about this much at level 100.
+// Healing potency as HP, from the plain (not critical, not raised by a buff) heals of 12 FRU kills.
 internal static class HealModel
 {
-    public const float HpPerPotency = 66f;
+    public const float HealerHpPerPotency = 57.4f;
+    // Tanks, melee, ranged and Pictomancer alike.
+    public const float OtherHpPerPotency = 43.5f;
+    private const float RedMageHpPerPotency = 38.5f;
 
-    public static int Amount(float potency) => (int)(potency * HpPerPotency);
+    private const ushort Rampart = 1191, ThrillOfBattle = 87;
+
+    public static int Amount(float potency, SimCharacter caster) => (int)(potency * ((JobId)((caster as ISimPartyMember)?.ClassJob ?? 0) switch
+    {
+        JobId.WhiteMage or JobId.Scholar or JobId.Astrologian or JobId.Sage => HealerHpPerPotency,
+        JobId.RedMage => RedMageHpPerPotency,
+        _ => OtherHpPerPotency,
+    }));
+
+    // Heals the holder by what they get out of it: all of it shows, over the max or not.
+    public static void Give(SimCharacter holder, int amount, uint actionId, SimCharacter? source)
+    {
+        if (holder.HasStatus(Rampart)) amount = (int)(amount * 1.15f);
+        if (holder.HasStatus(ThrillOfBattle)) amount = (int)(amount * 1.20f);
+        holder.HealBy(amount);
+        holder.ShowHeal(actionId, amount, source);
+    }
 }
 
 // Leaf: restore HP to the action's friendly recipients, by the same potency rule the game's heal uses.
@@ -19,12 +38,18 @@ internal sealed class HealEffect(SupportEffects.Recipients who, float potency) :
 {
     public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
-        var amount = HealModel.Amount(potency);
+        var amount = HealModel.Amount(potency, ctx.Caster);
+        foreach (var member in who(ctx).ToList()) HealModel.Give(member, amount, ctx.ActionId, ctx.Caster);
+    });
+}
+
+// Leaf: a share of the recipient's own max HP.
+internal sealed class HealShareEffect(SupportEffects.Recipients who, float share) : IActionEffect
+{
+    public void Apply(ActionContext ctx) => ctx.OnServer(() =>
+    {
         foreach (var member in who(ctx).ToList())
-        {
-            member.HealBy(amount);
-            member.ShowHeal(ctx.ActionId, amount, ctx.Caster);
-        }
+            if (member.Health is { } health) HealModel.Give(member, (int)(health.MaxHp * share), ctx.ActionId, ctx.Caster);
     });
 }
 
