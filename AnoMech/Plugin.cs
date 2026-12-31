@@ -584,6 +584,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
             case "glow":
                 ChatGui.Print(GlowTest.Play());
                 break;
+            case "oops":
+                RaiseDrill.BotFails = !RaiseDrill.BotFails;
+                ChatGui.Print(RaiseDrill.BotFails
+                    ? "[SimGym] Damage Down test on: a bot messes up early in FRU P1, then walks into the wall. From the next start."
+                    : "[SimGym] Damage Down test off.");
+                break;
             case "drill":
                 RaiseDrill.Armed = !RaiseDrill.Armed;
                 ChatGui.Print(RaiseDrill.Armed

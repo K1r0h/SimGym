@@ -5,4 +5,7 @@ namespace AnoMech.Core.Game;
 internal static class RaiseDrill
 {
     public static bool Armed { get; set; }
+
+    // Early in FRU P1 a damage dealer bot fails Cyclonic Break. /simgym oops
+    public static bool BotFails { get; set; }
 }

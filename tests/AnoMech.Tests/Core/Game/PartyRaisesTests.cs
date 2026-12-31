@@ -236,4 +236,27 @@ public class PartyRaisesTests
         Assert.That(both, Is.False);
         Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(35f));
     }
+
+    [Test]
+    public void TheTestCommandShowsAllOfIt()
+    {
+        bool downed = false, died = false, up = false;
+        RaiseDrill.BotFails = true;
+        try
+        {
+            var run = Run(40f, p =>
+            {
+                var bot = p.Member(CasterDps)!;
+                downed |= bot.HasStatus(DamageDown);
+                died |= bot.Dead;
+                up |= died && !bot.Dead;
+            });
+            Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(39f));
+        }
+        finally
+        {
+            RaiseDrill.BotFails = false;
+        }
+        Assert.That((downed, died, up), Is.EqualTo((true, true, true)));
+    }
 }
