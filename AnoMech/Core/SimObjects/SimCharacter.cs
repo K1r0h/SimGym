@@ -664,13 +664,14 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private const float RaisedHpShare = 0.2f;
     private const uint RaisedMana = 2000;
 
-    // Raised in the middle of the fight, unlike Revive. UNVERIFIED: that the wipe's packets are the ones retail sends for it.
+    // Raised in the middle of the fight, unlike Revive.
     internal virtual void GetUp(Vector3 at)
     {
         if (!Dead) return;
         Dead = false;
-        ActorControl.Revive();
+        // Where they get up first: being put somewhere could cut the animation short.
         SetPosition(new Placement(at, Rotation));
+        ActorControl.GetUp();
         Health?.Reset();
         if (Health is { } state) state.SetHp((uint)(state.MaxHp * RaisedHpShare));
         SendStatusList(Health?.Hp ?? Proxy?.MaxHealth ?? 0, RaisedMana);

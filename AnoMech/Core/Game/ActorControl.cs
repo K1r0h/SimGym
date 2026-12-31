@@ -45,6 +45,7 @@ public sealed class ActorControl
     private const uint SetOwnerCategory = 0x1A1;
     private const uint FadeOutCategory = 0x25F;
     private const uint ReviveCategory = 0x5F9;
+    private const uint RaiseCategory = 0x51;
     private const uint TransformCategory = 0x5FB;
 
     // ActorControlTarget.
@@ -136,6 +137,14 @@ public sealed class ActorControl
         SetMode(CharacterModes.Normal);
         Send(WipeResetCategory);
         Send(ReviveCategory);
+    }
+
+    // Raised in the fight, with the animation of it. Sapphire names 0x51 RaiseAnimation, and the client has it beside the
+    // wipe's 0x5F9. UNVERIFIED: that retail sends nothing else.
+    public void GetUp()
+    {
+        SetMode(CharacterModes.Normal);
+        Send(RaiseCategory);
     }
 
     // Retail sends it only for deaths no action dealt (death wall, falling off), never for
