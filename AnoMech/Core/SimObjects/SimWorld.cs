@@ -311,9 +311,10 @@ public sealed class SimWorld : ISimObject, IDisposable
         children.Update(deltaSeconds);
         BotFaults.Tick();
         Damage.Tick(deltaSeconds);
+        foreach (var enemy in children.OfType<SimEnemy>().Where(e => e is { IsActive: true, Dead: false }).ToList()) enemy.Enmity?.Tick();
         BotAttacks.Tick(deltaSeconds);
         HealTicker.Tick(deltaSeconds);
-        enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);
+        enemyList.Tick(children.OfType<SimEnemy>(), Party.Player, deltaSeconds);
         SimEvents.Dispatch();
     }
 

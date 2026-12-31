@@ -32,12 +32,13 @@ internal sealed class FruP5Stage(SimWorld world)
 
     public void SwingAtTanks() => Pandora?.Cast(ActionId.PandoraAttack, animationLock: 0.2f);
 
-    // Retail hits the two players highest in enmity, whoever they are: the tanks. The hitting helpers
+    // Retail hits the two players highest in enmity, whoever they are: the tanks, if they see to it. The hitting helpers
     // stand on Pandora, facing her way.
     public void AutoAttackTanks()
     {
-        if (world.Party.Get(PartyRole.MainTank) is { } mainTank) Pandora?.CastFromHelper(Actions.PandoraAutoAttack, mainTank);
-        if (world.Party.Get(PartyRole.OffTank) is { } offTank) Pandora?.CastFromHelper(Actions.PandoraAutoAttack, offTank);
+        var (first, second) = (Hold.Tank, Hold.Second);
+        if (first is not null) Pandora?.CastFromHelper(Actions.PandoraAutoAttack, first);
+        if (second is not null && second != first) Pandora?.CastFromHelper(Actions.PandoraAutoAttack, second);
     }
 
     public void BattleTalk(uint line, uint speaker) => world.Map.DirectorUpdate(0x80000027U, line, 0x2U, speaker, NoActor);

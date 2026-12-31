@@ -204,7 +204,7 @@ public class FruTankHoldTests
     }
 
     [Test]
-    public void AShirkGivesTheBossToTheOtherTankOnly([Values(MainTank, OffTank)] PartyRole human)
+    public void AShirkGivesTheBossToTheOtherTank([Values(MainTank, OffTank)] PartyRole human)
     {
         void Shirk(ScenarioProbe p, PartyRole from, PartyRole to)
             => JobActions.ApplyEffects(p.Member(from)!, JobActions.Shirk, (ulong)p.Member(to)!.GameObjectId, new Random(1));
@@ -214,11 +214,10 @@ public class FruTankHoldTests
         {
             var boss = BNpcBaseId.OracleP3;
             void HeldBy(PartyRole role, string why) => Assert.That(Boss(p, boss).Target, Is.EqualTo(p.Member(role)), why);
+            if (p.Crossed(74.5f)) Provoke(p, Other(human), boss);
             if (p.Crossed(75f)) Provoke(p, human, boss);
-            if (p.Crossed(76f)) Shirk(p, human, RegenHealer);
-            if (p.Crossed(76.2f)) HeldBy(human, "a healer takes nothing");
-            if (p.Crossed(77f)) Shirk(p, Other(human), human);
-            if (p.Crossed(77.2f)) HeldBy(human, "the other tank had nothing to give");
+            if (p.Crossed(76f)) Shirk(p, Other(human), RegenHealer);
+            if (p.Crossed(76.2f)) HeldBy(human, "a healer gets nowhere near it");
             if (p.Crossed(78f)) Shirk(p, human, Other(human));
             if (p.Crossed(78.2f)) HeldBy(Other(human), "handed over");
         }, (p, e) =>
@@ -417,5 +416,83 @@ public class FruTankHoldTests
         Assert.That(stays, Has.Count.GreaterThan(15));
         foreach (var t in stays)
             Assert.That(System.Numerics.Vector3.Distance(messy[t], perfect[t]), Is.LessThan(0.7f), $"t={t}");
+    }
+
+    // -- enmity --
+
+    // The player in the off tank's seat, standing there with their buttons on and pressing nothing but what `probe` has them.
+    private static List<(float At, PartyRole On)> HitsOnAnIdleTank(Type scenario, uint action, float until, bool stance, Action<ScenarioProbe>? probe = null)
+    {
+        var hits = new List<(float At, PartyRole On)>();
+        var listening = false;
+        var run = ScenarioRun.Execute(scenario, 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = OffTank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = until,
+            Configure = c => c.RealHealth = true,
+            Takeovers = [new Takeover(0.1f, null)],
+            Probe = p =>
+            {
+                if (!listening)
+                {
+                    listening = true;
+                    p.Game.GodMode = true;
+                    p.World.SimEvents.Listener = new Listener(p.World.SimEvents.Listener!, e =>
+                    {
+                        if (e.Action.ActionId == action) hits.AddRange(e.Hits.Select(who => (p.Time, ((ISimPartyMember)who).Role)));
+                    });
+                    if (stance) p.Member(OffTank)!.AddStatus(79);
+                }
+                probe?.Invoke(p);
+            },
+        });
+        Assert.That(run.Failure, Is.Null);
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(until), "the run ended early");
+        Assert.That(hits, Is.Not.Empty);
+        return hits;
+    }
+
+    [Test]
+    public void PandoraHitsBothTanksInStance()
+        => Assert.That(HitsOnAnIdleTank(typeof(FruP5FullScenario), ActionId.PandoraAutoAttack, 48f, stance: true).Select(h => h.On).Distinct(),
+            Is.EquivalentTo(new[] { MainTank, OffTank }));
+
+    [Test]
+    public void WithoutAStancePandoraHitsSomeoneElse()
+    {
+        var hits = HitsOnAnIdleTank(typeof(FruP5FullScenario), ActionId.PandoraAutoAttack, 48f, stance: false);
+        TestContext.Out.WriteLine(string.Join(" ", hits));
+        Assert.That(hits.Count(h => h.On == MainTank), Is.EqualTo(hits.Count / 2));
+        Assert.That(hits.Select(h => h.On), Has.None.EqualTo(OffTank));
+    }
+
+    [Test]
+    public void WithADeadTankPandoraHitsTheNextInEnmity()
+    {
+        var hits = HitsOnAnIdleTank(typeof(FruP5FullScenario), ActionId.PandoraAutoAttack, 34f, stance: true, p =>
+        {
+            if (!p.Crossed(30f)) return;
+            p.Game.GodMode = false;
+            p.Game.Kill((ISimPartyMember)p.Member(MainTank)!, "test");
+            p.Game.GodMode = true;
+        }).Where(h => h.At > 31f).Select(h => h.On).ToList();
+        Assert.That(hits, Has.Some.EqualTo(OffTank));
+        Assert.That(hits, Has.None.EqualTo(MainTank));
+        Assert.That(hits, Has.Some.Matches<PartyRole>(role => role is not (MainTank or OffTank)));
+    }
+
+    // The strat has the off tank take him at 127.4 s: a player has to do it.
+    [TestCase(false, MainTank)]
+    [TestCase(true, OffTank)]
+    public void TheSwapIsThePlayersToMake(bool provokes, PartyRole holds)
+    {
+        var hits = HitsOnAnIdleTank(typeof(FruP1FullScenario), ActionId.FatebreakerAutoAttack, 132f, stance: true, p =>
+        {
+            if (provokes && p.Crossed(126f)) Provoke(p, OffTank, BNpcBaseId.Fatebreaker);
+        });
+        Assert.That(hits.Last(), Is.EqualTo((hits.Last().At, holds)));
+        Assert.That(hits.Where(h => h.At < 125f).Select(h => h.On), Has.All.EqualTo(MainTank));
     }
 }

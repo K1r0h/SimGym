@@ -30,7 +30,13 @@ internal static class HealModel
         amount = (int)(amount * factor);
         if (holder.HasStatus(Rampart)) amount = (int)(amount * 1.15f);
         if (holder.HasStatus(ThrillOfBattle)) amount = (int)(amount * 1.20f);
+        var before = holder.Health?.Hp ?? 0;
         holder.HealBy(amount);
+        if (source is not null && holder.Health is { } health && health.Hp > before && Plugin.Game is { } game)
+        {
+            var enemies = game.World.Children.OfType<SimEnemy>().Where(e => e is { IsActive: true, Dead: false, Enmity: not null }).ToList();
+            foreach (var enemy in enemies) enemy.Enmity!.AddHealing(source, health.Hp - before, enemies.Count);
+        }
         holder.ShowHeal(actionId, amount, source, critical);
     }
 }

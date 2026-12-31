@@ -277,6 +277,9 @@ public sealed class SimEnemy : SimNpc
     private Func<SimCharacter?>? targetSource;
     private bool facesTarget;
 
+    // Null for one whose targets the scenario picks.
+    internal EnmityList? Enmity { get; set; }
+
     // Raised for every Provoke that lands, provokable or not.
     internal event Action<SimCharacter>? Provoked;
 

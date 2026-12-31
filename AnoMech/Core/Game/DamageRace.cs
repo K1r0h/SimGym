@@ -363,12 +363,12 @@ public sealed class DamageRace(SimWorld world)
             }
             if (isPlayer) secondsAveraged += deltaSeconds;
             if (MostLeft(foes.Where(foe => foe.CanBeHit)) is { } target)
-                Hit(target, check.Rates[(int)role] * Strength(member) * deltaSeconds, isPlayer);
+                Hit(target, check.Rates[(int)role] * Strength(member) * deltaSeconds, member, isPlayer);
         }
         foreach (var dot in ticking)
             if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit)
             {
-                Hit(dot.Foe, damage, isPlayer: true);
+                Hit(dot.Foe, damage, world.Party.Player, isPlayer: true);
                 Show(dot.Foe, damage, 0);
             }
         ticking.RemoveAll(dot => dot.Left == 0);
@@ -396,8 +396,9 @@ public sealed class DamageRace(SimWorld world)
     // The party keeps several bosses level, but for their leads.
     private static Foe? MostLeft(IEnumerable<Foe> among) => among.MaxBy(foe => foe.Left);
 
-    private void Hit(Foe foe, double damage, bool isPlayer)
+    private void Hit(Foe foe, double damage, SimCharacter? by, bool isPlayer)
     {
+        if (by is not null) foe.Enemy.Enmity?.AddDamage(by, damage);
         dealt += damage;
         if (isPlayer) own += damage;
         spare += foe.Take(damage);
@@ -428,6 +429,10 @@ public sealed class DamageRace(SimWorld world)
         return member.HasStatus(DamageDown) ? strength * 0.09f : strength;
     }
 
+    // With real HP, the player at their own buttons: what a bot would do for them (stance, swaps) is theirs to do.
+    internal bool PlayedByHand(SimCharacter who)
+        => counts && Plugin.Config.RealHealth && ReferenceEquals(who, world.Party.Player) && Pressing is not null;
+
     // What the player's own buttons do, or null when they count as an average player of their seat.
     private JobDamage? Pressing
         => world.Party.Player is { } player && Natives.UserActions.Enabled && !world.Party.IsBotDriven(player) ? ActionDamage.Of(player.ClassJob, world.DutyLevel) : null;
@@ -454,7 +459,7 @@ public sealed class DamageRace(SimWorld world)
         for (var i = 0; i < struck.Count; i++)
         {
             var damage = job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash);
-            Hit(struck[i], damage, isPlayer: true);
+            Hit(struck[i], damage, player, isPlayer: true);
             Show(struck[i], damage, AutoAttackHandler.IsAutoAttack(acted.ActionId) ? 0 : acted.ActionId);
             if (hit.Dot is not { } dot) continue;
             var foe = struck[i];

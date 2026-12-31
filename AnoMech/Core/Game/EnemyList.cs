@@ -12,14 +12,14 @@ public sealed class EnemyList
 {
     private const float SendInterval = 1f;
 
-    // The sim has no enmity table; every listed enemy shows the player at full enmity.
+    // For an enemy without an enmity list.
     private const byte PlayerEnmity = 100;
 
     private readonly List<Hater> haters = new();
     private float untilNextSend;
     private bool sentAny;
 
-    public void Tick(IEnumerable<SimEnemy> enemies, float deltaSeconds)
+    public void Tick(IEnumerable<SimEnemy> enemies, SimCharacter? player, float deltaSeconds)
     {
         untilNextSend -= deltaSeconds;
         if (untilNextSend > 0f) return;
@@ -28,7 +28,7 @@ public sealed class EnemyList
         haters.Clear();
         foreach (var enemy in enemies)
             if (enemy.IsActive && enemy.InEnemyList && enemy.EntityId != 0)
-                haters.Add(new Hater(enemy.EntityId, PlayerEnmity));
+                haters.Add(new Hater(enemy.EntityId, enemy.Enmity is { } list && player is not null ? (byte)(100 * list.ShareOf(player)) : PlayerEnmity));
 
         // Nobody else sends one in the inn, so an empty list only needs sending once.
         if (haters.Count == 0 && !sentAny) return;
