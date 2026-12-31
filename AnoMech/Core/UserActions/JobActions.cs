@@ -707,7 +707,7 @@ internal static unsafe class JobActions
         [3606]  = [Status(841, 15f, unchecked((ushort)-25))],   // Lightspeed (param = tenths of a second off a cast)
         [16559] = [Status(1892, 20f), Status(3895, 30f)],   // Neutral Sect + Suntouched (enables Sun Sign)
         [37031] = [TargetStatus(3896, 15f)],   // Sun Sign
-        [25874] = [TargetStatus(2718, 15f)], [25875] = [Take(Target, 2718), Heal(Party(30f), 500f)],   // Macrocosmos (enables Microcosmos)
+        [25874] = [TargetStatus(2718, 15f)], [25875] = [Macrocosmos.Release()],   // Macrocosmos (enables Microcosmos)
         [3594]  = [Heal(Target, 400f), Random(0.15f, Status(815, 15f))],   // Benefic (+ Enhanced Benefic II, 15%)
         [3610]  = [Heal(Target, 700f)],   // Benefic II
         [3600]  = [HoroscopeHelios, Heal(Party(30f), 400f)],   // Helios
@@ -717,7 +717,7 @@ internal static unsafe class JobActions
         [7439]  = [Give(Self, 1224, 10f, then: ThenGiantDominance)],   // Earthly Star → Earthly, then Giant Dominance (enable Stellar Detonation)
         [8324]  = [Heal(Party(30f), 720f)],   // Stellar Detonation
         [3595]  = [Heal(Target, 250f), TargetStatus(835, 15f), Hot(Target), While(1892, spend: false, [Give(Target, 1921, 30f, new Mitigation(HealerPotency: 625f))])],   // Aspected Benefic (+ Neutral Sect's barrier)
-        [16557] = [TargetStatus(1890, 10f)], [16558] = [Take(Target, 1890, 1891), Heal(Party(30f), 400f)],   // Horoscope, and reading it
+        [16557] = [TargetStatus(1890, 10f)], [16558] = [Heal(Holding(Party(30f), 1890), 200f), Heal(Holding(Party(30f), 1891), 400f), Take(Target, 1890, 1891)],   // Horoscope, and reading it
         [3612]  = [Status(845, 20f), TargetStatus(846, 20f)],   // Synastry
         [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), TargetStatus(849, 10f), Hot(Party(10f))],   // Collective Unconscious; its circle is HeldActionHandler's
         [16553] = [TargetStatus(1879, 15f), Heal(Party(30f), 200f), Hot(Party(30f))],   // Celestial Opposition
@@ -758,7 +758,7 @@ internal static unsafe class JobActions
         [24299] = [Gauge(SgeAddersgall, -1), Heal(Party(30f), 400f)],         // Ixochole
         [24301] = [Take(Target, 2607, 2608, 2609), Heal(Target, 450f)],       // Pepsis turns the barrier into healing
         [24303] = [TargetStatus(2619, 15f), Heal(Target, 700f)],              // Taurochole
-        [37035] = [Status(3898, 20f), TargetStatus(3899, 20f), Hot(Party(30f))], // Philosophia + Eudaimonia
+        [37035] = [Status(3898, 20f), TargetStatus(3899, 20f)], // Philosophia + Eudaimonia
         [24285] = [Kardia()],                             // Kardia + Kardion
         [24288] = [TargetStatus(2617, 15f), Hot(Party(30f))], [24302] = [TargetStatus(2620, 15f), TargetStatus(2621, 15f), Hot(Party(30f))],   // Physis / Physis II (+ Autophysis)
         [24294] = [Status(2610, 15f, 4)],                 // Soteria (4 stk)
@@ -938,6 +938,8 @@ internal static unsafe class JobActions
         effects = BeforeUpgrade.TryGetValue(actionId, out var older) && Plugin.Game?.World.DutyLevel < older.UpgradedAt ? older.Effects : upgraded;
         return true;
     }
+
+    public static bool HealsByKardia(uint actionId) => KardiaSpells.Contains(actionId);
 
     public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 

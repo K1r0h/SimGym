@@ -33,7 +33,9 @@ internal sealed class JobActionHandler : IUserActionHandler
             if (!free) JobActions.ApplyCost(actionId);   // generic spender pass (sheet PrimaryCost)
         }
 
-        JobActions.ApplyEffects(player, actionId, targetId, rng);
+        JobHeals.Spent = spent;
+        try { JobActions.ApplyEffects(player, actionId, targetId, rng); }
+        finally { JobHeals.Spent = []; }
         JobActions.ApplySpent(player, spent, actionId, targetId, rng);
     }
 }

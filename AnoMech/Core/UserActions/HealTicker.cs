@@ -32,7 +32,8 @@ internal static class HealOverTimeTable
         [2617] = Healer(100f),   // Physis
         [2620] = Healer(130f),   // Physis II
         [2618] = Healer(100f),   // Kerachole
-        [3899] = Healer(150f),   // Eudaimonia
+        [3885] = Healer(100f),   // Seraphism
+        [3891] = Healer(200f),   // The Ewer
 
         [2676] = Other(250f),    // Knight's Benediction
         [2108] = Other(100f),    // Shake It Off (Over Time)

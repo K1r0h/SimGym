@@ -225,4 +225,117 @@ public class HealingTests
         Assert.That(ally.HasStatus(2612), Is.True, "the next Haima stack comes up");
         Assert.That(Mitigation.AbsorbableTotal(ally), Is.GreaterThan(0), "with a fresh bucket");
     }
+
+    // -- healers' late and conditional heals --
+
+    private SimCharacter Sage()
+    {
+        game.World.HealerBot.Enabled = false;
+        return Member(PartyRole.ShieldHealer);
+    }
+
+    private static int Potency(float potency, SimCharacter caster) => HealModel.Amount(potency, caster);
+
+    private static void Use(SimCharacter caster, uint actionId, SimCharacter target)
+        => JobActions.ApplyEffects(caster, actionId, (ulong)target.GameObjectId, new Random(1));
+
+    [Test]
+    public void KardiaHealsItsHolderWithEveryDosis()
+    {
+        var (healer, tank) = (Sage(), Member(PartyRole.MainTank));
+        Use(healer, 24285, tank);
+        Wound(tank, 50_000);
+        Use(healer, 24312, tank);
+        Assert.That(tank.Health!.Hp, Is.EqualTo(50_000 + Potency(170f, healer)));
+        Use(healer, 24294, healer);   // Soteria
+        Use(healer, 24312, tank);
+        Assert.That(tank.Health!.Hp, Is.EqualTo(50_000 + Potency(170f, healer) + Potency(170f * 1.7f, healer)));
+    }
+
+    [Test]
+    public void ExcogitationPaysOutAtHalf()
+    {
+        var (healer, tank) = (Sage(), Member(PartyRole.MainTank));
+        Use(healer, 7434, tank);
+        Wait(0.1f);
+        Assert.That(tank.HasStatus(1220), "still over half");
+        Wound(tank, 50_000);
+        Wait(0.1f);
+        Assert.That(tank.Health!.Hp, Is.EqualTo(50_000 + Potency(800f, healer)));
+        Assert.That(tank.HasStatus(1220), Is.False);
+    }
+
+    // The Haima barrier of `spent` stacks is broken; the rest heals at the end.
+    [TestCase(24305u, 2642, 0, 150f)]
+    [TestCase(24305u, 2642, 2, 150f)]
+    [TestCase(24311u, 2643, 1, 100f)]
+    public void HaimaHealsForWhatIsLeftOfIt(uint actionId, int stacks, int spent, float each)
+    {
+        var (healer, ally) = (Sage(), Member(PartyRole.MeleeDpsA));
+        ally.SetPosition(healer.Position);
+        Use(healer, actionId, ally);
+        for (var i = 0; i < spent; i++) ally.TakeDamage(Mitigation.AbsorbableTotal(ally));
+        Assert.That(ally.FindStatus((ushort)stacks)!.Stacks, Is.EqualTo(5 - spent));
+        AtTheEnd(ally, (ushort)stacks, left => Potency(each * left, healer));   // the boss breaks some too
+    }
+
+    [Test]
+    public void ExaltationHealsAtItsEnd()
+    {
+        var (healer, tank) = (Sage(), Member(PartyRole.MainTank));
+        Use(healer, 25873, tank);
+        AtTheEnd(tank, 2717, _ => Potency(500f, healer));
+    }
+
+    // Whatever else happens to the holder, the frame the status goes is the one with the heal.
+    private void AtTheEnd(SimCharacter holder, ushort statusId, Func<int, int> amount)
+    {
+        var shown = ((FakeBattleChara)holder.Proxy!).ShownHeals;
+        var left = 0;
+        for (var t = 0f; t < 30f && holder.FindStatus(statusId) is { } status; t += Frame)
+        {
+            left = status.Stacks;
+            shown.Clear();
+            holder.Health!.SetHp(holder.Health.MaxHp);
+            fake.Frame(Frame, game.Tick);
+        }
+        Assert.That(holder.HasStatus(statusId), Is.False);
+        Assert.That(shown.Select(s => s.Amount), Does.Contain(amount(left)), $"{left} left");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void MacrocosmosGivesHalfTheDamageBack(bool early)
+    {
+        var (healer, ally) = (Sage(), Member(PartyRole.MeleeDpsA));
+        ally.SetPosition(healer.Position);
+        Use(healer, 25874, ally);
+        ally.Health!.SetHp(ally.Health.MaxHp);
+        ally.TakeDamage(60_000);
+        var amount = Potency(200f, healer) + 30_000;
+        if (!early)
+        {
+            var taken = (FakeBattleChara)ally.Proxy!;
+            for (var t = 0f; t < 20f && ally.HasStatus(2718); t += Frame) { taken.ShownHeals.Clear(); fake.Frame(Frame, game.Tick); }
+            Assert.That(taken.ShownHeals.Select(s => s.Amount).DefaultIfEmpty(0).Max(), Is.GreaterThanOrEqualTo(amount), "the boss may add to it");
+            return;
+        }
+        var before = ally.Health.Hp;
+        Use(healer, 25875, ally);
+        Assert.That(ally.Health.Hp, Is.EqualTo(before + amount));
+        Assert.That(ally.HasStatus(2718), Is.False);
+        Use(healer, 25875, ally);
+        Assert.That(ally.Health.Hp, Is.EqualTo(before + amount), "once");
+    }
+
+    [Test]
+    public void PlenaryIndulgenceAddsToPartyHeals()
+    {
+        var (healer, ally) = (Sage(), Member(PartyRole.MeleeDpsA));
+        ally.SetPosition(healer.Position);
+        Use(healer, 7433, healer);
+        Wound(ally, 40_000);
+        Use(healer, MedicaIII, healer);
+        Assert.That(ally.Health!.Hp, Is.EqualTo(40_000 + Potency(250f, healer) + Potency(200f, healer)));
+    }
 }

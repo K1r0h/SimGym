@@ -36,7 +36,9 @@ internal static class DamageModel
 
     internal static void NotifyDamaged(SimCharacter target, int hpLoss)
     {
-        if (hpLoss > 0) Damaged?.Invoke(target, hpLoss);
+        if (hpLoss <= 0) return;
+        Macrocosmos.Compile(target, hpLoss);
+        Damaged?.Invoke(target, hpLoss);
     }
 
     // Whether a hit a tank is asked to mitigate goes by its number instead of by a threshold. Not for a human who has
