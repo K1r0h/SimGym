@@ -10,6 +10,7 @@ internal static class GlowTest
         (8488, "return warp"), (10923, "raise start"),
     ];
 
+    private const float Lasts = 3f;
     private static int next;
 
     public static string Play()
@@ -18,6 +19,8 @@ internal static class GlowTest
         var number = next % Candidates.Length;
         next++;
         player.PlayActionTimeline(Candidates[number].Timeline);
+        // Some end with the character gone, as they would before a teleport.
+        Plugin.Game.World.Events.AddLasting(Judging.None, Lasts, () => { if (!player.Dead) player.ActorControl.ZoneIn(); });
         return $"[SimGym] Glow {number + 1} of {Candidates.Length}: {Candidates[number].Name}";
     }
 }
