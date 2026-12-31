@@ -48,17 +48,17 @@ public class DamageModelTests
         var action = new EnemyAction(CyclonicBreakBait);
         Assert.Multiple(() =>
         {
-            Assert.That(DamageModel.UnmitigatedFor(action, PartyRoleKind.Tank, 1), Is.EqualTo(44_100));
-            Assert.That(DamageModel.UnmitigatedFor(action, PartyRoleKind.Healer, 1), Is.EqualTo(78_300));
-            Assert.That(DamageModel.UnmitigatedFor(action, PartyRoleKind.Dps, 1), Is.EqualTo(73_650));
+            Assert.That(FruP1Damage.Profile.Unmitigated(action.ActionId, PartyRoleKind.Tank, 1), Is.EqualTo(44_100));
+            Assert.That(FruP1Damage.Profile.Unmitigated(action.ActionId, PartyRoleKind.Healer, 1), Is.EqualTo(78_300));
+            Assert.That(FruP1Damage.Profile.Unmitigated(action.ActionId, PartyRoleKind.Dps, 1), Is.EqualTo(73_650));
         });
     }
 
     [Test]
     public void AnUnprofiledActionHasNoNumber()
     {
-        Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(ImageCyclonicBreak), PartyRoleKind.Dps, 1), Is.Zero);
-        Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(1), PartyRoleKind.Tank, 1), Is.Zero);
+        Assert.That(FruP1Damage.Profile.Unmitigated(ImageCyclonicBreak, PartyRoleKind.Dps, 1), Is.Zero);
+        Assert.That(FruP1Damage.Profile.Unmitigated(1, PartyRoleKind.Tank, 1), Is.Zero);
     }
 
     [Test]
@@ -67,15 +67,15 @@ public class DamageModelTests
         var sinsmoke = new EnemyAction(40147);
         Assert.Multiple(() =>
         {
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 4), Is.EqualTo(73_850));
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 8), Is.EqualTo(73_050));
+            Assert.That(FruP1Damage.Profile.Unmitigated(sinsmoke.ActionId, PartyRoleKind.Dps, 4), Is.EqualTo(73_850));
+            Assert.That(FruP1Damage.Profile.Unmitigated(sinsmoke.ActionId, PartyRoleKind.Dps, 8), Is.EqualTo(73_050));
             // A count the table never saw, or one it left empty, falls back to the action's own hit.
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 3), Is.EqualTo(80_050));
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 2), Is.EqualTo(80_050));
-            Assert.That(DamageModel.UnmitigatedFor(sinsmoke, PartyRoleKind.Dps, 1), Is.EqualTo(80_050));
-            Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(40156), PartyRoleKind.Dps, 4), Is.EqualTo(115_550),
+            Assert.That(FruP1Damage.Profile.Unmitigated(sinsmoke.ActionId, PartyRoleKind.Dps, 3), Is.EqualTo(80_050));
+            Assert.That(FruP1Damage.Profile.Unmitigated(sinsmoke.ActionId, PartyRoleKind.Dps, 2), Is.EqualTo(80_050));
+            Assert.That(FruP1Damage.Profile.Unmitigated(sinsmoke.ActionId, PartyRoleKind.Dps, 1), Is.EqualTo(80_050));
+            Assert.That(FruP1Damage.Profile.Unmitigated(40156, PartyRoleKind.Dps, 4), Is.EqualTo(115_550),
                 "FaithSinblaze at a real 4-player stack is not listed by count");
-            Assert.That(DamageModel.UnmitigatedFor(new EnemyAction(40156), PartyRoleKind.Dps, 3), Is.EqualTo(104_050));
+            Assert.That(FruP1Damage.Profile.Unmitigated(40156, PartyRoleKind.Dps, 3), Is.EqualTo(104_050));
         });
     }
 

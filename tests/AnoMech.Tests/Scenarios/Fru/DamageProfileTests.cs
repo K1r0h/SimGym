@@ -1,3 +1,4 @@
+using AnoMech.Core.EnemyActions;
 using AnoMech.Scenarios.Fru;
 
 namespace AnoMech.Tests;

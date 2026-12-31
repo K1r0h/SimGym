@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.UserActions;
@@ -45,7 +46,7 @@ internal static class HealOverTimeTable
     };
 }
 
-// The clock for heal-over-time statuses. Each tick, every watched holder's active heal statuses get
+// The clock for heal-over-time and damage-over-time statuses. Each tick, every watched holder's active heal statuses get
 // one tick of HealOverTimeTable when their 3 s period is up; the clock is sim time, so it runs with
 // EventTimeScale like the statuses' own timers, and resets with the run.
 internal static class HealTicker
@@ -61,7 +62,10 @@ internal static class HealTicker
     private sealed record HalfHeal(SimCharacter Who, SimStatus Status, int Amount, SimCharacter Source);
 
     private static readonly List<Holder> holders = [];
+    private sealed record Bleed(SimCharacter Who, ushort StatusId, int Amount, SimCharacter Source);
+
     private static readonly List<HalfHeal> halves = [];
+    private static readonly List<Bleed> bleeds = [];
     private static float clock;
 
     public static void Watch(SimCharacter who)
@@ -77,9 +81,42 @@ internal static class HealTicker
         halves.Add(new HalfHeal(who, status, amount, source));
     }
 
+    // The same clock for damage over time: the amount holds for as long as the status does.
+    public static void WatchDamage(SimCharacter who, ushort statusId, int amount, SimCharacter source)
+    {
+        Watch(who);
+        bleeds.RemoveAll(b => b.Who == who && b.StatusId == statusId);
+        bleeds.Add(new Bleed(who, statusId, amount, source));
+    }
+
+    private static void TickDamage(SimCharacter who)
+    {
+        foreach (var bleed in bleeds.Where(b => b.Who == who).ToArray())
+        {
+            if (who.FindStatus(bleed.StatusId) is not { } status)
+            {
+                bleeds.Remove(bleed);
+                continue;
+            }
+            if (status.Hidden) continue;
+            var amount = (int)(bleed.Amount * NumberRolls.Hit());
+            who.TakeDamage(amount);
+            who.ShowTick(amount, bleed.Source);
+            if (who.Health is not { Hp: 0 } state) continue;
+            if (DamageModel.HoldsOn(who))
+            {
+                state.SetHp(1);
+                who.HealthChanged();
+                DamageModel.NotifyDamaged(who, 1);
+            }
+            else if (who.DieOfStatus(bleed.StatusId, "HP ran out")) return;
+        }
+    }
+
     public static void Reset()
     {
         holders.Clear();
+        bleeds.Clear();
         halves.Clear();
         clock = 0f;
     }
@@ -107,6 +144,8 @@ internal static class HealTicker
             while (clock >= holder.Next)
             {
                 holder.Next += TickSeconds;
+                TickDamage(holder.Who);
+                if (!holder.Who.IsAlive()) break;
                 var amount = holder.Who.ActiveStatuses.Sum(s => HealOverTimeTable.ByStatusId.GetValueOrDefault(s.StatusId));
                 if (amount > 0) HealModel.Give(holder.Who, amount, 0, null);
             }

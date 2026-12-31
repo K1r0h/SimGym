@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AnoMech.Core.EnemyActions;
 
 namespace AnoMech.Scenarios.Fru;
 
@@ -187,6 +188,17 @@ public static class FruP1Damage
                 Healer = new HitDamage(109550),
                 Dps = new HitDamage(112850),
             },
+        },
+    };
+
+    // From the ticks of 8 kills. The mitigation up as Burnished Glory lands holds for every tick.
+    public static readonly DamageProfile Profile = new()
+    {
+        Hits = Hits,
+        Stacks = Stacks,
+        Ticks = new Dictionary<ushort, RoleDamage>
+        {
+            [FruConstants.StatusId.BurnishedGloryBleeding] = new(new HitDamage(54_200, 29_950, 157), new HitDamage(82_700, 43_850, 160), new HitDamage(87_000, 45_650, 320)),
         },
     };
 }

@@ -487,6 +487,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
         return restored;
     }
 
+    internal void ShowTick(int amount, SimCharacter? source)
+    {
+        if (Proxy is { Exists: true } chara) chara.ShowHit(0, amount, source?.Proxy, critical: false, direct: false);
+    }
+
     // The heal's number, all of it: what goes over the max shows too, as in game.
     internal void ShowHeal(uint actionId, int amount, SimCharacter? source, bool critical)
     {

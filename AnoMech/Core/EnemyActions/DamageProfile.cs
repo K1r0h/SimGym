@@ -1,0 +1,57 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace AnoMech.Core.EnemyActions;
+
+// One role's damage for an ability, in HP: the hit with nothing mitigating it, the median that landed,
+// and how many rows went into the first number. Both are 0 when the data has no hit for the role.
+public readonly record struct HitDamage(int Unmitigated = 0, int Mitigated = 0, int Samples = 0);
+
+public readonly record struct RoleDamage(HitDamage Tank = default, HitDamage Healer = default, HitDamage Dps = default)
+{
+    public HitDamage For(PartyRoleKind role) => role switch
+    {
+        PartyRoleKind.Tank => Tank,
+        PartyRoleKind.Healer => Healer,
+        _ => Dps,
+    };
+}
+
+// What a fight's hits do to real HP. A hit that isn't in here goes by the rules alone. A zone hands its own to WorldHealth.
+public sealed record DamageProfile
+{
+    // By action id, unmitigated.
+    public required IReadOnlyDictionary<uint, RoleDamage> Hits { get; init; }
+
+    // Hits that land on several at once, by action id and how many they took.
+    public IReadOnlyDictionary<uint, IReadOnlyDictionary<int, RoleDamage>> Stacks { get; init; } = new Dictionary<uint, IReadOnlyDictionary<int, RoleDamage>>();
+
+    // Damage over time by status id, unmitigated, for one tick (every 3 s).
+    public IReadOnlyDictionary<ushort, RoleDamage> Ticks { get; init; } = new Dictionary<ushort, RoleDamage>();
+
+    // 0 when there is no number for it.
+    public int Unmitigated(uint actionId, PartyRoleKind role, int count)
+    {
+        if (!Hits.TryGetValue(actionId, out var roles) || roles.For(role).Unmitigated <= 0) return 0;
+        // A count the table never saw (or a role it left out at that count) falls back to the action's one-target hit
+        // rather than to nothing.
+        if (Stacks.TryGetValue(actionId, out var byCount) && byCount.GetValueOrDefault(count).For(role).Unmitigated is > 0 and var stacked) return stacked;
+        return roles.For(role).Unmitigated;
+    }
+
+    // One fight's phases as one.
+    public static DamageProfile Join(params DamageProfile[] phases) => new()
+    {
+        Hits = phases.SelectMany(p => p.Hits).ToDictionary(),
+        Stacks = phases.SelectMany(p => p.Stacks).ToDictionary(),
+        Ticks = phases.SelectMany(p => p.Ticks).ToDictionary(),
+    };
+}
+
+// The role class the damage data groups players into.
+public enum PartyRoleKind : byte
+{
+    Tank,
+    Healer,
+    Dps,
+}

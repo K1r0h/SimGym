@@ -1,3 +1,5 @@
+using AnoMech.Scenarios.Fru;
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
@@ -339,5 +341,45 @@ public class FruP1HealthTests
             Assert.That(issues, Is.Not.Empty, "OnDeathReported still fires so the user learns");
             Assert.That(froze, Is.False);
         });
+    }
+
+    // Burnished Glory bleeds for five ticks, each cut by what was up as it landed and not by what comes after.
+    [Test]
+    public void TheBleedTicksFiveTimesByTheMitigationItLandedOn()
+    {
+        List<(float At, int Loss)> ticks = [];
+        uint before = 0;
+        float? shown = null;
+        var run = ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = PartyRole.MeleeDpsA,
+            WriteArtifactsOnFailure = false,
+            StopAt = 104f,
+            Probe = p =>
+            {
+                // Only the test's own mitigation from here, and what came before has run out by the cast.
+                if (p.Crossed(48f)) p.World.HealerBot.Mitigates = p.World.HealerBot.Enabled = false;
+                var me = p.Member(PartyRole.MeleeDpsA)!;
+                var bleed = me.FindStatus(FruConstants.StatusId.BurnishedGloryBleeding);
+                if (p.Crossed(79.5f))
+                    p.World.Children.OfType<SimEnemy>().First(e => e is { IsActive: true, Targetable: true, Dead: false }).AddStatus(1193, 10f);
+                if (shown is null && bleed is { Hidden: false })
+                {
+                    shown = p.Time;
+                    me.AddStatus(1873, 20f);
+                }
+                // The hit itself lands as the bleed shows.
+                else if (shown is { } since && p.Time > since + 0.1f && me.Health!.Hp < before) ticks.Add((p.Time - since, (int)(before - me.Health.Hp)));
+                foreach (var role in Enum.GetValues<PartyRole>())
+                    if (p.Member(role)?.Health is { } health) health.SetHp(health.MaxHp);
+                before = me.Health!.Hp;
+            },
+        });
+        var seen = $"shown {shown}: " + string.Join(" ", ticks);
+        TestContext.Out.WriteLine("BLEED " + seen);
+        Assert.That(run.Failure, Is.Null);
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(ticks, Has.Count.EqualTo(5), seen);
+        Assert.That(ticks.Select(t => t.Loss), Has.All.EqualTo(78_300).Within(1), seen);
     }
 }

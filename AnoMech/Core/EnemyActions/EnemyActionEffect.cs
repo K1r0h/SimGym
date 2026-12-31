@@ -252,8 +252,11 @@ internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool at
     {
         foreach (var target in hits)
             if (!ctx.IsKilled(target) && target.IsAlive())
+            {
                 ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, amplitude: amplitude,
                     inActionEffect: inActionEffect);
+                DamageModel.StartTicks(ctx.Caster, target, statusId, DamageType.Of(Natives.Data.Action(ctx.Action.ActionId)));
+            }
     }
 
     // For one the hit was to kill, who then lived.

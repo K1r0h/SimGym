@@ -4,7 +4,6 @@ using System.Linq;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
-using AnoMech.Scenarios.Fru;
 
 namespace AnoMech.Core.EnemyActions;
 
@@ -56,17 +55,18 @@ internal static class DamageModel
 
     // The profile's unmitigated hit for this action and target, 0 when the profile has none.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count)
-        => UnmitigatedFor(action, target is ISimPartyMember { Role: { } role } ? RoleOf(role) : PartyRoleKind.Dps, count);
+        => Profile?.Unmitigated(action.ActionId, KindOf(target), count) ?? 0;
 
-    public static int UnmitigatedFor(EnemyAction action, PartyRoleKind role, int count)
+    private static DamageProfile? Profile => Plugin.Game?.World.Health.Profile;
+
+    private static PartyRoleKind KindOf(SimCharacter who) => who is ISimPartyMember { Role: var role } ? RoleOf(role) : PartyRoleKind.Dps;
+
+    // A damage over time just put on a party member: the mitigation up now holds for all its ticks.
+    public static void StartTicks(SimCharacter caster, SimCharacter target, ushort statusId, DamageType type)
     {
-        if (!FruP1Damage.Hits.TryGetValue(action.ActionId, out var roles) || roles.For(role).Unmitigated <= 0) return 0;
-        // A shared hit is listed by the headcount it took; a count the table never saw (or a role it
-        // left out at that count) falls back to the action's one-target hit rather than to nothing.
-        if (FruP1Damage.Stacks.TryGetValue(action.ActionId, out var byCount)
-            && byCount.GetValueOrDefault(count).For(role).Unmitigated is > 0 and var stacked)
-            return stacked;
-        return roles.For(role).Unmitigated;
+        if (!Active || target is not ISimPartyMember || Profile?.Ticks.TryGetValue(statusId, out var roles) != true) return;
+        var amount = (int)(roles.For(KindOf(target)).Unmitigated * (1f - Reductions(caster, target, type)));
+        if (amount > 0) HealTicker.WatchDamage(target, statusId, amount, caster);
     }
 
     public static PartyRoleKind RoleOf(PartyRole role) => role.IsTank() ? PartyRoleKind.Tank : role.IsDps() ? PartyRoleKind.Dps : PartyRoleKind.Healer;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Core.EnemyActions;
 
 namespace AnoMech.Core.SimObjects;
 
@@ -13,19 +14,22 @@ public sealed class WorldHealth
 {
     private bool plays;
 
-    public bool Enabled { get; set; }
+    // The fight's numbers; null for a fight without any, which goes by the rules alone.
+    public DamageProfile? Profile { get; set; }
+
+    public bool Enabled => Profile is not null;
 
     public bool Active => Enabled && plays && Plugin.Config.RealHealth;
 
     internal void StartRun(bool plays)
     {
-        Enabled = false;
+        Profile = null;
         this.plays = plays;
     }
 
     internal void Reset()
     {
-        Enabled = false;
+        Profile = null;
         plays = false;
     }
 }
