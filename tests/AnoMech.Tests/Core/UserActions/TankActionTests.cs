@@ -276,6 +276,7 @@ public class TankActionTests
     public void ItCoversThePartyBehindAndNotInFront()
     {
         Start();
+        game.World.HealerBot.Mitigates = false;
         SimCharacter Member(PartyRole role) => game.World.Party.Get(role)!;
         Member(PartyRole.RegenHealer).SetPosition(new Vector3(0f, 0f, -5f));
         Member(PartyRole.ShieldHealer).SetPosition(new Vector3(0f, 0f, 5f));

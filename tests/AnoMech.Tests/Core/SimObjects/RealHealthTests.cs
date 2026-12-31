@@ -17,6 +17,7 @@ public class RealHealthTests
     private static void Play(Action<FakeGame, Game> act, bool realHealth = true)
     {
         var fake = FakeGame.Install();
+        fake.UserActions.Enabled = true;
         DalamudServices.Install(nameof(Plugin.Config), new Configuration { PullCountdownSeconds = 0, RealHealth = realHealth });
         var game = new Game();
         DalamudServices.Install(nameof(Plugin.Game), game);
