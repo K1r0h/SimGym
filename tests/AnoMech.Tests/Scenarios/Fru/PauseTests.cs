@@ -83,6 +83,25 @@ public class PauseTests
         Assert.That(held, Is.False);
     }
 
+    [Test]
+    public void TheCountdownHoldsBackTheGamesTextsUntilThePull()
+    {
+        int during = 0, after = 0;
+        ScenarioRun.Execute(typeof(FruFullPullScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 1f,
+            Configure = c => c.PullCountdownSeconds = 16,
+            Probe = p =>
+            {
+                var heldBack = ((FakeCountdown)Natives.Countdown).HeldBack;
+                if (p.Game.PullsIn is not null) during = heldBack;
+                after = heldBack;
+            },
+        });
+        Assert.That(during, Is.GreaterThan(800), "every frame of it");
+        Assert.That(after, Is.LessThanOrEqualTo(during + 1));
+    }
+
     private static IEnumerable<TestCaseData> ForcedMoves()
     {
         yield return new TestCaseData((SimPlayer player) => player.Push(MathF.PI / 2, 12f, 0.8f)).SetArgDisplayNames("push");
