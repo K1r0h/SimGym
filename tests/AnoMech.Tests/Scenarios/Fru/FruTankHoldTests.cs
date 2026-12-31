@@ -360,4 +360,62 @@ public class FruTankHoldTests
         Assert.That(angles, Has.Count.EqualTo(1));
         Assert.That(angles[0], Is.LessThan(0.02f));
     }
+
+    // Knocked back by the towers' line, the human tank stays out there: the boss comes to them.
+    [Test]
+    public void AfterTheTowersFatebreakerRunsToHisTank()
+    {
+        float before = 0f, after = float.MaxValue;
+        ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = OffTank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = 147.5f,
+            Takeovers = [new Takeover(143f, null)],
+            Probe = p =>
+            {
+                p.Game.GodMode = true;
+                var boss = p.World.Children.OfType<SimEnemy>().FirstOrDefault(e => e is { IsActive: true, Targetable: true, Dead: false });
+                var tank = p.Member(OffTank)!;
+                if (boss is null) return;
+                if (p.Crossed(143.3f)) tank.SetPosition(new System.Numerics.Vector3(0f, 0f, 17f));
+                if (p.Crossed(143.5f)) before = boss.Position.Length();
+                if (p.Crossed(147f)) after = System.Numerics.Vector3.Distance(boss.Position, tank.Position) - boss.HitboxRadius;
+            },
+        });
+        Assert.That(before, Is.LessThan(0.5f), "stays in the middle for the towers");
+        Assert.That(after, Is.LessThan(4f), "in reach of his tank");
+    }
+
+    // At the messiest, whoever the boss is on stands where a perfect bot would, wherever the strat has them stay a while.
+    [Test]
+    public void TheTankDoesntSidestep([Range(1, 6)] int seed)
+    {
+        Dictionary<int, System.Numerics.Vector3> Stands(AnoMech.Core.Game.Ai.BotMovement level)
+        {
+            Dictionary<int, System.Numerics.Vector3> at = [];
+            ScenarioRun.Execute(typeof(FruP1FullScenario), 0, seed, new ScenarioRunOptions
+            {
+                PlayerRole = MeleeDpsA,
+                WriteArtifactsOnFailure = false,
+                StopAt = 126f,
+                Configure = c => c.BotMovement = level,
+                Probe = p =>
+                {
+                    p.Game.GodMode = true;
+                    if (p.Crossed(at.Count)) at[at.Count] = p.Member(MainTank)!.Position;
+                },
+            });
+            return at;
+        }
+        var perfect = Stands(AnoMech.Core.Game.Ai.BotMovement.Perfect);
+        var messy = Stands(AnoMech.Core.Game.Ai.BotMovement.Messy);
+        // From the pull to the mark's explosion spread, and from Burnished Glory to the second Trail. There for 3 s already.
+        var stays = perfect.Keys.Where(t => t is > 4 and < 33 or > 84 and < 126 && t > 3)
+            .Where(t => Enumerable.Range(t - 3, 5).All(u => perfect.TryGetValue(u, out var there) && System.Numerics.Vector3.Distance(there, perfect[t]) < 0.1f)).ToList();
+        Assert.That(stays, Has.Count.GreaterThan(15));
+        foreach (var t in stays)
+            Assert.That(System.Numerics.Vector3.Distance(messy[t], perfect[t]), Is.LessThan(0.7f), $"t={t}");
+    }
 }

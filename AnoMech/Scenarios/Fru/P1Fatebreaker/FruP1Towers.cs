@@ -38,7 +38,8 @@ internal sealed class FruP1Towers(FruP1Stage stage, FruP1FatebreakerState state)
         stage.At(131.02f, () => stage.Fatebreaker?.SetPosition(FruP1Stage.Center));
         stage.At(Judging.Shown, 133.12f, CastLine);
         stage.At(Judging.Shown, 133.12f, CastTowers);
-        stage.At(Judging.None, 143.6f, stage.Hold.Face);
+        // Free again, he goes to his tank wherever the knockback has left them, as in kills.
+        stage.At(Judging.None, 143.6f, () => stage.Hold.Target(follow: true));
         stage.AutoAttacks(121.49f, 130.44f, 143.67f, 146.71f);
         stage.At(144.14f, stage.ExplodePowderMark);
         stage.At(Judging.Shown, 148.7f, () => stage.BattleTalk(2));

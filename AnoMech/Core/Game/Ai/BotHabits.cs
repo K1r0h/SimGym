@@ -20,7 +20,7 @@ namespace AnoMech.Core.Game.Ai;
 // strat's own scatter. In between it is free. A strat that scatters nobody means the spot to the
 // inch, and one that moves a bot itself, past AiManager, is steering it onto something.
 //
-// While nothing is due, a bot fidgets: small steps around its spot, on a rhythm of its own.
+// While nothing is due, a bot fidgets: small steps around its spot, on a rhythm of its own. Not the one tanking.
 //
 // Draws from streams of its own, so the mechanic's rolls for a seed are the same at every level.
 public sealed class BotHabits(SimWorld world)
@@ -306,6 +306,8 @@ public sealed class BotHabits(SimWorld world)
         var slip = bot.Rng.NextSingle();
         var lateSlip = bot.Rng.NextBool();
         var slipSize = bot.Rng.NextSingle();
+        var tanks = Tanks(member);
+        if (tanks) (offset, veer) = (Vector2.Zero, 0f);
 
         if (Spares?.Invoke(member.Role) == true) return order;
         var tight = LiesOnTheGround(shadowFrom, order.To);
@@ -328,6 +330,7 @@ public sealed class BotHabits(SimWorld world)
         var (spot, scatter) = order.Scatter ?? (order.To, 0f);
         var (late, hitLate) = scatter > 0f && !order.Strict ? (style.Late, style.HitLate) : (Inch, Inch);
         var stand = bot.Spot + new Vector2(Gauss(bot.Rng), Gauss(bot.Rng)) * style.SpotNoise;
+        if (tanks) stand = Vector2.Zero;
         var steered = order.Scatter is null;
         var exact = steered ? order.To + Flat(Shorten(stand, style.SteerSettle))
             : tight ? order.To + Flat(Shorten(stand, style.GroundSettle))
@@ -564,7 +567,7 @@ public sealed class BotHabits(SimWorld world)
         if (style is null || ToTheLetter || bots[(int)member.Role] is not { Home: { } home } bot || Spares?.Invoke(member.Role) == true) return;
         var now = world.Events.Elapsed;
         if (now < bot.FidgetAt) return;
-        if (!member.AtEase || !member.IsAlive())
+        if (!member.AtEase || !member.IsAlive() || Tanks(member))
         {
             bot.FidgetAt = now + Pause(bot);
             return;
@@ -588,6 +591,14 @@ public sealed class BotHabits(SimWorld world)
         bot.Stand = to;
         bot.FidgetAt = now + walk + (next < AnotherStep ? shortly : Pause(bot));
         Muse(member, bot, new WalkOrder(to, AiManager.RunSpeed) { Sidesteps = true, Then = Return(member, bot, AiManager.RunSpeed, early) });
+    }
+
+    // Whoever a boss is on stands still, right on the spot: it turns with every step they take.
+    private bool Tanks(SimPartyNpc member)
+    {
+        foreach (var child in world.Children)
+            if (child is SimEnemy { IsActive: true, Targetable: true, Dead: false } enemy && ReferenceEquals(enemy.Target, member)) return true;
+        return false;
     }
 
     private bool AwaitsPush()
