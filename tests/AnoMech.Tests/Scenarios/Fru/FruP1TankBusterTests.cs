@@ -85,4 +85,24 @@ public class FruP1TankBusterTests
         Assert.That(low, Is.EqualTo(1));
         Assert.That(later, Is.GreaterThan(50_000));
     }
+
+    // The Trail stays on the tank it was cast at: the bot saves itself though the player has taken the boss since.
+    [Test]
+    public void AProvokeDuringTheCastDoesntStopTheBotsHolmgang([Values(17.5f, 19.3f, 124f, 125.2f)] float provokeAt)
+    {
+        var run = ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = OffTank,
+            UserActionsEnabled = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = provokeAt + 6f,
+            Probe = p =>
+            {
+                if (!p.Crossed(provokeAt)) return;
+                var boss = p.World.Children.OfType<SimEnemy>().First(e => e is { IsActive: true, Targetable: true, Dead: false });
+                JobActions.ApplyEffects(p.Member(OffTank)!, JobActions.Provoke, (ulong)boss.GameObjectId, new Random(1));
+            },
+        });
+        Assert.That(run.Deaths.Where(d => d.Role == MainTank), Is.Empty, run.ToString);
+    }
 }

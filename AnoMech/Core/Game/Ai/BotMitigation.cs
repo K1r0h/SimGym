@@ -9,8 +9,8 @@ namespace AnoMech.Core.Game.Ai;
 
 // One press of a fight's mitigation plan, on the scenario's clock. On a job no bot plays it is nobody's: a human in that
 // seat presses their own.
-// OnTank: given to whoever holds the boss instead of to the party or themselves. OnHolderOf: to whoever has that status.
-// IfHolding: only while they hold the boss.
+// OnTank: given to the tank the next buster is for instead of to the party or themselves. OnHolderOf: to whoever has that
+// status. IfHolding: only while the buster is for them.
 public readonly record struct PlannedMitigation(float At, JobId Job, uint ActionId, bool OnTank = false, bool IfHolding = false, ushort OnHolderOf = 0);
 
 // Has the bots press a fight's party mitigation, while the party's HP is real.

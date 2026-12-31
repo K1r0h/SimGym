@@ -110,12 +110,16 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt, bool tanksSwapA
                 caster?.CastFromHelper(pairs ? Actions.Sinsmoke : Actions.Sinsmite, target, at: pairs ? Center : target.Placement());
     }
 
+    // Whom the next buster is for: the marked tank until the mark explodes, whoever takes the boss off them meanwhile.
+    public SimCharacter? BusterTank => marked is { } tank && tank.IsAlive() ? tank : Hold.Tank;
+
     // On the marked tank and on whoever stands nearest them.
     public void ExplodePowderMark()
     {
         if (marked is not { } tank || !tank.IsAlive()) return;
         Fatebreaker?.CastFromHelper(Actions.BurnMark, at: tank.Placement());
         if (NearestTo(tank).FirstOrDefault() is { } nearest) Fatebreaker?.CastFromHelper(Actions.BurnMark, at: nearest.Placement());
+        marked = null;
     }
 
     public static void Line(SimEnemy? image, EnemyAction strike, EnemyAction followUp, Placement from)
