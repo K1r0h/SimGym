@@ -681,4 +681,19 @@ public class PlayerManaTests
         Tick();
         Assert.That(Mana, Is.EqualTo(after));
     }
+
+    // -- just raised --
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ARaisedPlayerCantBeHurtUntilTheyDoAnything(bool cast)
+    {
+        const uint sprint = 3;
+        game.GodMode = false;
+        Player.AddStatus(PartyRaises.Transcendent, 5f);
+        Assert.That(Mitigation.Effective([PartyRaises.Transcendent], default), Is.EqualTo(1f), "all of it");
+        var pressed = new TranscendentHandler();
+        if (cast) pressed.OnCastStart(ActionType.Action, HolySpirit); else pressed.OnAction(ActionType.Action, sprint);
+        Assert.That(Player.HasStatus(PartyRaises.Transcendent), Is.False);
+    }
 }

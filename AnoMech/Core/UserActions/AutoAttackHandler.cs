@@ -1,3 +1,4 @@
+using AnoMech.Core.Game;
 using System.Linq;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.SimObjects;
@@ -46,7 +47,9 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         if (swingCooldown > 0f) return;
         if (!Natives.PlayerInput.IsAutoAttacking) return;
         // Stun and death only hold the swing; autos stay on.
-        if (Plugin.Game is not { } game || game.Player is not { Dead: false, ActionsLocked: false }) return;
+        if (Plugin.Game is not { } game || game.Player is not { Dead: false, ActionsLocked: false } swinger) return;
+        // A swing would end it for them. UNVERIFIED: that auto-attacks wait for the first press after a raise.
+        if (swinger.HasStatus(PartyRaises.Transcendent)) return;
         if (HeldActionHandler.Holds(game.Player)) return;
 
         var player = (BattleChara*)(Plugin.ObjectTable.LocalPlayer?.Address ?? 0);

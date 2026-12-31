@@ -27,6 +27,7 @@ public sealed unsafe class UserActions : IUserActions
     [
         new ResetHandler(),
         new CastTimeHandler(),
+        new TranscendentHandler(),
         new PlayerManaHandler(),
         new JobActionHandler(),
         new HeldActionHandler(),

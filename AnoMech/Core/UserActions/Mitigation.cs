@@ -1,3 +1,4 @@
+using AnoMech.Core.Game;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,6 +84,7 @@ public readonly record struct Mitigation(
 
         // GNB
         [1836] = new(Damage: Invulnerable),   // Superbolide
+        [PartyRaises.Transcendent] = new(Damage: Invulnerable),   // just raised
         [3838] = new(Damage: 0.40f, MaxHp: 0.20f),     // Great Nebula
         [1832] = new(Damage: 0.10f),   // Camouflage
         [2683] = new(Damage: 0.15f),   // Heart of Corundum
