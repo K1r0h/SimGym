@@ -15,6 +15,7 @@ internal sealed class AuraHandler : IUserActionHandler
     {
         public required SimStatus Keeps { get; init; }
         public required Action Pulse { get; init; }
+        public Action? Watch { get; init; }
         public float PulseIn { get; set; }
     }
 
@@ -28,10 +29,11 @@ internal sealed class AuraHandler : IUserActionHandler
     private static readonly List<Later> later = [];
 
     // A second one of the same status takes the place of the first, wherever that was.
-    public static void Start(SimStatus keeps, Action pulse)
+    // watch: run every frame, for those who walk in and out.
+    public static void Start(SimStatus keeps, Action pulse, Action? watch = null)
     {
         auras.RemoveAll(a => a.Keeps == keeps || !a.Keeps.IsActive);
-        auras.Add(new Aura { Keeps = keeps, Pulse = pulse });
+        auras.Add(new Aura { Keeps = keeps, Pulse = pulse, Watch = watch });
     }
 
     public static void After(float seconds, Action act) => later.Add(new Later { Act = act, In = seconds });
@@ -47,6 +49,7 @@ internal sealed class AuraHandler : IUserActionHandler
         auras.RemoveAll(a => !a.Keeps.IsActive);
         foreach (var aura in auras.ToList())
         {
+            aura.Watch?.Invoke();
             aura.PulseIn -= deltaSeconds;
             if (aura.PulseIn > 0f) continue;
             aura.PulseIn += Every;

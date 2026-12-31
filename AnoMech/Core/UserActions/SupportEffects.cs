@@ -102,10 +102,20 @@ internal static class SupportEffects
             {
                 var own = duration > 0f ? ctx.Grant(ctx.Caster, ownStatus, duration, param) : ctx.Caster.FindStatus(ownStatus);
                 if (own is null) return;
+                void GiveTo(SimCharacter member) => member.AddStatus(givenStatus, endsTogether ? MathF.Min(GivenSeconds, own.RemainingTime) : GivenSeconds);
+                bool Inside() => ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range).Contains(ctx.Caster);
+                // Circle of Power and Inspiration come on the way in and go on the way out (from logs), renewed in between.
+                var inside = ctx.Caster.HasStatus(givenStatus);
                 AuraHandler.Start(own, () =>
                 {
                     foreach (var member in ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range))
-                        if (!selfOnly || member == ctx.Caster) member.AddStatus(givenStatus, endsTogether ? MathF.Min(GivenSeconds, own.RemainingTime) : GivenSeconds);
+                        if (!selfOnly || member == ctx.Caster) GiveTo(member);
+                }, !selfOnly ? null : () =>
+                {
+                    var now = Inside();
+                    if (now && !inside) GiveTo(ctx.Caster);
+                    else if (!now && inside) ctx.Caster.RemoveStatus(givenStatus);
+                    inside = now;
                 });
             });
         }

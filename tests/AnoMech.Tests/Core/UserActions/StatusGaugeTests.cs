@@ -2,9 +2,11 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Core.UserActions.Jobs;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Tests;
 
@@ -112,6 +114,61 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
             areas.OnTick(Frame);
             if (t > 0.1f && MathF.Abs(t - 20f) > 0.1f) Assert.That((Player.HasStatus(lines), Player.HasStatus(circle)), Is.EqualTo((t < 20f, t < 20f)), $"at {t:F2}s");
         }
+    }
+
+    // Ley Lines; Starry Muse is the same effect, but its press needs the client's sheets.
+    [TestCase(3573u, 738, 3f)]
+    public void ACirclesBuffComesAndGoesWithTheStep(uint action, int buff, float radius)
+    {
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        var home = Player.Position;
+        Press(action);
+        void Step(float away)
+        {
+            Player.SetPosition(home + new System.Numerics.Vector3(away, 0f, 0f));
+            Player.Tick(Frame);
+            areas.OnTick(Frame);
+        }
+        for (var t = 0f; t < 1f; t += Frame) Step(0f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.True);
+        Step(radius + 2f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.False, "at once on the way out");
+        for (var t = 0f; t < 4f; t += Frame) Step(radius + 2f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.False);
+        Step(0f);
+        Assert.That(Player.HasStatus((ushort)buff), Is.True, "at once on the way in");
+        for (var t = 0f; t < 8f; t += Frame)
+        {
+            Step(0f);
+            Assert.That(Player.HasStatus((ushort)buff), Is.True, "renewed while inside");
+        }
+    }
+
+    [Test]
+    public void SpeedBuffsMultiply()
+    {
+        Assert.That(HasteHandler.Of(_ => false), Is.EqualTo(100));
+        Assert.That(HasteHandler.Of(s => s == 738), Is.EqualTo(85));
+        Assert.That(HasteHandler.Of(s => s == 157), Is.EqualTo(80));
+        Assert.That(HasteHandler.Of(s => s == 3689), Is.EqualTo(100), "the client does Inspiration itself");
+    }
+
+    [Test]
+    public void DemiSummonsComeInTurn()
+    {
+        const AetherFlags bahamut = AetherFlags.None, phoenix = AetherFlags.PhoenixPrimed;
+        static string Name(AetherFlags f) => (f & AetherFlags.SolarBahamutFirstPrimed) != 0 ? "Solar" : f == phoenix ? "Phoenix" : f == bahamut ? "Bahamut" : "?";
+        string Turns(int at)
+        {
+            var state = SummonerStateHandler.First(at);
+            var names = new List<string>();
+            for (var i = 0; i < 5; i++) { names.Add(Name(state)); state = SummonerStateHandler.After(state, at); }
+            return string.Join(" ", names);
+        }
+        Assert.That(Turns(100), Is.EqualTo("Solar Bahamut Solar Phoenix Solar"));
+        Assert.That(Turns(80), Is.EqualTo("Bahamut Phoenix Bahamut Phoenix Bahamut"));
+        Assert.That(Turns(70), Is.EqualTo("Bahamut Bahamut Bahamut Bahamut Bahamut"));
     }
 
     [Test]

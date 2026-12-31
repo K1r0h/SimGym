@@ -1,0 +1,54 @@
+using System;
+using AnoMech.Core.Native.Implementations;
+
+namespace AnoMech.Core.UserActions;
+
+// The buffs whose speed the client leaves to the server's Haste attribute. It works out Inspiration, Lightspeed and the
+// like from the status itself, so those must stay out of here.
+internal sealed class HasteHandler : IUserActionHandler
+{
+    private const int Normal = 100;
+
+    // status, percent off
+    private static readonly (ushort Status, int Off)[] Buffs =
+    [
+        (157, 20),    // Presence of Mind
+        (738, 15),    // Circle of Power
+        (1299, 13),   // Fuka, from level 78
+    ];
+
+    // What was last sent; null while the client still has its own.
+    private int? sent;
+
+    internal static int Of(Func<ushort, bool> has)
+    {
+        var haste = Normal;
+        foreach (var (status, off) in Buffs)
+            if (has(status)) haste = haste * (100 - off) / 100;
+        return haste;
+    }
+
+    public void OnTick(float deltaSeconds)
+    {
+        if (Plugin.Game?.Player is not { } player) return;
+        var haste = Of(player.HasStatus);
+        if (haste == (sent ?? Normal)) return;
+        Send(haste);
+    }
+
+    public void OnRunEnd() => Restore();
+    public void OnStop() => Restore();
+
+    private void Restore()
+    {
+        if (sent is not null) Send(Normal);
+        sent = null;
+    }
+
+    private void Send(int haste)
+    {
+        PlayerHaste.Send(haste);
+        sent = haste;
+        DiagnosticLog.Info($"[Haste] {haste}%, the client has {PlayerHaste.Current}.");
+    }
+}

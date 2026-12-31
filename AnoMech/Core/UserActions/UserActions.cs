@@ -31,6 +31,7 @@ public sealed unsafe class UserActions : IUserActions
         new JobActionHandler(),
         new HeldActionHandler(),
         new AuraHandler(),
+        new HasteHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
         new ScholarStateHandler(),
