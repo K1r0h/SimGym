@@ -15,6 +15,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
     public static bool SeraphIsOut => seraphLeft > 0f;
 
     public void OnScenarioStart() => seraphLeft = 0f;
+    public void OnDeath() => seraphLeft = 0f;
 
     public void OnAction(ActionType actionType, uint actionId)
     {

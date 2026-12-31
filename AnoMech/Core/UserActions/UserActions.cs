@@ -70,6 +70,7 @@ public sealed unsafe class UserActions : IUserActions
     // so the one the sim zone loaded with is sent back when the session ends.
     private ActorGaugePacket? gaugeSnapshot;
     private bool sessionActive;
+    private bool wasDead;
 
     // What a pause caught the player with: their gauge, and how far their cast was.
     private (ActorGaugePacket? Gauge, float CastTime)? frozen;
@@ -161,6 +162,13 @@ public sealed unsafe class UserActions : IUserActions
     public void Tick(float deltaSeconds)
     {
         if (!SimActive || StandsStill()) return;
+        var dead = Plugin.Game?.Player is { Dead: true };
+        if (dead && !wasDead && Enabled)
+        {
+            using (var edit = JobGaugeEdit.Begin()) edit.Clear();
+            foreach (var handler in handlers) handler.OnDeath();
+        }
+        wasDead = dead;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnTick(deltaSeconds);
         ResolvePendingCast();
     }

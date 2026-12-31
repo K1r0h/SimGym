@@ -17,6 +17,8 @@ internal sealed class PlayerManaHandler : IUserActionHandler
     private static PlayerMana mana;
     private static float nextTick = PlayerMana.TickSeconds;
     private static bool isOurs;
+    private bool wasDead;
+    private int raisesSeen;
 
     internal static int Mana => mana.Mana;
 
@@ -70,10 +72,19 @@ internal sealed class PlayerManaHandler : IUserActionHandler
         if (mana.Max == 0) Start();
         if (player.Dead)
         {
-            // Mirrors BlackMageStateHandler's: UNVERIFIED in game.
-            mana = Full();
+            // The dead have none, and a raise gives only so much back.
+            mana = mana with { Mana = 0 };
+            wasDead = true;
+            ShowMana();
             return;
         }
+        if (wasDead)
+        {
+            wasDead = false;
+            mana = player.TimesRaised != raisesSeen ? mana with { Mana = (int)SimCharacter.RaisedMana } : Full();
+            nextTick = PlayerMana.TickSeconds;
+        }
+        raisesSeen = player.TimesRaised;
         for (nextTick -= deltaSeconds; nextTick <= 0f; nextTick += PlayerMana.TickSeconds)
             mana = mana.Ticked(player.HasStatus(LucidDreaming));
         ShowMana();

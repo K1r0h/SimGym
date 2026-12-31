@@ -45,7 +45,6 @@ public sealed class ActorControl
     private const uint SetOwnerCategory = 0x1A1;
     private const uint FadeOutCategory = 0x25F;
     private const uint ReviveCategory = 0x5F9;
-    private const uint RaiseCategory = 0x51;
     private const uint VanishCategory = 0xD4;
     private const uint RaiseWarp = 5;
     private const uint TransformCategory = 0x5FB;
@@ -142,7 +141,9 @@ public sealed class ActorControl
     }
 
     // A raise accepted, as Sapphire has it and the client's own code bears out: the body vanishes with the effect of this
-    // kind of warp, and a second later they appear beside the raiser, getting up (0x51 plays normal/revive).
+    // kind of warp, and a second later they appear beside the raiser, getting up (0xC8 with p2 1 plays
+    // normal/revive itself). The client skips 0xD4 for the player's own character; its p2 is a VFX row, unknown here, so nobody
+    // glows yet.
     // UNVERIFIED: how it looks. Sapphire also sends the raised player WarpStart (0xCF), left out here: the client may
     // then wait for the server to finish the warp.
     public void VanishForRaise() => Send(VanishCategory, RaiseWarp);
@@ -151,7 +152,6 @@ public sealed class ActorControl
     {
         SetMode(CharacterModes.Normal);
         Send(ZoneInCategory, RaiseWarp - 1, 1);
-        Send(RaiseCategory);
     }
 
     // Retail sends it only for deaths no action dealt (death wall, falling off), never for

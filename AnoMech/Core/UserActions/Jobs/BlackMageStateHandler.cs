@@ -18,6 +18,8 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
     private bool manaIsOurs;
     // As of the last frame: the press that spends it is handled after it is gone.
     private bool firestarter;
+    private bool wasDead;
+    private int raisesSeen;
 
     public void OnScenarioStart()
     {
@@ -60,9 +62,18 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
             // UNVERIFIED: that Polyglot goes too.
             if (player.Dead)
             {
-                Keep(edit.Gauge, ElementalGauge.Fresh);
+                Keep(edit.Gauge, ElementalGauge.Fresh with { Mana = 0 });
+                wasDead = true;
+                BattleCharaProxy.LocalPlayer.SetMana(0);
                 return;
             }
+            if (wasDead)
+            {
+                wasDead = false;
+                mana = player.TimesRaised != raisesSeen ? (int)SimCharacter.RaisedMana : ElementalGauge.FullMana;
+                nextManaTick = ManaTickSeconds;
+            }
+            raisesSeen = player.TimesRaised;
             var gauge = Read(edit.Gauge, nextPolyglot, mana).Passed(deltaSeconds, Level);
             for (nextManaTick -= deltaSeconds; nextManaTick <= 0f; nextManaTick += ManaTickSeconds)
                 gauge = gauge.ManaTick(player.HasStatus(LucidDreaming));

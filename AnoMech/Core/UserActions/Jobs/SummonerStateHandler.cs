@@ -51,6 +51,9 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
 
     private static int Level => Plugin.Game?.World.DutyLevel ?? SolarBahamutLevel;
 
+    // UNVERIFIED: that a death starts the demi-summons over.
+    public void OnDeath() => OnScenarioStart();
+
     public void OnScenarioStart()
     {
         running = null;

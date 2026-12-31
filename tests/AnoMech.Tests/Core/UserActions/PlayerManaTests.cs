@@ -177,17 +177,6 @@ public class PlayerManaTests
         Assert.That(fake.BattleCharas.Player.Mana, Is.EqualTo(Max));
     }
 
-    [Test]
-    public void DyingComesBackWithFullMP()
-    {
-        Playing(JobId.Paladin);
-        Press(HolySpirit);
-        Assert.That(Mana, Is.LessThan(Max));
-        Player.OnKilled(true);
-        Tick();
-        Assert.That(Mana, Is.EqualTo(Max));
-    }
-
     // Paladin: Riot Blade restores only after Fast Blade, Prominence only after Total Eclipse.
     [Test]
     public void RiotBladeRestores1000OnlyAsACombo()
@@ -674,5 +663,22 @@ public class PlayerManaTests
                 "get_Level" => Level,
                 _ => null,
             };
+    }
+
+    [TestCase(true, 2000)]
+    [TestCase(false, 10000)]
+    public void DeathTakesTheMPAndARaiseGivesSomeBack(bool raised, int after)
+    {
+        Playing(JobId.Paladin);
+        game.GodMode = false;
+        Tick();
+        Player.Die(SimCharacterDeathExtensions.Environment, "test");
+        Tick();
+        Assert.That(Mana, Is.Zero);
+        Assert.That(fake.BattleCharas.Player.Mana, Is.Zero, "the bar too");
+        if (raised) Player.GetUp(Player.Position); else Player.ClearRunState();
+        Assert.That(Player.Dead, Is.False);
+        Tick();
+        Assert.That(Mana, Is.EqualTo(after));
     }
 }

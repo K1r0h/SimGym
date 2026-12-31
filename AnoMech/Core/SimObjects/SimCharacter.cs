@@ -662,13 +662,17 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     private const float RaisedHpShare = 0.2f;
-    private const uint RaisedMana = 2000;
+    internal const uint RaisedMana = 2000;
+
+    // In the fight; a wipe's revive doesn't count.
+    internal int TimesRaised { get; private set; }
 
     // Raised in the middle of the fight, unlike Revive.
     internal virtual void GetUp(Vector3 at)
     {
         if (!Dead) return;
         Dead = false;
+        TimesRaised++;
         // Where they get up first: being put somewhere could cut the animation short.
         SetPosition(new Placement(at, Rotation));
         ActorControl.GetUp();

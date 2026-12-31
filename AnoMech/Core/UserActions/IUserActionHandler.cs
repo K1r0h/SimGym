@@ -30,6 +30,9 @@ internal interface IUserActionHandler
     // The module was switched on: a handler that wasn't running at the scenario's start catches up.
     void OnEnabled() { }
 
+    // The player died: what the job had built up is gone.
+    void OnDeath() { }
+
     // The run ended but the stay in the zone goes on: hand back what the run left of its own.
     void OnRunEnd() { }
 

@@ -578,6 +578,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
             case "leave":
                 Runs.Leave();
                 break;
+            case "glow":
+                ChatGui.Print(GlowTest.Play());
+                break;
             case "drill":
                 RaiseDrill.Armed = !RaiseDrill.Armed;
                 ChatGui.Print(RaiseDrill.Armed
