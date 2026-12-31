@@ -6,6 +6,7 @@ using AnoMech.Core.Native.Implementations.Interop;
 using AnoMech.Core.Native.Implementations.Pointers;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using Dalamud.Game.Gui.FlyText;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
@@ -367,15 +368,30 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         PacketDispatcherPointers.HandleEffectResultBasicPacket(entityId, &packet, 0);
     }
 
-    // The client's ScreenLogKind numbers are Dalamud's FlyTextKind ones: seen in game for Healing. UNVERIFIED: HealingCrit.
+    // The client's ScreenLogKind numbers are Dalamud's FlyTextKind ones: seen in game for Healing. UNVERIFIED: the others.
     public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical)
+        => ShowNumber(critical ? FlyTextKind.HealingCrit : FlyTextKind.Healing, actionId, amount, source);
+
+    public void ShowHit(uint actionId, int amount, IBattleCharaProxy? source, bool critical, bool direct)
+        => ShowNumber((actionId == 0, critical, direct) switch
+        {
+            (true, false, false) => FlyTextKind.AutoAttackOrDot,
+            (true, false, true) => FlyTextKind.AutoAttackOrDotDh,
+            (true, true, false) => FlyTextKind.AutoAttackOrDotCrit,
+            (true, true, true) => FlyTextKind.AutoAttackOrDotCritDh,
+            (false, false, false) => FlyTextKind.Damage,
+            (false, false, true) => FlyTextKind.DamageDh,
+            (false, true, false) => FlyTextKind.DamageCrit,
+            (false, true, true) => FlyTextKind.DamageCritDh,
+        }, actionId, amount, source);
+
+    private void ShowNumber(FlyTextKind kind, uint actionId, int amount, IBattleCharaProxy? source)
     {
-        var healing = (int)(critical ? Dalamud.Game.Gui.FlyText.FlyTextKind.HealingCrit : Dalamud.Game.Gui.FlyText.FlyTextKind.Healing);
         const byte defaultOption = 5;
         var obj = Ptr;
         if (obj == null || amount <= 0) return;
-        var from = source is BattleCharaProxy { Exists: true } healer ? healer.Ptr : obj;
-        BattleLog.AddToScreenLogWithScreenLogKind((BattleChara*)obj, (BattleChara*)from, healing, defaultOption,
+        var from = source is BattleCharaProxy { Exists: true } other ? other.Ptr : obj;
+        BattleLog.AddToScreenLogWithScreenLogKind((BattleChara*)obj, (BattleChara*)from, (int)kind, defaultOption,
             (byte)(actionId == 0 ? ActionType.None : ActionType.Action), actionId, amount, 0, 0);
     }
 

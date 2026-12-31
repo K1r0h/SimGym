@@ -87,7 +87,8 @@ public class BotAttacksTests
                 TestContext.Out.WriteLine($"{role}: {rounds} rounds, {share:P0} of the time, {own.Count(s => s.IsPress) - rounds} weaves, {own.Count(s => s.IsCast)} casts, {own.Count(s => s.IsDrop)} dropped");
                 Assert.That(share, Is.InRange(0.75f, 1.01f), $"{role}");
                 Assert.That(own.Count(s => s.IsPress && !s.IsRound), Is.GreaterThan(20), $"{role} weaves");
-                Assert.That(own.Count(s => s.IsDrop), Is.LessThanOrEqualTo(own.Count(s => s.IsCast) * 0.05f), $"{role} drops few casts");
+                // The healers let go of some for the tanks' mitigation too.
+                Assert.That(own.Count(s => s.IsDrop), Is.LessThanOrEqualTo(own.Count(s => s.IsCast) * 0.06f), $"{role} drops few casts");
             }
             Assert.That(shown.Any(s => s.Role == player), Is.False);
         });

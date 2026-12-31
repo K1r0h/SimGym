@@ -74,6 +74,9 @@ public interface IBattleCharaProxy
     // the number: the HP goes with the status list.
     void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical);
 
+    // The number of a hit on this character, under its action's name; actionId 0 for an auto-attack or a tick. Only the number.
+    void ShowHit(uint actionId, int amount, IBattleCharaProxy? source, bool critical, bool direct);
+
     // The server's ActorControl packet for this actor, through the client's own dispatcher.
     void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0);
 

@@ -284,6 +284,7 @@ public sealed class BotAttacks(SimWorld world)
     {
         var row = Row(actionId)!;
         bot.Member.Casting.ShowAction(actionId, AimedAt(bot, row, foe), Strikes(row) ? foe : bot.Member);
+        if (Strikes(row)) world.Damage.ShowBotHit(bot.Member, foe, actionId);
     }
 
     private static SimCharacter AimedAt(Bot bot, ActionRow row, SimEnemy foe) => row.CanTargetSelf ? bot.Member : foe;

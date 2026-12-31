@@ -320,6 +320,28 @@ public class FruDamageCheckTests
         Assert.That(after, Is.EqualTo(before).And.LessThan((uint)FruDamageChecks.OracleHealth));
     }
 
+    // The player's presses and every bot's, each under who made it.
+    [Test]
+    public void HitsOnTheBossShowTheirNumbers()
+    {
+        var shown = new List<(uint ActionId, int Amount, uint By)>();
+        uint me = 0;
+        var bots = new HashSet<uint>();
+        Play(typeof(FruP1FullScenario), idle: true, mortalFrom: float.PositiveInfinity, stopAt: 14f, probe: p =>
+        {
+            if (Bosses(p).FirstOrDefault() is not { } boss) return;
+            if (p.Crossed(8f)) Press(7384, boss);
+            me = p.World.Party.Player!.Proxy!.EntityId;
+            foreach (var member in p.World.Party.ActiveMembers()) if (member != p.World.Party.Player) bots.Add(member.Proxy!.EntityId);
+            shown = ((FakeBattleChara)boss.Proxy!).ShownHits;
+        });
+        Assert.That(shown.Where(s => s.By == me).Select(s => s.ActionId), Is.EqualTo(new[] { 7384u }));
+        Assert.That(shown.Select(s => s.By).Distinct().Where(by => by != me), Is.EquivalentTo(bots), "every bot");
+        Assert.That(shown.Select(s => s.Amount), Is.All.InRange(500, 400_000));
+    }
+
+    private static IEnumerable<SimEnemy> Bosses(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().Where(e => e is { IsActive: true, Targetable: true, Dead: false });
+
     [Test]
     public void PressesDuringAPauseDoNoDamage()
     {

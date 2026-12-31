@@ -179,6 +179,9 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     }
 
     public List<(uint ActionId, int Amount)> ShownHeals { get; } = [];
+    public List<(uint ActionId, int Amount, uint By)> ShownHits { get; } = [];
+
+    public void ShowHit(uint actionId, int amount, IBattleCharaProxy? source, bool critical, bool direct) => ShownHits.Add((actionId, amount, source?.EntityId ?? 0));
 
     public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical) => ShownHeals.Add((actionId, amount));
 

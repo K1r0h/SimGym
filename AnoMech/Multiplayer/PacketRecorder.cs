@@ -428,6 +428,7 @@ internal sealed class PacketRecorder
 
         // Real HP is for local runs only: nothing to pass on.
         public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source, bool critical) => inner.ShowHeal(actionId, amount, source, critical);
+        public void ShowHit(uint actionId, int amount, IBattleCharaProxy? source, bool critical, bool direct) => inner.ShowHit(actionId, amount, source, critical, direct);
 
         public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
         {

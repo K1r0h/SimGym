@@ -366,7 +366,11 @@ public sealed class DamageRace(SimWorld world)
                 Hit(target, check.Rates[(int)role] * Strength(member) * deltaSeconds, isPlayer);
         }
         foreach (var dot in ticking)
-            if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit) Hit(dot.Foe, damage, isPlayer: true);
+            if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit)
+            {
+                Hit(dot.Foe, damage, isPlayer: true);
+                Show(dot.Foe, damage, 0);
+            }
         ticking.RemoveAll(dot => dot.Left == 0);
         foreach (var fall in falls.Where(fall => fall.Foe.Beaten).ToList())
         {
@@ -397,6 +401,24 @@ public sealed class DamageRace(SimWorld world)
         dealt += damage;
         if (isPlayer) own += damage;
         spare += foe.Take(damage);
+    }
+
+    // The player's own number over the boss. The boss's HP goes down by the plain average: a lucky pull beats no enrage.
+    private void Show(Foe foe, double damage, uint actionId) => Show(foe.Enemy, damage, actionId, world.Party.Player);
+
+    // A bot's, for show like the attack itself: what the bots do to the HP goes by the check's rates.
+    internal void ShowBotHit(SimCharacter bot, SimEnemy enemy, uint actionId)
+    {
+        if (bot is ISimPartyMember member && ActionDamage.Of(member.ClassJob, world.DutyLevel)?.Actions.TryGetValue(actionId, out var hit) == true)
+            Show(enemy, hit.Damage * Strength(bot), actionId, bot);
+    }
+
+    // By whom: the client shows the player's own and the party's each their way.
+    private static void Show(SimEnemy enemy, double damage, uint actionId, SimCharacter? by)
+    {
+        if (damage < 1) return;
+        var (factor, critical, direct) = NumberRolls.Dealt();
+        if (enemy.Proxy is { Exists: true } chara) chara.ShowHit(actionId, (int)(damage * factor), by?.Proxy, critical, direct);
     }
 
     private static float Strength(SimCharacter member)
@@ -431,7 +453,9 @@ public sealed class DamageRace(SimWorld world)
         var buffed = job.Buff != 0 && player.HasStatus(job.Buff);
         for (var i = 0; i < struck.Count; i++)
         {
-            Hit(struck[i], job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash), isPlayer: true);
+            var damage = job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash);
+            Hit(struck[i], damage, isPlayer: true);
+            Show(struck[i], damage, AutoAttackHandler.IsAutoAttack(acted.ActionId) ? 0 : acted.ActionId);
             if (hit.Dot is not { } dot) continue;
             var foe = struck[i];
             ticking.RemoveAll(t => t.Foe == foe && (t.ActionId == acted.ActionId || dot.Ends?.Contains(t.ActionId) == true));
