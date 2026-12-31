@@ -41,6 +41,14 @@ internal sealed class NegativeRun<TScenario>(PartyRole role, int strat) where TS
         return this;
     }
 
+    // By the rules alone, as with real HP off.
+    public NegativeRun<TScenario> WithoutRealHealth()
+    {
+        var configure = options.Configure;
+        options = options with { Configure = c => { configure?.Invoke(c); c.RealHealth = false; } };
+        return this;
+    }
+
     // The bosses take no damage, so the phase plays to the end of its timeline.
     public NegativeRun<TScenario> WithoutDamageChecks()
     {

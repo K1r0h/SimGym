@@ -55,6 +55,7 @@ public class FruP1TowersScenarioTests
     public void AnUnmitigatedTankTooCloseDiesToBothBurnMarks()
         => Towers(OffTank, knockback: false)
             .WithMitigationChecks()
+            .WithoutRealHealth()
             .TeleportAt(24f, to: new Vector2(-6, 0))
             .ShouldKill(ActionId.BurnMark, OffTank);
 

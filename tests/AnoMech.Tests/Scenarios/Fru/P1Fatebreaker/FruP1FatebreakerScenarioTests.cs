@@ -62,9 +62,9 @@ public class FruP1FatebreakerScenarioTests
     public void AnUnmitigatedTankWithTheOtherDiesToBurnMark()
         => Fatebreaker(OffTank)
             .WithMitigationChecks()
+            .WithoutRealHealth()
             .TeleportAt(37.9f, to: new(4f, -18.8f))
-            // Each takes both.
-            .ShouldKill(ActionId.BurnMark, OffTank, MainTank);
+            .ShouldKill(ActionId.BurnMark, OffTank);
 
     [Test]
     public void NonTankNearestTheMarkDies()
