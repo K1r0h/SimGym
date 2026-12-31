@@ -154,6 +154,7 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
         var first = Player.Position;
         Press(3573);
         Assert.That(Drawn().Single().Position, Is.EqualTo(first));
+        Assert.That(Drawn().Single().SpawnConfig.Radius, Is.EqualTo(3f));
         Player.SetPosition(first + new System.Numerics.Vector3(7f, 0f, 0f));
         Press(36988);
         Assert.That(Drawn().Single().Position, Is.EqualTo(Player.Position), "moved, not doubled");

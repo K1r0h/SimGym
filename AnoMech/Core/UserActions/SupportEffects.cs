@@ -106,7 +106,7 @@ internal static class SupportEffects
                 bool Inside() => ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range).Contains(ctx.Caster);
                 // Circle of Power and Inspiration come on the way in and go on the way out (from logs), renewed in between.
                 var inside = ctx.Caster.HasStatus(givenStatus);
-                var drawn = circle != 0 ? GroundCircles.Place(circle, at, ctx.Caster) : null;
+                var drawn = circle != 0 ? GroundCircles.Place(circle, at, range, ctx.Caster) : null;
                 AuraHandler.Start(own, () =>
                 {
                     foreach (var member in ActionTargets.PartyWithin(follows ? ctx.Caster.Position : at, range))
