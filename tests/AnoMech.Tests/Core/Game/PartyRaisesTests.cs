@@ -145,4 +145,95 @@ public class PartyRaisesTests
         Assert.That(run.Failure, Is.Null);
         Assert.That(up || run.Deaths.Count > 1, run.ToString);
     }
+
+    // -- Damage Down, then the wall --
+
+    private const ushort DamageDown = PartyRaises.DamageDown;
+    private const uint CyclonicBreak = 40144;
+
+    private static bool Fail(ScenarioProbe p, PartyRole role) => p.Member(role)!.Die(CyclonicBreak, "test");
+
+    [TestCase(10f, 19.5f)]
+    [TestCase(50f, 78.5f)]
+    [TestCase(95f, 113.2f)]
+    public void ABotThatFailsPlaysOnAndWalksIntoTheWallWhenThereIsTime(float at, float gap)
+    {
+        float? diedAt = null, upAt = null;
+        float reach = 0f;
+        bool downed = false, clean = false;
+        var run = Run(gap + 25f, p =>
+        {
+            var bot = p.Member(CasterDps)!;
+            if (p.Crossed(at)) { Assert.That(Fail(p, CasterDps), Is.False); downed = bot.HasStatus(DamageDown); }
+            if (diedAt is null) reach = new System.Numerics.Vector2(bot.Position.X, bot.Position.Z).Length();
+            if (bot.Dead) diedAt ??= p.Time;
+            if (diedAt is null || bot.Dead || upAt is not null) return;
+            upAt = p.Time;
+            clean = !bot.HasStatus(DamageDown) && bot.HasStatus(Weakness);
+        });
+        TestContext.Out.WriteLine($"WALK {at} died {diedAt} at {reach:F1}y up {upAt} ended {run.Elapsed:F0}: {string.Join("; ", run.Deaths.Select(d => $"{d.Role} {d.Time:F0} {d.Cause}"))}");
+        Assert.That(run.Failure, Is.Null);
+        Assert.That(downed);
+        Assert.That(diedAt, Is.InRange(gap, gap + 5f));
+        Assert.That(reach, Is.GreaterThan(19f), "at the wall");
+        Assert.That(upAt, Is.InRange(gap + 4f, gap + 12f));
+        Assert.That(clean, "Weakness instead of Damage Down");
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(gap + 24f), "the run plays on");
+    }
+
+    [Test]
+    public void TheSecondFailureKills()
+    {
+        var died = false;
+        Run(16f, p =>
+        {
+            if (p.Crossed(8f)) Fail(p, CasterDps);
+            if (p.Crossed(10f)) died = Fail(p, CasterDps);
+        });
+        Assert.That(died);
+    }
+
+    [Test]
+    public void ASecondHitInTheSameMomentIsStillTheOneFailure()
+    {
+        Run(12f, p =>
+        {
+            if (!p.Crossed(8f)) return;
+            Assert.That(Fail(p, CasterDps), Is.False);
+            Assert.That(Fail(p, CasterDps), Is.False);
+        });
+    }
+
+    [Test]
+    public void ATankStaysWithTheBoss()
+    {
+        var died = false;
+        Run(34f, p =>
+        {
+            if (p.Crossed(8f)) Fail(p, MainTank);
+            died |= p.Member(MainTank)!.Dead;
+        });
+        Assert.That(died, Is.False);
+    }
+
+    [Test]
+    public void WithNoQuietStretchLeftAFailureKills()
+    {
+        var died = false;
+        Run(125f, p => { if (p.Crossed(120f)) died = Fail(p, CasterDps); });
+        Assert.That(died);
+    }
+
+    [Test]
+    public void OneHealerStaysToRaiseTheOther()
+    {
+        var both = false;
+        var run = Run(36f, p =>
+        {
+            if (p.Crossed(8f)) { Fail(p, RegenHealer); Fail(p, ShieldHealer); }
+            both |= p.Member(RegenHealer)!.Dead && p.Member(ShieldHealer)!.Dead;
+        });
+        Assert.That(both, Is.False);
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(35f));
+    }
 }

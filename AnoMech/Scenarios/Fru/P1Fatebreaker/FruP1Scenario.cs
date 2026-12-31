@@ -63,6 +63,8 @@ public abstract class FruP1Scenario(string name, FruP1Parts parts, float startsA
         if (parts.HasFlag(FruP1Parts.FallOfFaith)) new FruP1FallOfFaith(stage, state).Schedule();
         towers = parts.HasFlag(FruP1Parts.Towers) ? new FruP1Towers(stage, state) : null;
         towers?.Schedule();
+        // After the opener, under Burnished Glory's cast and after Fall of Faith.
+        foreach (var gap in (float[])[19.5f, 78.5f, 113.2f]) world.Raises.Gap(gap - startsAt, FruConstants.Geometry.ArenaRadius);
         BotMitigation.Schedule(world, startsAt, FruP1Mitigation.Plan, () => stage.Fatebreaker, () => stage.BusterTank);
     }
 

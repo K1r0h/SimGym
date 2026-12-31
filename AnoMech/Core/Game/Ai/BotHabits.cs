@@ -638,6 +638,18 @@ public sealed class BotHabits(SimWorld world)
         return nearest;
     }
 
+    // A walk no strat gave: the strat's own spot for the bot stays what it was.
+    internal void OnItsOwn(SimPartyNpc member, WalkOrder order)
+    {
+        if (style is null || bots[(int)member.Role] is not { } bot)
+        {
+            member.MoveTo(order);
+            return;
+        }
+        bot.Home = null;
+        Muse(member, bot, order);
+    }
+
     private static void Muse(SimPartyNpc member, Bot bot, WalkOrder order)
     {
         bot.Musing = true;

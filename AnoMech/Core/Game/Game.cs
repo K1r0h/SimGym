@@ -260,6 +260,18 @@ public sealed class Game : IDisposable
             return false;
         }
 
+        if (actionId != SimCharacterDeathExtensions.Environment && target is SimCharacter hitAgain && World.Raises.StillTheSameFailure(hitAgain)) return false;
+
+        // Spared for now: Damage Down, and into the wall once there is time.
+        if (!GodMode && run is { Over: false } && target is SimCharacter failing && World.Raises.Reprieves(failing, actionId))
+        {
+            DiagnosticLog.Warn($"[Game] Damage Down: {target.Role} -- {cause}");
+            Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] {DescribeName(target)} got Damage Down: {cause}" });
+            return false;
+        }
+        if (target is SimCharacter leaving && World.Raises.WalksOff(leaving) && actionId == SimCharacterDeathExtensions.Environment)
+            cause = "walked into the wall to get raised";
+
         DiagnosticLog.Warn(
             $"[Game] Kill: {target.Role} died at ({(target as IPositioned)?.Position.X:F1},{(target as IPositioned)?.Position.Z:F1}) -- {cause}");
         Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] {DescribeName(target)} died: {cause}" });

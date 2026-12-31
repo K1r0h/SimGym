@@ -1,4 +1,5 @@
 using AnoMech.Core.Game.Motion;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.UserActions;
 using System;
 using System.Collections.Generic;
@@ -63,6 +64,81 @@ public sealed class PartyRaises(SimWorld world)
         GaveUp?.Invoke();
     }
 
+    // -- failing without dropping dead --
+
+    internal const ushort DamageDown = 2911;
+    private const float DamageDownLasts = 180f, LeftWithShare = 0.3f, BeyondTheWall = 2f, SameFailure = 0.5f;
+    // Bots dying for a raise at once: each healer has one Swiftcast.
+    private const int WalkAtOnce = 2;
+
+    // The quiet stretches of the phase, long enough to die, be raised and be back in place.
+    private readonly List<float> gaps = [];
+    private readonly HashSet<SimPartyNpc> failed = [];
+    private readonly Dictionary<SimPartyNpc, float> failedAt = [];
+    private readonly HashSet<SimPartyNpc> walkingOff = [];
+
+    // seconds: on the run's own clock. Passed ones are skipped.
+    internal void Gap(float seconds, float arenaRadius)
+    {
+        if (seconds < 0f) return;
+        gaps.Add(seconds);
+        world.Events.AddLasting(Judging.None, seconds, () => WalkOff(arenaRadius));
+    }
+
+    internal bool WalksOff(SimCharacter who) => who is SimPartyNpc bot && walkingOff.Contains(bot);
+
+    // A bot that a failed mechanic would kill gets Damage Down instead and plays on: the mechanics to come still need it.
+    // In the next gap it walks into the wall and is raised. Only once: the next failure kills, as does running out of HP.
+    internal bool Reprieves(SimCharacter who, uint? actionId)
+    {
+        if (!Active || actionId is null or SimCharacterDeathExtensions.Environment || who is not SimPartyNpc bot || failed.Contains(bot)) return false;
+        if (bot.Health is not { Hp: > 0 } state || world.BotFaults.HumanCaused(bot)) return false;
+        if (!gaps.Any(at => at > world.Events.Elapsed)) return false;
+        failed.Add(bot);
+        failedAt[bot] = world.Events.Elapsed;
+        var left = Math.Min(state.Hp, (uint)(state.MaxHp * LeftWithShare));
+        var lost = (int)(state.Hp - left);
+        state.SetHp(left);
+        bot.HealthChanged();
+        bot.AddStatus(DamageDown, DamageDownLasts);
+        // Once everybody the same hit caught has been told apart, the next failure is judged afresh.
+        After(LooksAgain, world.BotFaults.StartOver);
+        DamageModel.NotifyDamaged(bot, lost);
+        DiagnosticLog.Info($"[PartyRaises] {bot.Role} gets Damage Down and plays on.");
+        return true;
+    }
+
+    // The rest of what hit them in the same moment (a second stack, its partner's spread) belongs to the one failure.
+    internal bool StillTheSameFailure(SimCharacter who)
+    {
+        if (who is not SimPartyNpc bot || !failed.Contains(bot) || world.Events.Elapsed - failedAt.GetValueOrDefault(bot) > SameFailure) return false;
+        if (bot.Health is { } state && state.Hp < (uint)(state.MaxHp * LeftWithShare))
+        {
+            state.SetHp((uint)(state.MaxHp * LeftWithShare));
+            bot.HealthChanged();
+        }
+        return true;
+    }
+
+    // Tanks stay: the boss would turn on the party.
+    private void WalkOff(float arenaRadius)
+    {
+        if (!Active) return;
+        failed.RemoveWhere(b => b.Dead || !b.HasStatus(DamageDown));
+        var standing = world.Party.ActiveMembers().Count();
+        foreach (var bot in failed.Where(b => !b.Role.IsTank()).OrderBy(b => b.Role).ToList())
+        {
+            if (walkingOff.Count >= WalkAtOnce || standing - 1 < Enough) return;
+            if (!Healers().Any(h => h != bot && !walkingOff.Contains(h))) continue;
+            standing--;
+            walkingOff.Add(bot);
+            var outward = bot.Position with { Y = 0f };
+            var way = outward.LengthSquared() > 1f ? System.Numerics.Vector3.Normalize(outward) : new System.Numerics.Vector3(0f, 0f, 1f);
+            DiagnosticLog.Info($"[PartyRaises] {bot.Role} walks into the wall.");
+            world.BotHabits.OnItsOwn(bot, new WalkOrder(way * (arenaRadius + BeyondTheWall), AiManager.RunSpeed));
+        }
+    }
+
     // Someone is down and will be up again.
     public bool Waiting => waiting.Count > 0;
 
@@ -81,6 +157,10 @@ public sealed class PartyRaises(SimWorld world)
         weakened.Clear();
         waiting.Clear();
         missed.Clear();
+        gaps.Clear();
+        failed.Clear();
+        failedAt.Clear();
+        walkingOff.Clear();
         Offer = null;
     }
 
@@ -168,7 +248,10 @@ public sealed class PartyRaises(SimWorld world)
         who.GetUp(at);
         who.AddStatus(weakened.Contains(who) ? BrinkOfDeath : Weakness, WeaknessLasts);
         who.AddStatus(Transcendent, TranscendentLasts);
+        var walkedOff = who is SimPartyNpc bot && walkingOff.Remove(bot) | failed.Remove(bot);
         if (missed.Remove(who, out var order)) who.MoveTo(order);
+        // Nothing was ordered meanwhile: back to where the strat still has them.
+        else if (walkedOff && world.StratWalks.GoalOf(((ISimPartyMember)who).Role) is { } spot) who.MoveTo(new WalkOrder(spot, AiManager.RunSpeed));
         world.BotFaults.StartOver();
         DiagnosticLog.Info($"[PartyRaises] {(who as ISimPartyMember)?.Role} is up again.");
         Raised?.Invoke(who);
