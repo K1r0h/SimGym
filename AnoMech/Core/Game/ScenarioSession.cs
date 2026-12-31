@@ -93,7 +93,7 @@ public sealed class ScenarioSession
     // Seconds until a held run goes on, once told to.
     public float? ResumesIn { get; private set; }
     public bool WasHeld { get; private set; }
-    public bool CanHold => Mode == SessionMode.Local && !Ended && !Paused && !resultReported && !deathOccurred && PullsIn is null;
+    public bool CanHold => Mode == SessionMode.Local && !Ended && !Paused && !resultReported && !deathOccurred && !world.Raises.Waiting && PullsIn is null;
     private Placement? heldAt;
     // What is left of a forced move the pause caught the player in: their client carries them on through it.
     private float carriedFor;

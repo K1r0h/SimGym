@@ -47,7 +47,7 @@ public sealed class FruP1FatebreakerState
     public FruP1FatebreakerState(Rng rng, FruP1FatebreakerStateOverrides overrides, PartyRole playerRole)
     {
         OpenerPairs = overrides.OpenerPairs ?? rng.NextBool();
-        UtopianStacks = overrides.UtopianStacks ?? rng.NextBool();
+        UtopianStacks = (overrides.UtopianStacks ?? rng.NextBool()) && !RaiseDrill.Armed;
         StacksOnTanks = overrides.StacksOnTanks ?? rng.NextBool();
         SafeLine = overrides.SafeLine ?? rng.Next(4);
         RaisedImages = Enumerable.Range(0, 4).Where(line => line != SafeLine).Select(line => rng.NextBool() ? line : line + 4).ToList();

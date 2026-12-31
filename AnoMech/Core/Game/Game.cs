@@ -272,7 +272,7 @@ public sealed class Game : IDisposable
         }
         if (target is SimCharacter dying) World.Raises.NoteDeath(dying);
         target.OnKilled(byEnvironment: actionId == SimCharacterDeathExtensions.Environment);
-        var raised = run is { Over: false } && target is SimCharacter down && World.Raises.Takes(down);
+        var raised = run is { Over: false } && target is SimCharacter down && World.Raises.Takes(down, actionId == SimCharacterDeathExtensions.Environment);
         PartyMemberKilled?.Invoke(target.Role, cause, actionId, statusId);
         if (!raised) run?.OnKilled();
         return true;

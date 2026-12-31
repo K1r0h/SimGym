@@ -78,9 +78,52 @@ public class PartyRaisesTests
     public void WithoutHealersTheRunEnds()
         => Assert.That(Run(40f, p => { if (p.Crossed(8f)) { Kill(p, RegenHealer); Kill(p, ShieldHealer); } }).Elapsed, Is.LessThan(20f));
 
+    // The drill: a bot walks into the player's lightning, both die, and the player is asked.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ThePlayerIsAskedAndDecides(bool accepts)
+    {
+        RaiseDrill.Armed = true;
+        string? from = null;
+        float diedAt = 0f, upAt = 0f;
+        var weak = false;
+        try
+        {
+            var run = Run(75f, p =>
+            {
+                var player = p.World.Party.Player!;
+                if (p.Crossed(46f)) DebugBotControl.Enabled = false;
+                if (player.Dead && diedAt == 0f) diedAt = p.Time;
+                if (p.World.Raises.Offer is { } offer && from is null)
+                {
+                    from = offer.From;
+                    if (accepts) p.World.Raises.Accept(); else p.World.Raises.Decline();
+                }
+                if (diedAt == 0f || player.Dead || upAt != 0f) return;
+                upAt = p.Time;
+                weak = player.HasStatus(Weakness);
+                DebugBotControl.Enabled = true;
+            });
+            TestContext.Out.WriteLine($"DRILL died {diedAt} up {upAt} from {from} ended {run.Elapsed} deaths {string.Join("; ", run.Deaths.Select(d => $"{d.Role} {d.Time:F1} {d.Cause}"))}");
+            Assert.That(run.Failure, Is.Null);
+            Assert.That(diedAt, Is.InRange(47.5f, 49.5f));
+            Assert.That(from, Is.Not.Null.And.Not.Empty);
+            Assert.That(weak, Is.EqualTo(accepts));
+            Assert.That(run.Elapsed, accepts ? Is.GreaterThan(60f) : Is.LessThan(58f), "Cyclonic Break right after it may still lose the pull");
+        }
+        finally
+        {
+            RaiseDrill.Armed = false;
+            DebugBotControl.Enabled = true;
+        }
+    }
+
     [Test]
-    public void ThePlayersDeathStillEndsTheRun()
-        => Assert.That(Run(40f, p => { if (p.Crossed(8f)) Kill(p, OffTank); }).Elapsed, Is.LessThan(20f));
+    public void LeavingTheArenaIsThePlayersOwnFault()
+        => Assert.That(Run(40f, p =>
+        {
+            if (p.Crossed(8f)) p.Member(OffTank)!.Die(SimCharacterDeathExtensions.Environment, "Fell off the arena");
+        }).Elapsed, Is.LessThan(20f));
 
     [Test]
     public void SwitchedOffADeathEndsTheRun()

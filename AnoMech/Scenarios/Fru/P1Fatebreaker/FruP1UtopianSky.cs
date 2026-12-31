@@ -34,7 +34,23 @@ internal sealed class FruP1UtopianSky(FruP1Stage stage, FruP1FatebreakerState st
         stage.At(46.95f, () => OnRaisedImages(image => image.Cast(Actions.BlastingZone)));
         stage.At(Judging.Shown, 47.7f, () => OnRaisedImages(image => image.SetModelState(0)));
         stage.At(47.74f, SinboundFireOrThunder);
+        if (RaiseDrill.Armed) WalkABotIntoThePlayer();
         stage.At(Judging.Shown, 49.33f, () => OnRaisedImages(image => image.PlayActionTimeline(ActionTimelineId.WarpStart)));
+    }
+
+    // Not a tank or healer: somebody has to do the raising.
+    private void WalkABotIntoThePlayer()
+    {
+        SimPartyNpc? clumsy = null;
+        for (var at = 44.5f; at < 47.7f; at += 0.4f)
+            stage.At(Judging.None, at, () =>
+            {
+                if (stage.World.Party.Player is not { } player) return;
+                clumsy ??= stage.World.Party.ActiveMembers().OfType<SimPartyNpc>()
+                    .Where(b => b.Role is PartyRole.MeleeDpsA or PartyRole.MeleeDpsB or PartyRole.PhysRangedDps or PartyRole.CasterDps)
+                    .MinBy(b => Vector3.Distance(b.Position, player.Position));
+                clumsy?.MoveTo(player.Position);
+            });
     }
 
     private void SpawnImages()

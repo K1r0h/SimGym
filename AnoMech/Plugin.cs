@@ -131,6 +131,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             windowSystem.AddWindow(MainWindow.PartyPanel);
             FailureBanner = new FailureBanner();
             windowSystem.AddWindow(FailureBanner);
+            windowSystem.AddWindow(new RaiseWindow());
 #if DEBUG
             DamageDebugWindow = new DamageDebugWindow(this);
             windowSystem.AddWindow(DamageDebugWindow);
@@ -575,6 +576,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 break;
             case "leave":
                 Runs.Leave();
+                break;
+            case "drill":
+                RaiseDrill.Armed = !RaiseDrill.Armed;
+                ChatGui.Print(RaiseDrill.Armed
+                    ? "[SimGym] Raise test on: in FRU P1 Utopian Sky is lightning and a bot walks into you. From the next start."
+                    : "[SimGym] Raise test off.");
                 break;
             default:
                 Menu.Toggle();

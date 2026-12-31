@@ -10,7 +10,7 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Game;
 
-// A bot that dies through no fault of a human's is raised by a bot healer, and the run goes on. From the raises in FRU logs:
+// Whoever dies through no fault of a human's is raised by a bot healer, and the run goes on. A player is asked first. From the raises in FRU logs:
 // up beside whoever raised them, at a fifth of their HP, with Weakness and a few seconds in which nothing hurts them.
 public sealed class PartyRaises(SimWorld world)
 {
@@ -35,6 +35,31 @@ public sealed class PartyRaises(SimWorld world)
     internal event Action? GaveUp;
     internal event Action<SimCharacter>? Raised;
 
+    // The raise the player is asked about: who offers it, and when it is gone.
+    public sealed record RaiseOffer(string From, float Until)
+    {
+        internal System.Numerics.Vector3 Beside { get; init; }
+    }
+
+    public RaiseOffer? Offer { get; private set; }
+    public float OfferLeft => Offer is { } offer ? MathF.Max(0f, offer.Until - world.Events.Elapsed) : 0f;
+
+    public void Accept()
+    {
+        if (Offer is not { } offer || world.Party.Player is not { } player) return;
+        Offer = null;
+        StandUp(player, offer.Beside);
+    }
+
+    // Lying there for good ends the run.
+    public void Decline()
+    {
+        if (Offer is null) return;
+        Offer = null;
+        waiting.Clear();
+        GaveUp?.Invoke();
+    }
+
     // Someone is down and will be up again.
     public bool Waiting => waiting.Count > 0;
 
@@ -53,6 +78,7 @@ public sealed class PartyRaises(SimWorld world)
         weakened.Clear();
         waiting.Clear();
         missed.Clear();
+        Offer = null;
     }
 
     internal void Missed(SimCharacter who, WalkOrder order)
@@ -68,9 +94,11 @@ public sealed class PartyRaises(SimWorld world)
     }
 
     // True when somebody will raise them, so the death doesn't end the run.
-    internal bool Takes(SimCharacter who)
+    internal bool Takes(SimCharacter who, bool byEnvironment)
     {
-        if (!Active || who is not SimPartyNpc || world.BotFaults.HumanCaused(who)) return false;
+        if (!Active || who is not (SimPartyNpc or SimPlayer)) return false;
+        // A player who left the arena did that themselves.
+        if (who is SimPlayer && byEnvironment || !RaiseDrill.Armed && world.BotFaults.HumanCaused(who)) return false;
         if (world.Party.ActiveMembers().Count() < Enough || !Healers().Any()) return false;
         waiting.Add(who);
         After(Notices, () => Begin(who));
@@ -82,6 +110,7 @@ public sealed class PartyRaises(SimWorld world)
         if (!waiting.Contains(who) || !who.Dead) return;
         if (!Healers().Any())
         {
+            Offer = null;
             waiting.Clear();
             GaveUp?.Invoke();
             return;
@@ -113,7 +142,12 @@ public sealed class PartyRaises(SimWorld world)
         healer.PlayAction(RaiseOf((JobId)healer.ClassJob), target: who);
         who.AddStatus(Raise, RaiseLasts);
         var beside = healer.Position;
-        After(Accepts, () => StandUp(who, beside));
+        if (who is SimPlayer && !world.Party.IsBotDriven(who))
+        {
+            var offer = Offer = new RaiseOffer(healer.DisplayName, world.Events.Elapsed + RaiseLasts) { Beside = beside };
+            After(RaiseLasts, () => { if (ReferenceEquals(Offer, offer)) Decline(); });
+        }
+        else After(Accepts, () => StandUp(who, beside));
     }
 
     private void StandUp(SimCharacter who, System.Numerics.Vector3 at)
