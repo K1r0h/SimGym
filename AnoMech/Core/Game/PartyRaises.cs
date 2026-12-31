@@ -20,6 +20,7 @@ public sealed class PartyRaises(SimWorld world)
     private const float RaiseLasts = 60f, WeaknessLasts = 100f, TranscendentLasts = 5f;
     private const float SwiftcastRecast = 40f, HardCast = 8f;
     // How long a healer takes to see it, to follow Swiftcast up, and a bot to accept.
+    private const float Vanishes = 1.2f;
     private const float Notices = 1.5f, AfterSwiftcast = 0.7f, Accepts = 2f, LooksAgain = 1f;
     // With fewer than this standing the pull is lost.
     private const int Enough = 5;
@@ -152,10 +153,18 @@ public sealed class PartyRaises(SimWorld world)
         else After(Accepts, () => StandUp(who, beside));
     }
 
+    // From FRU logs: they are beside the raiser a second or two after the Raise is gone.
     private void StandUp(SimCharacter who, System.Numerics.Vector3 at)
     {
-        if (!waiting.Remove(who) || !who.Dead) return;
+        if (!waiting.Contains(who) || !who.Dead) return;
         who.RemoveStatus(Raise);
+        who.ActorControl.VanishForRaise();
+        After(Vanishes, () => Appear(who, at));
+    }
+
+    private void Appear(SimCharacter who, System.Numerics.Vector3 at)
+    {
+        if (!waiting.Remove(who) || !who.Dead) return;
         who.GetUp(at);
         who.AddStatus(weakened.Contains(who) ? BrinkOfDeath : Weakness, WeaknessLasts);
         who.AddStatus(Transcendent, TranscendentLasts);
