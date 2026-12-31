@@ -367,6 +367,18 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         PacketDispatcherPointers.HandleEffectResultBasicPacket(entityId, &packet, 0);
     }
 
+    // UNVERIFIED: that the client's ScreenLogKind numbers are Dalamud's FlyTextKind ones.
+    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source)
+    {
+        const int healing = (int)Dalamud.Game.Gui.FlyText.FlyTextKind.Healing;
+        const byte defaultOption = 5;
+        var obj = Ptr;
+        if (obj == null || amount <= 0) return;
+        var from = source is BattleCharaProxy { Exists: true } healer ? healer.Ptr : obj;
+        BattleLog.AddToScreenLogWithScreenLogKind((BattleChara*)obj, (BattleChara*)from, healing, defaultOption,
+            (byte)(actionId == 0 ? ActionType.None : ActionType.Action), actionId, amount, 0, 0);
+    }
+
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {
         var obj = Ptr;

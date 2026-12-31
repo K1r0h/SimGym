@@ -70,11 +70,12 @@ internal static class HealTicker
             while (clock >= holder.Next)
             {
                 holder.Next += TickSeconds;
+                var amount = 0;
                 foreach (var status in holder.Who.ActiveStatuses)
-                {
-                    if (!HealOverTimeTable.ByStatusId.TryGetValue(status.StatusId, out var potency)) continue;
-                    holder.Who.HealBy(HealModel.Amount(potency));
-                }
+                    if (HealOverTimeTable.ByStatusId.TryGetValue(status.StatusId, out var potency)) amount += HealModel.Amount(potency);
+                if (amount == 0) continue;
+                holder.Who.HealBy(amount);
+                holder.Who.ShowHeal(0, amount, null);
             }
         }
     }

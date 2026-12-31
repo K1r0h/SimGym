@@ -298,6 +298,14 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         var soak = target.PredictHit(amount, shielded) is { } predicted ? predicted.Absorbed : 0;
         var extra = amount > soak ? target.AbsorbShield(amount - soak, standing).Absorbed : 0;
         target.TakeDamage(amount - extra, shielded, standing);
+        if (target.Health is { Hp: 0 } state && target.IsAlive() && DamageModel.HoldsOn(target))
+        {
+            state.SetHp(1);
+            target.HealthChanged();
+            LivingDead.Turn(target);
+            // The healers were told of the hit while the HP stood at 0, and leave the dead alone.
+            DamageModel.NotifyDamaged(target, 1);
+        }
     }
 
     private const ushort HolmgangStatus = 409;

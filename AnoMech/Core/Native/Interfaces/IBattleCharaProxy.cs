@@ -70,6 +70,10 @@ public interface IBattleCharaProxy
     // EffectResult, which also sets those slots (at most 4); without, the EffectResultBasic.
     void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null);
 
+    // The green number of a heal on this character, under its action's name; actionId 0 for a heal over time's tick. Only
+    // the number: the HP goes with the status list.
+    void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source);
+
     // The server's ActorControl packet for this actor, through the client's own dispatcher.
     void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0);
 

@@ -14,7 +14,8 @@ using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Tests;
 
-// The hits that ask a human tank for mitigation, P5's wings aside (FruP5FullScenarioTests).
+// The hits that ask a human tank for mitigation, P5's wings aside (FruP5FullScenarioTests). By the thresholds, as
+// with real HP off; FruP1TankBusterTests has them by their numbers.
 public class FruTankMitigationTests
 {
     private const uint HallowedGround = 30, Rampart = 7531, Guardian = 36920, HolySheltron = 25746, Bulwark = 22, DivineVeil = 3540;
@@ -35,7 +36,7 @@ public class FruTankMitigationTests
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
             StopAt = hitAt + lasts + 1.5f,
-            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+            Configure = c => { c.RealHealth = false; c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
             Overrides = o => { if (o is FruP4StateOverrides p4) p4.SixTwoAkhMorn = sevenToOne ? false : null; },
             Takeovers = bot is null ? [player] : new[] { player, bot }.OrderBy(t => t.At).ToList(),
             Probe = p =>
@@ -300,7 +301,7 @@ public class FruTankMitigationTests
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
             // The plan goes by phases of full length.
-            Configure = c => c.DamageChecks = false,
+            Configure = c => { c.DamageChecks = false; c.RealHealth = false; },
             Probe = p =>
             {
                 foreach (var press in plan)

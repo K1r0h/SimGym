@@ -20,7 +20,11 @@ internal sealed class HealEffect(SupportEffects.Recipients who, float potency) :
     public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         var amount = HealModel.Amount(potency);
-        foreach (var member in who(ctx).ToList()) member.HealBy(amount);
+        foreach (var member in who(ctx).ToList())
+        {
+            member.HealBy(amount);
+            member.ShowHeal(ctx.ActionId, amount, ctx.Caster);
+        }
     });
 }
 

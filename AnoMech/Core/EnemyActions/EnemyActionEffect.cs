@@ -170,8 +170,10 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var hitSeverity = hit?.Severity ?? severity;
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
             var held = target.ActiveStatuses;
-            var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out var shortOfMitigation);
-            if (cause is null && TryHit(ctx, target, hit, vulns, hitSeverity, type, out var hpDeath))
+            var shortOfMitigation = false;
+            var byNumber = DamageModel.DecidesFor(ctx.Action, target, hit?.Vulns ?? vulns, hitSeverity, ctx.Party, ctx.Hits.Count);
+            var cause = byNumber ? null : DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, out shortOfMitigation);
+            if (cause is null && TryHit(ctx, target, hit, vulns, hitSeverity, type, byNumber, out var hpDeath))
             {
                 if (hpDeath) ctx.Kill(target, Explain(reason, "HP ran out"), byHeadcount: hit is not null && split.CountsHeads(hits.Count), byHp: true);
                 else StatusReactions.Hit(target, held, ctx.Action.ActionId, profiled: true);
@@ -191,17 +193,17 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
     // `hpDeath` is whether the hit was worked out to empty the HP by impact; real death waits for the
     // impact to see whether a shield raised in between saved them.
     // False when this hit stays on the rule/flytext path.
-    private static bool TryHit(EnemyActionContext ctx, SimCharacter target, Hit? hit, VulnSpec vulns, Severity hitSeverity, DamageType type, out bool hpDeath)
+    private static bool TryHit(EnemyActionContext ctx, SimCharacter target, Hit? hit, VulnSpec vulns, Severity hitSeverity, DamageType type, bool byNumber, out bool hpDeath)
     {
         hpDeath = false;
         if (target is not ISimPartyMember) return false;
         if (DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) is not > 0) return false;
-        if (DamageCheck.IsRuleKill(hit?.Vulns ?? vulns, hitSeverity, target)) return false;
+        if (!byNumber && DamageCheck.IsRuleKill(hit?.Vulns ?? vulns, hitSeverity, target)) return false;
         var amount = (int)Math.Round(DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) * (1f - DamageModel.Reductions(ctx.Caster, target, type)));
         if (hitSeverity.Kind == SeverityKind.Harmless) amount = 0;
         var standing = Mitigation.Absorbable(target);
         if (target.PredictHit(amount, standing.Sum(s => s.Amount)) is not { } hitResult) return false;
-        var (_, _, dead) = hitResult;
+        var dead = hitResult.Dead && !DamageModel.HoldsOn(target);
         ctx.Hit(target, (uint)amount, type, standing, lethal: dead);
         hpDeath = dead;
         return true;

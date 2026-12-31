@@ -4,7 +4,8 @@ namespace AnoMech.Scenarios.Fru;
 
 // FRU P1 direct damage per role, from 24 FFLogs kills: Unmitigated is the median of amount + absorbed
 // on hits taken with no damage-reduction or shield buff up (p75 of all hits where too few were clean);
-// Mitigated is the median amount landed.
+// Mitigated is the median amount landed. Nobody takes Powder Mark Trail or a Burn Mark bare: those are worked back from
+// what the tank and the boss carried, blocks left out.
 public static class FruP1Damage
 {
     public static readonly IReadOnlyDictionary<uint, RoleDamage> Hits = new Dictionary<uint, RoleDamage>
@@ -57,7 +58,7 @@ public static class FruP1Damage
         }, // FaithBowShock
         [40169] = new RoleDamage
         {
-            Tank = new HitDamage(156200, 81750, 108),
+            Tank = new HitDamage(274250, 81750, 79),
         }, // BurnMark
         [40159] = new RoleDamage
         {
@@ -79,7 +80,7 @@ public static class FruP1Damage
         }, // FaithSinsmite
         [40168] = new RoleDamage
         {
-            Tank = new HitDamage(486600, 134850, 48),
+            Tank = new HitDamage(663000, 134850, 35),
         }, // PowderMarkTrail
     };
 

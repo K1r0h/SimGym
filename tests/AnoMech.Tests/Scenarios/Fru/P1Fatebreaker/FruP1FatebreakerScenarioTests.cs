@@ -63,7 +63,8 @@ public class FruP1FatebreakerScenarioTests
         => Fatebreaker(OffTank)
             .WithMitigationChecks()
             .TeleportAt(37.9f, to: new(4f, -18.8f))
-            .ShouldKill(ActionId.BurnMark, OffTank);
+            // Each takes both.
+            .ShouldKill(ActionId.BurnMark, OffTank, MainTank);
 
     [Test]
     public void NonTankNearestTheMarkDies()

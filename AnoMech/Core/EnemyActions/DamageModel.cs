@@ -40,6 +40,20 @@ internal static class DamageModel
         if (hpLoss > 0) Damaged?.Invoke(target, hpLoss);
     }
 
+    // Whether a hit a tank is asked to mitigate goes by its number instead of by a threshold. Not for a human who has
+    // mitigation switched off.
+    public static bool DecidesFor(EnemyAction action, SimCharacter target, VulnSpec spec, Severity severity, SimParty party, int count)
+        => Active && DamageCheck.IsTank(target)
+           && (severity.Kind == SeverityKind.TankBuster || severity.MinMitigation > 0f)
+           && spec.Vulnerabilities.All(v => v.RequiredMitigation is not null || !target.HasStatus(v.StatusId))
+           && (party.IsBotDriven(target) || Mitigation.Required)
+           && Unmitigated(action, target, count) > 0;
+
+    // Holmgang and Living Dead cut nothing: they keep the last HP.
+    private static readonly ushort[] KeepsLastHp = [409, LivingDead.Status, LivingDead.WalkingDead];
+
+    public static bool HoldsOn(SimCharacter target) => KeepsLastHp.Any(target.HasStatus);
+
     // The profile's unmitigated hit for this action and target, 0 when the profile has none.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count)
         => UnmitigatedFor(action, target is ISimPartyMember { Role: { } role } ? RoleOf(role) : PartyRoleKind.Dps, count);
@@ -59,5 +73,5 @@ internal static class DamageModel
 
     // What cuts a hit of `type` from this caster: the target's own statuses, and the debuffs on the caster (Reprisal, Feint).
     public static float Reductions(SimCharacter caster, SimCharacter target, DamageType type)
-        => Reductions(target.ActiveStatuses.Concat(caster is SimEnemy enemy ? enemy.ActsFor.ActiveStatuses : []).Select(Mitigation.Of), type);
+        => Reductions(target.ActiveStatuses.Concat(caster is SimEnemy enemy ? enemy.ActsFor.ActiveStatuses : []).Where(s => !KeepsLastHp.Contains(s.StatusId)).Select(Mitigation.Of), type);
 }

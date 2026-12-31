@@ -52,6 +52,13 @@ internal static class LivingDead
         if (!target.HasStatus(Status)) return;
         var without = target.ActiveStatuses.Where(s => s.StatusId != Status && !s.FromBot).Select(Mitigation.Of);
         if (Mitigation.Effective(without, type, DamageCheck.IsTank(target)) >= required) return;
+        Turn(target);
+    }
+
+    // It has just kept the holder up.
+    public static void Turn(SimCharacter target)
+    {
+        if (!target.HasStatus(Status)) return;
         target.RemoveStatus(Status);
         target.AddStatus(WalkingDead, WalkingSeconds);
     }

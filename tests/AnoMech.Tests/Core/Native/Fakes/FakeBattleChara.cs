@@ -178,6 +178,10 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         return heading is { } h ? (h, row) : null;
     }
 
+    public List<(uint ActionId, int Amount)> ShownHeals { get; } = [];
+
+    public void ShowHeal(uint actionId, int amount, IBattleCharaProxy? source) => ShownHeals.Add((actionId, amount));
+
     public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
     {
         Dictionary<string, string>? impactRow = null;

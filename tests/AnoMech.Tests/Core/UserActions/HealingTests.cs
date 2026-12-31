@@ -66,6 +66,22 @@ public class HealingTests
         Assert.That(player.Health.Hp, Is.EqualTo(player.Health.MaxHp), "clamped at max");
     }
 
+    // The whole heal, over the max or not, and one number for all the ticks that come together.
+    [Test]
+    public void HealsShowTheirNumbers()
+    {
+        var player = Player;
+        var shown = ((FakeBattleChara)player.Proxy!).ShownHeals;
+        shown.Clear();
+        Press(CureII, player);
+        Assert.That(shown, Is.EqualTo(new[] { (CureII, 52_800) }), "at full HP");
+        shown.Clear();
+        Press(Regen, player);
+        player.AddStatus(3880, 15f);
+        Wait(3.1f);
+        Assert.That(shown, Is.EqualTo(new[] { (0u, (int)((250 + 150) * 66f)) }));
+    }
+
     [Test]
     public void AnAoeHealReachesThePartyAndADeadMemberStaysDown()
     {

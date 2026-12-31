@@ -9,7 +9,9 @@ namespace AnoMech.Core.Game.Ai;
 
 // One press of a fight's mitigation plan, on the scenario's clock. On a job no bot plays it is nobody's: a human in that
 // seat presses their own.
-public readonly record struct PlannedMitigation(float At, JobId Job, uint ActionId);
+// OnTank: given to whoever holds the boss instead of to the party or themselves. OnHolderOf: to whoever has that status.
+// IfHolding: only while they hold the boss.
+public readonly record struct PlannedMitigation(float At, JobId Job, uint ActionId, bool OnTank = false, bool IfHolding = false, ushort OnHolderOf = 0);
 
 // Has the bots press a fight's party mitigation, while the party's HP is real.
 internal static class BotMitigation
@@ -37,21 +39,31 @@ internal static class BotMitigation
         [188]   = new(1944, 15f, 299, 15f, Follows: false),    // Sacred Soil
     };
 
-    public static void Schedule(SimWorld world, float startsAt, IEnumerable<PlannedMitigation> plan, System.Func<SimEnemy?> boss)
+    public static void Schedule(SimWorld world, float startsAt, IEnumerable<PlannedMitigation> plan, System.Func<SimEnemy?> boss, System.Func<SimCharacter?> tank)
     {
         foreach (var press in plan)
             if (press.At > startsAt - StillUpAfter)
-                world.Events.Add(Judging.None, press.At - startsAt, () => Try(world, press, boss, TriesFor));
+                world.Events.Add(Judging.None, press.At - startsAt, () => Try(world, press, boss, tank, TriesFor));
     }
 
-    private static void Try(SimWorld world, PlannedMitigation press, System.Func<SimEnemy?> boss, float triesLeft)
+    private static void Try(SimWorld world, PlannedMitigation press, System.Func<SimEnemy?> boss, System.Func<SimCharacter?> tank, float triesLeft)
     {
         if (!world.Health.Active || !world.HealerBot.Mitigates || BotOf(world, press.Job) is not { } bot) return;
-        if (Press(world, bot, press.ActionId, boss()) || triesLeft <= 0f) return;
-        world.Events.AddLasting(Judging.None, TriesEvery, () => Try(world, press, boss, triesLeft - TriesEvery));
+        if (press.IfHolding && !ReferenceEquals(tank(), bot)) return;
+        if (Press(world, bot, press.ActionId, boss(), Recipient(world, press, tank) ?? bot) || triesLeft <= 0f) return;
+        world.Events.AddLasting(Judging.None, TriesEvery, () => Try(world, press, boss, tank, triesLeft - TriesEvery));
     }
 
-    private static bool Press(SimWorld world, SimCharacter bot, uint actionId, SimEnemy? boss)
+    private static SimCharacter? Recipient(SimWorld world, PlannedMitigation press, System.Func<SimCharacter?> tank)
+    {
+        if (press.OnTank) return tank();
+        if (press.OnHolderOf == 0) return null;
+        foreach (var member in world.Party.ActiveMembers())
+            if (member.HasStatus(press.OnHolderOf)) return member;
+        return null;
+    }
+
+    private static bool Press(SimWorld world, SimCharacter bot, uint actionId, SimEnemy? boss, SimCharacter on)
     {
         if (bot.ActionsLocked) return false;
         if (Areas.TryGetValue(actionId, out var area))
@@ -63,7 +75,7 @@ internal static class BotMitigation
         }
         if (actionId is not (Reprisal or Feint or Addle))
         {
-            HealerBot.Press((ISimPartyMember)bot, actionId, bot);
+            HealerBot.Press((ISimPartyMember)bot, actionId, on);
             return true;
         }
         if (boss is not { Targetable: true, IsActive: true, Dead: false }) return false;
