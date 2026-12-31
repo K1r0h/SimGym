@@ -155,12 +155,12 @@ internal static unsafe class InstanceContentDirectorHelper
         uiState->DirectorTodo.IsShown = true;
     }
 
-    // Fire the three DirectorUpdate events the server sends at instance Commence
+    // The DirectorUpdate events the server sends at instance Commence, without 0x4000000C: in 65 logged duties it came with
+    // "One or more party members have yet to complete this duty. A bonus of ... will be awarded", never otherwise.
     // Note: these IDs/params are TOP-specific — other content fires different values
     // (e.g. T=1045 uses 40000007 / 40000001-E10 / 80000004-E0F). Future work to parameterize.
     public static void Commence()
     {
-        ProcessDirectorUpdate(0x4000000C);
         ProcessDirectorUpdate(0x40000001, 0x1C20);
         ProcessDirectorUpdate(0x80000004, 0x1C1F);
     }
