@@ -10,6 +10,9 @@ public interface ILocalPlayerInput : IDisposable
     // Raised after the player successfully executes an action: type, action id, target id.
     event Action<ActionType, uint, ulong>? ActionExecuted;
 
+    // The player answered the game's own raise window with Yes, which only the server would hear.
+    event Action? RaiseAccepted;
+
     // The world point the last executed action was placed at; null for one that isn't.
     System.Numerics.Vector3? ActionLocation { get; }
 

@@ -23,6 +23,10 @@ namespace AnoMech.Core.Native.Implementations;
 public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted;
+    public event Action? RaiseAccepted;
+
+    // From the client's code: Yes in the raise window, and in the one that offers the way back to the start.
+    private const int ReviveCommand = 200;
 
     // --- Player activity signals (read by SimPlayer to drive Party.Player.IsMoving/IsActing) ---
     // The engine's own per-frame movement sample (the signal bossmod reads): input intent, not a
@@ -112,6 +116,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private readonly Hook<ActionManager.Delegates.GetAdjustedActionId> adjustedActionIdHook;
     private readonly Hook<ActionManager.Delegates.GetAdjustedCastTime> adjustedCastTimeHook;
     private readonly Hook<ActionManager.Delegates.GetActionStatus> actionStatusHook;
+    private readonly Hook<GameMain.Delegates.ExecuteCommand> commandHook;
 
     public Vector3? ActionLocation { get; private set; }
 
@@ -138,6 +143,8 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             ActionManager.Addresses.GetAdjustedCastTime.Value, AdjustedCastTimeDetour);
         actionStatusHook = hook.HookFromAddress<ActionManager.Delegates.GetActionStatus>(
             ActionManager.Addresses.GetActionStatus.Value, ActionStatusDetour);
+        commandHook = hook.HookFromAddress<GameMain.Delegates.ExecuteCommand>(
+            GameMain.Addresses.ExecuteCommand.Value, CommandDetour);
 
         rmiWalkHook.Enable();
         updateHook.Enable();
@@ -147,6 +154,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         adjustedActionIdHook.Enable();
         adjustedCastTimeHook.Enable();
         actionStatusHook.Enable();
+        commandHook.Enable();
     }
 
     public void Dispose()
@@ -160,6 +168,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         adjustedActionIdHook?.Dispose();
         adjustedCastTimeHook?.Dispose();
         actionStatusHook?.Dispose();
+        commandHook?.Dispose();
     }
 
     // The three below run every frame for every hotbar slot: an override that throws must not take the
@@ -190,6 +199,22 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             Plugin.Log.Error($"[LocalPlayerInputHooks] AdjustCastTime: {e.Message}");
             return native;
         }
+    }
+
+    private bool CommandDetour(int command, int param1, int param2, int param3, int param4)
+    {
+        var result = commandHook.Original(command, param1, param2, param3, param4);
+        if (command != ReviveCommand || Plugin.Game?.World.Map.IsInInstance != true) return result;
+        try
+        {
+            DiagnosticLog.Info($"[LocalPlayerInputHooks] The raise window was answered ({param1}).");
+            RaiseAccepted?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Error($"[LocalPlayerInputHooks] RaiseAccepted: {e.Message}");
+        }
+        return result;
     }
 
     private uint ActionStatusDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, bool checkRecastActive, bool checkCastingActive, uint* outOptExtraInfo)

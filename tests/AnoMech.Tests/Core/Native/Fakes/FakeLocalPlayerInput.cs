@@ -9,6 +9,8 @@ namespace AnoMech.Tests;
 internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted { add { } remove { } }
+    public event Action? RaiseAccepted;
+    public void AnswerRaise() => RaiseAccepted?.Invoke();
 
     public System.Numerics.Vector3? ActionLocation { get; set; }
     public bool MovementInputActive { get; set; }

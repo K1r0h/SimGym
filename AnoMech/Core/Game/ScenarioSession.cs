@@ -205,6 +205,7 @@ public sealed class ScenarioSession
         world.Raises.StartRun(Mode == SessionMode.Local);
         world.Raises.GaveUp += OnKilled;
         world.Raises.Raised += OnRaised;
+        Natives.PlayerInput.RaiseAccepted += world.Raises.Accept;
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);
         instance.ApplyPhase(phase);
@@ -464,6 +465,7 @@ public sealed class ScenarioSession
         Teardown.Run("unsubscribe failure", () => world.Failed -= OnMechanicFailed);
         world.Raises.GaveUp -= OnKilled;
         world.Raises.Raised -= OnRaised;
+        Natives.PlayerInput.RaiseAccepted -= world.Raises.Accept;
         Teardown.Run("unsubscribe damage", () => world.Damage.Decided -= checks.Add);
         Teardown.Run("clear events", world.Events.Clear);
         Teardown.Run("world despawn", world.Despawn);

@@ -6,7 +6,8 @@ using Dalamud.Interface.Windowing;
 
 namespace AnoMech.Windows;
 
-// The player lies there and a bot healer has raised them. SimGym's own window: the game's would try to answer the server.
+// The player lies there and a bot healer has raised them. The game asks by itself once it sees the Raise status, so this
+// one only stands in where that window isn't up.
 internal sealed class RaiseWindow : Window
 {
     public RaiseWindow() : base("Raise###SimGymRaise",
@@ -17,7 +18,17 @@ internal sealed class RaiseWindow : Window
         IsOpen = true;
     }
 
-    public override bool DrawConditions() => Plugin.Game?.World.Raises.Offer is not null;
+    // The game's takes a moment to open.
+    private const float GivesTheGame = 1f;
+
+    public override bool DrawConditions()
+        => Plugin.Game?.World.Raises is { Offer: not null } raises && raises.OfferAge > GivesTheGame && !GameAsks();
+
+    private static unsafe bool GameAsks()
+    {
+        var addon = (FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*)Plugin.GameGui.GetAddonByName("SelectYesno").Address;
+        return addon != null && addon->IsVisible;
+    }
 
     public override void PreDraw()
     {

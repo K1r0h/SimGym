@@ -1,5 +1,6 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -97,7 +98,7 @@ public class PartyRaisesTests
                 if (p.World.Raises.Offer is { } offer && from is null)
                 {
                     from = offer.From;
-                    if (accepts) p.World.Raises.Accept(); else p.World.Raises.Decline();
+                    if (accepts) ((FakeLocalPlayerInput)Natives.PlayerInput).AnswerRaise(); else p.World.Raises.Decline();
                 }
                 if (diedAt == 0f || player.Dead || upAt != 0f) return;
                 upAt = p.Time;

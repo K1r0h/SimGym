@@ -44,6 +44,8 @@ public sealed class PartyRaises(SimWorld world)
     public RaiseOffer? Offer { get; private set; }
     public float OfferLeft => Offer is { } offer ? MathF.Max(0f, offer.Until - world.Events.Elapsed) : 0f;
 
+    public float OfferAge => Offer is null ? 0f : RaiseLasts - OfferLeft;
+
     public void Accept()
     {
         if (Offer is not { } offer || world.Party.Player is not { } player) return;
