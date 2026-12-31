@@ -495,4 +495,32 @@ public class FruTankHoldTests
         Assert.That(hits.Last(), Is.EqualTo((hits.Last().At, holds)));
         Assert.That(hits.Where(h => h.At < 125f).Select(h => h.On), Has.All.EqualTo(MainTank));
     }
+
+    // What the party list shows for the boss the player has targeted.
+    [Test]
+    public void ThePartyListShowsWhoHasTheBoss()
+    {
+        List<PartyRole> early = [], provoked = [];
+        var untargeted = -1;
+        HitsOnAnIdleTank(typeof(FruP1FullScenario), ActionId.FatebreakerAutoAttack, 40f, stance: true, p =>
+        {
+            var list = (FakeHaterList)Natives.HaterList;
+            List<PartyRole> Shown() => list.Party.Party.Select(h => Enum.GetValues<PartyRole>().First(r => p.Member(r)!.EntityId == h.EntityId)).ToList();
+            if (p.Crossed(5f)) list.PlayerTarget = Boss(p, BNpcBaseId.Fatebreaker).EntityId;
+            if (p.Crossed(25f))
+            {
+                early = Shown();
+                Assert.That(list.Party.Party[0].Enmity, Is.EqualTo(100));
+                Assert.That(list.Party.Party.Select(h => h.Enmity), Is.Ordered.Descending);
+                Provoke(p, OffTank, BNpcBaseId.Fatebreaker);
+            }
+            if (p.Crossed(25.2f)) provoked = Shown();
+            if (p.Crossed(30f)) list.PlayerTarget = 0;
+            if (p.Crossed(30.2f)) untargeted = list.Party.Party.Count;
+        });
+        Assert.That(early.Take(2), Is.EqualTo(new[] { MainTank, OffTank }));
+        Assert.That(early, Has.Count.GreaterThan(2), "whoever hits it is on it too");
+        Assert.That(provoked.Take(2), Is.EqualTo(new[] { OffTank, MainTank }), "at once, not at the next second");
+        Assert.That(untargeted, Is.Zero);
+    }
 }

@@ -16,4 +16,9 @@ internal sealed class FakeHaterList(SimTimeline timeline) : IHaterList
             timeline.Add("enemy_list", id, id: "0", name: "removed");
         listed = now;
     }
+
+    public uint PlayerTarget { get; set; }
+    public (uint Enemy, IReadOnlyList<Hater> Party) Party { get; private set; } = (0, []);
+
+    public void ReceiveParty(uint enemy, IReadOnlyList<Hater> party) => Party = (enemy, party.ToList());
 }

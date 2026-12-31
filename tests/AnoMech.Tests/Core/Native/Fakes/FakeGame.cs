@@ -22,7 +22,6 @@ internal sealed class FakeGame
     private readonly FakeInstanceContentDirector director;
     private readonly FakeRsfFunctions rsf = new();
     private readonly FakePartyHud partyHud = new();
-    private readonly FakeHaterList haterList;
     private readonly FakeLimitBreakController limitBreak = new();
     private readonly FakeWaymarks waymarks = new();
     private readonly FakeBgm bgm;
@@ -41,6 +40,8 @@ internal sealed class FakeGame
     }
 
     public FakeCountdown Countdown { get; } = new();
+    public FakeHaterList HaterList => haterList;
+    private readonly FakeHaterList haterList;
 
     public static FakeGame Install()
     {

@@ -200,6 +200,9 @@ internal sealed class PeerNatives
         {
             if (!natives.HostOwnsArena) natives.RealHaters.Receive(haters);
         }
+
+        public uint PlayerTarget => natives.RealHaters.PlayerTarget;
+        public void ReceiveParty(uint enemy, IReadOnlyList<Hater> party) => natives.RealHaters.ReceiveParty(enemy, party);
     }
 
     private sealed class PeerZone(PeerNatives natives) : IZoneControl

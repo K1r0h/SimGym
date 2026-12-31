@@ -27,7 +27,8 @@ public sealed class EnmityList(SimWorld world)
     // Once a frame, after the party's damage.
     internal event Action? Ticked;
 
-    private IEnumerable<SimCharacter> Ranked => enmity.Where(e => e.Key.IsAlive()).OrderByDescending(e => e.Value).Select(e => e.Key);
+    // Highest first.
+    public IEnumerable<SimCharacter> Ranked => enmity.Where(e => e.Key.IsAlive()).OrderByDescending(e => e.Value).Select(e => e.Key);
 
     public SimCharacter? Top => Ranked.FirstOrDefault();
     public SimCharacter? Second => Ranked.Skip(1).FirstOrDefault();

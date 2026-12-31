@@ -552,6 +552,9 @@ internal sealed class PacketRecorder
             recorder.realHaters.Receive(haters);
             recorder.RecordHaters(haters);
         }
+
+        public uint PlayerTarget => recorder.realHaters.PlayerTarget;
+        public void ReceiveParty(uint enemy, IReadOnlyList<Hater> party) => recorder.realHaters.ReceiveParty(enemy, party);
     }
 
     private sealed class RecordingZone(PacketRecorder recorder) : IZoneControl
