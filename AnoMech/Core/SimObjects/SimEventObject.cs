@@ -34,6 +34,11 @@ public sealed record EventObjectSpawnConfig
     public ushort TimelineState { get; init; } = 0;
 
     public float Lifetime { get; init; } = 0;
+
+    // 11 for what a player's action leaves on the ground (Ley Lines); EObjId is then its VFX row.
+    public byte ObjectKind { get; init; } = EventObject;
+
+    public const byte EventObject = 7, Area = 11;
 }
 
 // An EventObject in EventObjectManager's 40-slot pool, spawned and despawned through the

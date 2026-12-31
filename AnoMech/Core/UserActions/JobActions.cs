@@ -541,7 +541,7 @@ internal static unsafe class JobActions
         [166]  = [Gauge(SchAetherflow, 3)],   // Aetherflow
         [3587] = [Gauge(SchAetherflow, 3), Status(791, 30f)],   // Dissipation
         [167]  = [Gauge(SchFaerie, 10)], [189] = [Gauge(SchFaerie, 10), Heal(Target, 600f)], [3583] = [Gauge(SchFaerie, 10), Heal(Party(30f), 400f)],   // Energy Drain, Lustrate, Indomitability
-        [188]  = [Gauge(SchFaerie, 10), Area(1944, 15f, 299, 15f)],   // Sacred Soil
+        [188]  = [Gauge(SchFaerie, 10), Area(1944, 15f, 299, 15f, circle: GroundCircles.SacredSoil)],   // Sacred Soil
         [7434] = [Gauge(SchFaerie, 10), TargetStatus(1220, 45f, 50)],   // Excogitation
         [190]  = [Heal(Target, 400f)],                     // Physick
         [185]  = [Heal(Target, 300f), .. Adloquium(540f)], [186] = [Heal(Party(30f), 200f), .. Succor(320f)], [37013] = [Heal(Party(30f), 200f), .. Succor(360f)],   // Adloquium / Succor / Concitation: Recitation makes them critical
@@ -589,7 +589,7 @@ internal static unsafe class JobActions
         [120]   = [Heal(Target, 500f), Random(0.15f, Status(155, 15f))],   // Cure (+ Freecure, 15%)
         [3570]  = [Heal(Target, 700f)],       // Tetragrammaton
         [3571]  = [Heal(Party(30f), 400f)],   // Assize
-        [3569]  = [Area(1911, 24f, 1912, 15f)],          // Asylum
+        [3569]  = [Area(1911, 24f, 1912, 15f, circle: GroundCircles.Asylum)],          // Asylum
         [7430]  = [Status(1217, 12f, unchecked((ushort)-100))],   // Thin Air
         [7432]  = [TargetStatus(1218, 15f)],             // Divine Benison
         [7433]  = [TargetStatus(1219, 10f, unchecked((ushort)-10))],   // Plenary Indulgence → Confession
@@ -682,8 +682,8 @@ internal static unsafe class JobActions
         [142] = [NewAspect()], [25793] = [NewAspect()], [25795] = [NewAspect()], [154] = [NewAspect()],   // Blizzard / Blizzard II / High Blizzard II / Blizzard III
         [149]  = [NewAspect()],   // Transpose
         [158]  = [Status(3870, 0f)],  // Manafont → Thunderhead
-        [3573] = [Area(737, 20f, 738, 3f, selfOnly: true, endsTogether: true)],   // Ley Lines → Circle of Power inside
-        [36988] = [Area(737, 0f, 738, 3f, selfOnly: true, endsTogether: true)],   // Retrace moves them
+        [3573] = [Area(737, 20f, 738, 3f, selfOnly: true, endsTogether: true, circle: GroundCircles.LeyLines)],   // Ley Lines → Circle of Power inside
+        [36988] = [Area(737, 0f, 738, 3f, selfOnly: true, endsTogether: true, circle: GroundCircles.LeyLines)],   // Retrace moves them
         [157]  = [Status(168, 20f)],   // Manaward
 
         // SMN
@@ -735,7 +735,7 @@ internal static unsafe class JobActions
         [34662] = [Gauge(PctPaint, -1), Hyperphantasia()], [34663] = [Gauge(PctPaint, -1), Hyperphantasia()],   // Holy in White / Comet in Black: spend 1 paint
         [34683] = [Status(3674, 0f, 3), Status(3691, 0f)],  // Subtractive Palette (3 stk) + Monochrome Tones
         [34674] = [Status(3680, 30f, 3)],                   // Striking Muse → Hammer Time (3 stk)
-        [34675] = [Give(Party(30f), 3685, 20f), Status(3690, 30f), Area(3688, 30f, 3689, StarryMuseRadius, selfOnly: true, param: 5), Unlocks(34681, Status(3681, 20f))], // Starry Muse suite
+        [34675] = [Give(Party(30f), 3685, 20f), Status(3690, 30f), Area(3688, 30f, 3689, StarryMuseRadius, selfOnly: true, param: 5, circle: GroundCircles.StarryMuse), Unlocks(34681, Status(3681, 20f))], // Starry Muse suite
         [34671] = [Status(4103, 0f)],                       // Winged Muse → Moogle Portrait
         [34673] = [Status(4104, 0f)],                       // Fanged Muse → Madeen Portrait
         [34685] = [Give(Self, 3686, 10f, then: HastensTempera)],   // Tempera Coat (enables Tempera Grassa)

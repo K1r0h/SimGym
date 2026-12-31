@@ -180,7 +180,7 @@ public sealed class SimWorld : ISimObject, IDisposable
                     tether.Despawn();
                     break;
                 // Those of the territory's own layout are scenery.
-                case SimEventObject { IsActive: true, SpawnConfig.LayoutId: 0 } thing:
+                case SimEventObject { IsActive: true, SpawnConfig: { LayoutId: 0, ObjectKind: EventObjectSpawnConfig.EventObject } } thing:
                     thing.DirectorEObjMod(VoidzoneFades);
                     Events.AddLasting(VoidzoneFadeSeconds, thing.Despawn);
                     break;

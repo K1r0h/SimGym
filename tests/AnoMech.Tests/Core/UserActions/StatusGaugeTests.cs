@@ -146,6 +146,26 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
     }
 
     [Test]
+    public void LeyLinesAreDrawnUntilTheyEndAndRetraceMovesThem()
+    {
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        List<SimEventObject> Drawn() => game.World.Children.OfType<SimEventObject>().Where(o => o.IsActive && o.EObjRowId == GroundCircles.LeyLines).ToList();
+        var first = Player.Position;
+        Press(3573);
+        Assert.That(Drawn().Single().Position, Is.EqualTo(first));
+        Player.SetPosition(first + new System.Numerics.Vector3(7f, 0f, 0f));
+        Press(36988);
+        Assert.That(Drawn().Single().Position, Is.EqualTo(Player.Position), "moved, not doubled");
+        for (var t = 0f; t < 20.2f; t += Frame)
+        {
+            Player.Tick(Frame);
+            areas.OnTick(Frame);
+        }
+        Assert.That(Drawn(), Is.Empty);
+    }
+
+    [Test]
     public void APetArrivesFollowsAndMakesWayForTheNext()
     {
         var carbuncle = game.World.SpawnPet(PetHandler.Carbuncle.BaseId, PetHandler.Carbuncle.NameId);

@@ -578,6 +578,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
             case "leave":
                 Runs.Leave();
                 break;
+            case "circles":
+                ChatGui.Print(AnoMech.Core.UserActions.GroundCircles.Show());
+                break;
             case "glow":
                 ChatGui.Print(GlowTest.Play());
                 break;
