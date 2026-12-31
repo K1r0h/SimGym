@@ -10,8 +10,8 @@ namespace AnoMech.Core.Game.Ai;
 // One press of a fight's mitigation plan, on the scenario's clock. On a job no bot plays it is nobody's: a human in that
 // seat presses their own.
 // OnTank: given to the tank the next buster is for instead of to the party or themselves. OnHolderOf: to whoever has that
-// status. IfHolding: only while the buster is for them.
-public readonly record struct PlannedMitigation(float At, JobId Job, uint ActionId, bool OnTank = false, bool IfHolding = false, ushort OnHolderOf = 0);
+// status. IfHolding: only while the buster is for them. IfNotHolding: only while it is for the other tank.
+public readonly record struct PlannedMitigation(float At, JobId Job, uint ActionId, bool OnTank = false, bool IfHolding = false, ushort OnHolderOf = 0, bool IfNotHolding = false);
 
 // Has the bots press a fight's party mitigation, while the party's HP is real.
 internal static class BotMitigation
@@ -49,7 +49,8 @@ internal static class BotMitigation
     private static void Try(SimWorld world, PlannedMitigation press, System.Func<SimEnemy?> boss, System.Func<SimCharacter?> tank, float triesLeft)
     {
         if (!world.Health.Active || !world.HealerBot.Mitigates || BotOf(world, press.Job) is not { } bot) return;
-        if (press.IfHolding && !ReferenceEquals(tank(), bot)) return;
+        var isTheirs = ReferenceEquals(tank(), bot);
+        if (press.IfHolding && !isTheirs || press.IfNotHolding && isTheirs) return;
         if (Press(world, bot, press.ActionId, boss(), Recipient(world, press, tank) ?? bot) || triesLeft <= 0f) return;
         world.Events.AddLasting(Judging.None, TriesEvery, () => Try(world, press, boss, tank, triesLeft - TriesEvery));
     }

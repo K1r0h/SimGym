@@ -88,7 +88,7 @@ public class FruP1TankBusterTests
 
     // The Trail stays on the tank it was cast at: the bot saves itself though the player has taken the boss since.
     [Test]
-    public void AProvokeDuringTheCastDoesntStopTheBotsHolmgang([Values(17.5f, 19.3f, 124f, 125.2f)] float provokeAt)
+    public void AProvokeDuringTheCastDoesntStopTheBotsCooldowns([Values(17.5f, 19.3f, 124f, 125.2f)] float provokeAt)
     {
         var run = ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 3, new ScenarioRunOptions
         {
@@ -104,5 +104,35 @@ public class FruP1TankBusterTests
             },
         });
         Assert.That(run.Deaths.Where(d => d.Role == MainTank), Is.Empty, run.ToString);
+    }
+
+    // His sheet for the Paladin: provoke and Intervention for the second Trail. What it adds is what the Warrior has left.
+    [Test]
+    public void ThePlayersInterventionCounts()
+    {
+        int Taken(bool helps)
+        {
+            uint before = 0, low = uint.MaxValue;
+            var run = ScenarioRun.Execute(typeof(FruP1FullScenario), 0, 3, new ScenarioRunOptions
+            {
+                PlayerRole = OffTank,
+                UserActionsEnabled = true,
+                WriteArtifactsOnFailure = false,
+                StopAt = 129.2f,
+                Takeovers = [new Takeover(124f, null)],
+                Probe = p =>
+                {
+                    var tank = p.Member(MainTank)!;
+                    if (helps && p.Crossed(126.5f)) JobActions.ApplyEffects(p.Member(OffTank)!, 7382, (ulong)tank.GameObjectId, new Random(1));
+                    if (p.Crossed(127.7f)) before = tank.Health!.Hp + (uint)tank.Health.AbsorbTotal;
+                    if (p.Time > 128.4f) low = Math.Min(low, tank.Health!.Hp + (uint)tank.Health.AbsorbTotal);
+                },
+            });
+            Assert.That(run.Deaths.Where(d => d.Role == MainTank), Is.Empty, run.ToString);
+            return (int)(before - low);
+        }
+        var (alone, helped) = (Taken(false), Taken(true));
+        TestContext.Out.WriteLine($"alone {alone} helped {helped}");
+        Assert.That(helped, Is.LessThan(alone * 0.9f));
     }
 }
