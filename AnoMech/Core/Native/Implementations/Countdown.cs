@@ -20,16 +20,6 @@ internal sealed unsafe class Countdown : ICountdown
         DiagnosticLog.Info($"[Countdown] Started at {seconds:F0}s.");
     }
 
-    // The agent leaves out the first multiple of five and marks here that it did; without the mark it leaves out every one.
-    private const int TextsMarkOffset = 0x3A;
-
-    public void HoldBackTexts()
-    {
-        if (!started) return;
-        var agent = AgentCountDownSettingDialog.Instance();
-        if (agent != null) *((byte*)agent + TextsMarkOffset) = 0;
-    }
-
     // Only one started here.
     public void Stop()
     {

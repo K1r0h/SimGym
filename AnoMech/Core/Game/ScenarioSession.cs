@@ -45,8 +45,6 @@ public sealed class ScenarioSession
     private const float CombatBeforePull = 0.6f;
     // The game takes its countdown away by itself; this only cleans up after one that stayed.
     private const float CountdownEndsAfterPull = 1.5f;
-    // Seconds left at which the chat says so.
-    private static readonly int[] PullCalls = [10, 5];
     // Yalms around its waiting spot that somebody may stand.
     private const float WaitScatter = 0.8f;
     private const float ResumeSeconds = 3f;
@@ -263,13 +261,8 @@ public sealed class ScenarioSession
         });
         world.Events.Add(Judging.None, seconds + CountdownEndsAfterPull, Natives.Countdown.Stop);
         Natives.Countdown.Start(seconds);
-        foreach (var left in PullCalls.Where(left => left < seconds)) world.Events.Add(Judging.None, seconds - left, () => CallPull(left));
-        CallPull(seconds);
+        Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] Pull in {seconds} seconds." });
     }
-
-    // In the chat, which shows it right away.
-    private static void CallPull(int seconds)
-        => Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[SimGym] Pull in {seconds} seconds." });
 
     private void LineUpForThePull(PullFormation formation, float pullsIn)
     {
@@ -348,7 +341,6 @@ public sealed class ScenarioSession
     {
         if (Mode == SessionMode.Peer) return;
         elapsed += deltaSeconds;
-        if (PullsIn is not null) Natives.Countdown.HoldBackTexts();
         if (elapsed >= 0f) Scenario.Tick(deltaSeconds, elapsed);
         UpdateMechanicResult(deltaSeconds);
     }

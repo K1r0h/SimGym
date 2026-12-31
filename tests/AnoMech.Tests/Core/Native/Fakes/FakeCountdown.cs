@@ -14,7 +14,4 @@ internal sealed class FakeCountdown : ICountdown
     }
 
     public void Stop() => Running = null;
-
-    public int HeldBack { get; private set; }
-    public void HoldBackTexts() => HeldBack++;
 }
