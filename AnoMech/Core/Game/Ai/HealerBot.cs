@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
@@ -88,6 +87,7 @@ public sealed class HealerBot(SimWorld world)
     private bool plays;
     private bool subscribed;
     private bool reactionScheduled;
+    private int generation;
     private int idleRetries;
 
     public bool Enabled { get; set; }
@@ -109,6 +109,7 @@ public sealed class HealerBot(SimWorld world)
     {
         states.Clear();
         reactionScheduled = false;
+        generation++;
         idleRetries = 0;
     }
 
@@ -139,7 +140,12 @@ public sealed class HealerBot(SimWorld world)
     {
         if (reactionScheduled) return;
         reactionScheduled = true;
-        world.Events.AddLasting(Judging.None, MathF.Max(0.05f, delay), React);
+        var gen = generation;
+        world.Events.AddLasting(Judging.None, MathF.Max(0.05f, delay), () =>
+        {
+            if (gen != generation) return;
+            React();
+        });
     }
 
     private void React()

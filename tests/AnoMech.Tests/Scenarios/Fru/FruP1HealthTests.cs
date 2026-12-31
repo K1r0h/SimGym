@@ -12,13 +12,15 @@ public class FruP1HealthTests
     private const ushort Rampart = 1191;          // 20% off everything
     private const ushort BlackestNight = 1178;    // a shield: 25% of max HP
 
-    private static ScenarioRun Run(PartyRole role, Action<ScenarioProbe>? probe = null, Action<Configuration>? configure = null, bool userActions = false)
+    private static ScenarioRun Run(PartyRole role, Action<ScenarioProbe>? probe = null, Action<Configuration>? configure = null, bool userActions = false,
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = 30f)
         => ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, 3, new ScenarioRunOptions
         {
             PlayerRole = role,
             UserActionsEnabled = userActions,
             WriteArtifactsOnFailure = false,
-            StopAt = 30f,
+            StopAt = stopAt,
+            Takeovers = takeovers ?? [],
             Probe = probe,
             Configure = configure,
         });
@@ -110,7 +112,7 @@ public class FruP1HealthTests
     public void OffTheHitStaysOnTheLegacyPath()
     {
         uint hp = 0;
-        var run = Run(PartyRole.MeleeDpsA, p => hp = p.Member(PartyRole.MeleeDpsA) is { } me ? me.Proxy?.Health ?? hp : hp);
+        var run = Run(PartyRole.MeleeDpsA, p => hp = p.Member(PartyRole.MeleeDpsA) is { } me ? me.Proxy?.Health ?? hp : hp, c => c.RealHealth = false);
         Assert.Multiple(() =>
         {
             Assert.That(run.Failure, Is.Null);
@@ -276,6 +278,61 @@ public class FruP1HealthTests
             Assert.That(run.Failure, Is.Null);
             // 73,650 × 0.8 = 58,920, less the 20,000 bucket.
             Assert.That(log.Drops, Has.Some.EqualTo(38_920));
+        });
+    }
+
+    [Test]
+    public void DiesAtZero()
+    {
+        var froze = false;
+        uint? hpAtDeath = null;
+        var run = Run(PartyRole.OffTank, p =>
+        {
+            // Leave the human tank 30k with no mit: Cyclonic Break's 44,100 empties their pool.
+            if (p.Crossed(11.6f) && p.Member(PartyRole.OffTank) is { Health: { } h }) h.SetHp(30_000);
+            if (p.Member(PartyRole.OffTank) is { Dead: true, Health: { } dead } && hpAtDeath is null) hpAtDeath = dead.Hp;
+            if (p.Game.Paused) froze = true;
+        }, c => c.RealHealth = true, userActions: true, takeovers: [new Takeover(11.5f, null)]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Failure, Is.Null);
+            Assert.That(run.Deaths.Where(d => d.Role == PartyRole.OffTank && d.ActionId == 40145), Is.Not.Empty);
+            Assert.That(hpAtDeath, Is.EqualTo(0u));
+            Assert.That(froze, Is.True, "freeze fires after HP-based death");
+        });
+    }
+
+    [Test]
+    public void GodModeSurvivesWithOneHp()
+    {
+        uint hp = 0;
+        uint proxyHp = 0;
+        var dead = true;
+        var froze = false;
+        List<string> issues = [];
+        var run = Run(PartyRole.OffTank, p =>
+        {
+            p.Game.GodMode = true;
+            p.World.HealerBot.Enabled = false;
+            if (p.Crossed(11.6f) && p.Member(PartyRole.OffTank) is { Health: { } h }) h.SetHp(30_000);
+            if (p.Member(PartyRole.OffTank) is { Health: { } cur } me)
+            {
+                hp = cur.Hp;
+                proxyHp = me.Proxy?.Health ?? 0;
+                dead = me.Dead;
+            }
+            if (p.Game.LastRun is { } session) issues = session.Issues.Select(i => i.Description).ToList();
+            if (p.Game.Paused) froze = true;
+        }, c => c.RealHealth = true, userActions: true, takeovers: [new Takeover(11.5f, null)], stopAt: 13.5f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Failure, Is.Null);
+            Assert.That(run.Deaths, Is.Empty, "godmode prevents death");
+            Assert.That(dead, Is.False);
+            Assert.That(hp, Is.EqualTo(1u));
+            Assert.That(proxyHp, Is.EqualTo(1u));
+            Assert.That(issues, Is.Not.Empty, "OnDeathReported still fires so the user learns");
+            Assert.That(froze, Is.False);
         });
     }
 }
