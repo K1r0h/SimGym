@@ -76,6 +76,7 @@ public sealed class SimWorld : ISimObject, IDisposable
 
     // Reactive bot healing for runs with real party HP.
     public HealerBot HealerBot { get; }
+    public PartyRaises Raises { get; }
 
     // Per-run gate for real party HP.
     public WorldHealth Health { get; } = new();
@@ -97,6 +98,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         BotHabits = new BotHabits(this);
         BotAttacks = new BotAttacks(this);
         HealerBot = new HealerBot(this);
+        Raises = new PartyRaises(this);
         Damage = new DamageRace(this);
         Coordinates = new Coordinates(() => ScenarioOrigin);
     }
@@ -325,6 +327,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         Teardown.Run("damage reset", Damage.Reset);
         Teardown.Run("bot attacks reset", BotAttacks.Reset);
         Teardown.Run("healer bot reset", HealerBot.Reset);
+        Teardown.Run("raises reset", Raises.Reset);
         Teardown.Run("heal ticker reset", HealTicker.Reset);
         Teardown.Run("children despawn", children.Despawn);
         Teardown.Run("enemy list clear", enemyList.Clear);

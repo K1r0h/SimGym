@@ -65,8 +65,23 @@ public sealed class BotFaults(SimWorld world)
     // When a human's place last changed who a hit caught.
     private float meddledAt;
 
+    // Whom a hit killed that would have caught other people with the humans in their places.
+    private readonly HashSet<SimCharacter> humanCaused = [];
+
+    internal bool HumanCaused(SimCharacter victim) => humanCaused.Contains(victim);
+
+    // Whoever died is up again: the next death is judged like a first one.
+    internal void StartOver()
+    {
+        judged = false;
+        fault = null;
+        victims.Clear();
+        humanCaused.Clear();
+    }
+
     internal void Clear()
     {
+        humanCaused.Clear();
         judged = false;
         fault = null;
         victims.Clear();
@@ -100,7 +115,9 @@ public sealed class BotFaults(SimWorld world)
     // for one that only ever hits its target.
     internal void Judge(EnemyActionContext hit, Func<Placement, AoeQuery>? area, Func<Func<SimCharacter, Vector3>, Placement> origin)
     {
-        if (!world.BotHabits.Active || judged && fault is null) return;
+        if (!world.BotHabits.Active) return;
+        NoteHumanCaused(hit, area, origin);
+        if (judged && fault is null) return;
         var now = world.Events.Elapsed;
         var party = world.Party.ActiveMembers().ToList();
         var humans = party.Where(m => m is not SimPartyNpc).ToList();
@@ -162,6 +179,19 @@ public sealed class BotFaults(SimWorld world)
                 .Select(aside => area!(aside))
                 .Any(aside => wrongly.Any(m => aside.SignedDistance(m.Position) <= 0f != caught.Contains(m)));
         }
+    }
+
+    private void NoteHumanCaused(EnemyActionContext hit, Func<Placement, AoeQuery>? area, Func<Func<SimCharacter, Vector3>, Placement> origin)
+    {
+        if (area is null || !hit.Outcomes.Any(o => o.Killed)) return;
+        var party = world.Party.ActiveMembers().ToList();
+        HashSet<SimCharacter> Caught(bool humansInPlace)
+        {
+            Vector3 At(SimCharacter who) => humansInPlace && who is not SimPartyNpc ? SpotOf(who) ?? who.Position : who.Position;
+            var query = area(origin(At));
+            return party.Where(m => m != hit.Caster && query.SignedDistance(At(m)) <= 0f).ToHashSet();
+        }
+        if (!Caught(true).SetEquals(Caught(false))) humanCaused.UnionWith(hit.Outcomes.Where(o => o.Killed).Select(o => o.Target));
     }
 
     // On top of a hit's origin, or on the line it points along.

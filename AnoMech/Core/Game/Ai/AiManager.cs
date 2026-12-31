@@ -60,6 +60,7 @@ public sealed class AiManager
             {
                 if (move[i] is not { } local) continue;
                 var member = world.Party.Get(i);
+                if (member is { Dead: true }) world.Raises.Missed(member, new WalkOrder(new Vector3(local.X, 0f, local.Y), RunSpeed, facing));
                 if (member == null || !member.IsAlive()) continue;
                 var target = Jitter(new Vector3(local.X, 0f, local.Y), jitter);
                 var partyMember = member as ISimPartyMember;

@@ -87,6 +87,13 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         idleFor = 0f;
     }
 
+    internal override void GetUp(Vector3 at)
+    {
+        base.GetUp(at);
+        ActorControl.SetWeaponDrawn(weaponDrawn);
+        idleFor = 0f;
+    }
+
     // A bot's button press: the animation, then the same JobActions effects a player's press applies.
     public void UseAction(uint actionId, SimCharacter? target = null)
     {

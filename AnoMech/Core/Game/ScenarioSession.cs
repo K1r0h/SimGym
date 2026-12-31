@@ -202,6 +202,9 @@ public sealed class ScenarioSession
         // A player whose buttons do nothing could neither mitigate nor heal.
         world.Health.StartRun(Mode == SessionMode.Local && (Natives.UserActions.Enabled || DebugBotControl.Enabled));
         world.HealerBot.StartRun(Mode == SessionMode.Local);
+        world.Raises.StartRun(Mode == SessionMode.Local);
+        world.Raises.GaveUp += OnKilled;
+        world.Raises.Raised += OnRaised;
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster);
         instance.ApplyPhase(phase);
@@ -425,7 +428,10 @@ public sealed class ScenarioSession
             foreach (var player in world.Party.Players()) helper.Cast(actionId, player, animationLock: 0f);
     }
 
-    // A death that took a member down; the first one freezes the run 5s later.
+    // The next death is a new story.
+    private void OnRaised(SimCharacter who) => firstDeathShown = false;
+
+    // A death that took a member down for good; the first one freezes the run 5s later.
     public void OnKilled()
     {
         if (Over) return;
@@ -456,6 +462,8 @@ public sealed class ScenarioSession
         Teardown.Run("release actions", () => Natives.PlayerInput.FreezeActions = false);
         if (countingDown) Teardown.Run("countdown stop", Natives.Countdown.Stop);
         Teardown.Run("unsubscribe failure", () => world.Failed -= OnMechanicFailed);
+        world.Raises.GaveUp -= OnKilled;
+        world.Raises.Raised -= OnRaised;
         Teardown.Run("unsubscribe damage", () => world.Damage.Decided -= checks.Add);
         Teardown.Run("clear events", world.Events.Clear);
         Teardown.Run("world despawn", world.Despawn);

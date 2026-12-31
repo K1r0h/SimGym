@@ -49,7 +49,7 @@ public sealed class PracticeLoop
 
     private void OnPartyMemberKilled(PartyRole role, string cause, uint? actionId, ushort? statusId)
     {
-        if (game.LastRun is not { Over: true }) EndStreakUnlessExcused();
+        if (game.LastRun is not { Over: true } && !game.World.Raises.Waiting) EndStreakUnlessExcused();
     }
 
     private void EndStreakUnlessExcused()

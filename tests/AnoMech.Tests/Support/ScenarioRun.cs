@@ -105,7 +105,7 @@ internal sealed record ScenarioRun(
 
         DalamudServices.Install(nameof(Plugin.Log), log);
         // Run times count from the scenario's own zero.
-        var config = new Configuration { PullCountdownSeconds = 0 };
+        var config = new Configuration { PullCountdownSeconds = 0, BotRaises = false };
         options.Configure?.Invoke(config);
         DalamudServices.Install(nameof(Plugin.Config), config);
         if (config.RealHealth)

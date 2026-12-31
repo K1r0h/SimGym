@@ -144,6 +144,9 @@ public class Configuration : IPluginConfiguration
     // Party HP is counted by the sim (HealthState) and sent in the status list. Off: the client's own HP stands.
     public bool RealHealth { get; set; } = true;
 
+    // With real HP, bots who die through no fault of the player's are raised instead of ending the run (PartyRaises).
+    public bool BotRaises { get; set; } = true;
+
     // A phase whose enrage the party's damage doesn't beat ends the run (DamageRace).
     public bool DamageChecks { get; set; } = true;
 

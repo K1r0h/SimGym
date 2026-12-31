@@ -254,6 +254,11 @@ public sealed class Game : IDisposable
     {
         if (target == null) return false;
         if (target.Dead) return false;
+        if (actionId != SimCharacterDeathExtensions.Environment && target is SimCharacter justUp && justUp.HasStatus(PartyRaises.Transcendent))
+        {
+            KeepUp(justUp);
+            return false;
+        }
 
         DiagnosticLog.Warn(
             $"[Game] Kill: {target.Role} died at ({(target as IPositioned)?.Position.X:F1},{(target as IPositioned)?.Position.Z:F1}) -- {cause}");
@@ -262,17 +267,22 @@ public sealed class Game : IDisposable
 
         if (GodMode)
         {
-            if (target is SimCharacter { Health: { Hp: 0 } state } character)
-            {
-                state.SetHp(1);
-                character.HealthChanged();
-            }
+            if (target is SimCharacter spared) KeepUp(spared);
             return false;
         }
+        if (target is SimCharacter dying) World.Raises.NoteDeath(dying);
         target.OnKilled(byEnvironment: actionId == SimCharacterDeathExtensions.Environment);
+        var raised = run is { Over: false } && target is SimCharacter down && World.Raises.Takes(down);
         PartyMemberKilled?.Invoke(target.Role, cause, actionId, statusId);
-        run?.OnKilled();
+        if (!raised) run?.OnKilled();
         return true;
+    }
+
+    private static void KeepUp(SimCharacter who)
+    {
+        if (who.Health is not { Hp: 0 } state) return;
+        state.SetHp(1);
+        who.HealthChanged();
     }
 
 
