@@ -47,6 +47,9 @@ internal sealed record ScenarioRunOptions
 
     // Edits the plugin configuration before the run.
     public Action<Configuration>? Configure { get; init; }
+
+    // Edits the fake game before the run.
+    public Action<FakeGame>? Prepare { get; init; }
 }
 
 // From the first player takeover on, the player stops following the AI, as a human who froze there
@@ -72,6 +75,7 @@ internal sealed record ScenarioRun(
         options ??= new ScenarioRunOptions();
         var fake = FakeGame.Install();
         fake.UserActions.Enabled = options.UserActionsEnabled;
+        options.Prepare?.Invoke(fake);
         Game? game = null;
         var log = TraceLog.Create(() => game?.World.Events.Elapsed ?? 0f);
         fake.Timeline.Clock = () => game?.World.Events.Elapsed ?? 0f;

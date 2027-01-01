@@ -113,6 +113,8 @@ public sealed class SimEnemy : SimNpc
 
     // SpawnConfig.Targetable is only the spawn-time default.
     private bool desiredTargetable;
+    // Set while the engine was still making the actor: sent once it is there.
+    private bool? targetableOnArrival;
     public bool Targetable => desiredTargetable;
 
     // Diagnostic: EnableDraw/IsVisible don't say whether each equipment/body model slot
@@ -199,8 +201,8 @@ public sealed class SimEnemy : SimNpc
     protected override void OnPacketSpawned(IBattleCharaProxy chara)
     {
         var targetableBefore = chara.TargetableStatus;
-        if (SpawnConfig.Targetable) // enemies spawn untargettable
-            SetTargetable(SpawnConfig.Targetable);
+        if (targetableOnArrival ?? SpawnConfig.Targetable) // enemies spawn untargettable
+            SetTargetable(true);
         // Retail engages enemies ~0.8s into the pull and adds on arrival; the sim has no pre-pull,
         // so they are engaged from their spawn.
         if (SpawnConfig.Engaged)
@@ -222,6 +224,7 @@ public sealed class SimEnemy : SimNpc
     public override void SetTargetable(bool targetable)
     {
         desiredTargetable = targetable;
+        if (PacketSpawnPending) targetableOnArrival = targetable;
         base.SetTargetable(targetable);
     }
 

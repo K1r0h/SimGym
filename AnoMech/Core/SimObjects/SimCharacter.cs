@@ -608,7 +608,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Other Subsystem
     // -------------------------
 
-    public void PlayActionTimeline(ushort timelineId) => ActorControl.PlayActionTimeline(timelineId);
+    public virtual void PlayActionTimeline(ushort timelineId) => ActorControl.PlayActionTimeline(timelineId);
 
     public void VoiceLine(uint voiceLineId) => ActorControl.PlayVoiceLine(voiceLineId);
 

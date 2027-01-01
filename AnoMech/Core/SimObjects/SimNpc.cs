@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Native.Interfaces;
@@ -26,6 +27,11 @@ public class SimNpc : SimCharacter
     public bool PacketSpawnFailed { get; private set; }
     private const int PacketSpawnTimeoutFrames = 20;
     protected int PacketSpawnFrames { get; private set; }
+    // A timeline sent before the engine has made the actor is lost, and a boss spawned hidden then never shows. How long
+    // that takes varies (2 to 10 frames seen), so timelines wait for it, and for the few frames it has always had since.
+    private const int SettleFrames = 4;
+    private readonly List<ushort> heldTimelines = [];
+    private int settledAtFrame;
     private uint packetEntityId;
     private Placement packetSpawnPlacement;
 
@@ -67,7 +73,22 @@ public class SimNpc : SimCharacter
             return;
         }
         if (Position != packetSpawnPlacement.Position || Rotation != packetSpawnPlacement.Rotation) Motion.ResendTransform();
+        // Zero frames: it was there at once.
+        settledAtFrame = PacketSpawnFrames == 0 ? 0 : PacketSpawnFrames + SettleFrames;
         OnPacketSpawned(chara);
+    }
+
+    public override void PlayActionTimeline(ushort timelineId)
+    {
+        if (PacketSpawnPending || PacketSpawnFrames < settledAtFrame) heldTimelines.Add(timelineId);
+        else base.PlayActionTimeline(timelineId);
+    }
+
+    private void PlayHeldTimelines()
+    {
+        if (heldTimelines.Count == 0 || PacketSpawnPending || PacketSpawnFrames < settledAtFrame) return;
+        foreach (var timeline in heldTimelines) base.PlayActionTimeline(timeline);
+        heldTimelines.Clear();
     }
 
     private protected SimNpc(IBattleCharaProxy proxy, Coordinates coordinates, Func<SimCharacter, CharacterMotion> createMotion)
@@ -98,12 +119,14 @@ public class SimNpc : SimCharacter
         base.Tick(deltaSeconds);
         PacketSpawnFrames++;
         ProbePacketSpawn();
+        PlayHeldTimelines();
     }
 
     public override void Despawn()
     {
         if (proxy == null) return;
         PacketSpawnPending = false;
+        heldTimelines.Clear();
         Teardown.Run("npc cast despawn", Casting.Despawn);
         Teardown.Run("npc despawn", base.Despawn);
         Teardown.Run("npc proxy despawn", proxy.Despawn);
