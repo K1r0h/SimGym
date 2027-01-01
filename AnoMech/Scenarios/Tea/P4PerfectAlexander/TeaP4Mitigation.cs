@@ -31,9 +31,9 @@ internal static class TeaP4Mitigation
         new(43.0f, JobId.Scholar, SacredSoil),
         new(43.5f, JobId.Paladin, DivineVeil),
         new(44.0f, JobId.Warrior, ShakeItOff),
-        new(44.5f, JobId.WhiteMage, Plenary),
         new(44.8f, JobId.WhiteMage, MedicaII),
         new(48.0f, JobId.Scholar, Indomitability),
+        new(48.7f, JobId.WhiteMage, Plenary),
         new(49.0f, JobId.Scholar, Succor),
         new(49.5f, JobId.WhiteMage, AfflatusRapture),
 
@@ -44,7 +44,6 @@ internal static class TeaP4Mitigation
         new(85.5f, JobId.WhiteMage, Temperance),
         new(86.0f, JobId.Scholar, FeyIllumination),
         new(86.2f, JobId.Scholar, WhisperingDawn),
-        new(88.5f, JobId.Bard, Troubadour),
 
         // Ordained Capital Punishment 1 shield
         new(118.5f, JobId.Scholar, Succor),

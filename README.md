@@ -18,12 +18,15 @@ license, AGPL-3.0-or-later.
 - a pause button, also as `/simgym pause`
 - working tank stances, Passage of Arms, Provoke and Shirk
 - simulated ping and real animation locks
-- big tank hits that kill you without enough mitigation
+- real damage and healing in both fights, with numbers taken from real kills: shields, mitigation and heals all count
+- bots that heal, and press their mitigation at planned times
+- raises: a death caused by a bot's mistake doesn't end the run, and you can be raised too
 - a menu in the game's own style
 - an anonymous bug report form
 
-The menu lists only these two fights for now, and there is no multiplayer. Heals don't restore real HP yet. Your own
+The menu lists only these two fights for now, and there is no multiplayer. Your own
 buttons decide your damage on every job in both fights. The EU strats for Futures Rewritten still need a check by someone who raids on EU.
+The damage numbers are new: if a hit feels too hard or too soft, please report it. You can turn off **Real damage** and **Raises** in the plugin settings.
 
 ---
 

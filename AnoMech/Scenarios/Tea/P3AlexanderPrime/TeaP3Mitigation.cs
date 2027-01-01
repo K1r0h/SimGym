@@ -76,7 +76,6 @@ internal static class TeaP3Mitigation
         new(200.0f, JobId.Scholar, SacredSoil),
         new(208.0f, JobId.WhiteMage, MedicaII),
         new(212.0f, JobId.Scholar, Succor),
-        new(218.0f, JobId.WhiteMage, Plenary),
         new(218.5f, JobId.WhiteMage, MedicaII),
         new(219.0f, JobId.Paladin, DivineVeil),
         new(219.5f, JobId.Warrior, ShakeItOff),
@@ -84,7 +83,6 @@ internal static class TeaP3Mitigation
         new(222.0f, JobId.WhiteMage, AfflatusRapture),
         new(224.0f, JobId.Scholar, Succor),
         new(228.0f, JobId.WhiteMage, MedicaII),
-        new(230.0f, JobId.Scholar, SacredSoil),
     ];
 
     // Divine Judgment, from its cast going off: it lands 15.6 s later, and the limit break alone leaves a healer dead.

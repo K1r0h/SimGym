@@ -578,24 +578,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
             case "leave":
                 Runs.Leave();
                 break;
-            case "circles":
-                ChatGui.Print(AnoMech.Core.UserActions.GroundCircles.Show());
-                break;
-            case "glow":
-                ChatGui.Print(GlowTest.Play());
-                break;
-            case "oops":
-                RaiseDrill.BotFails = !RaiseDrill.BotFails;
-                ChatGui.Print(RaiseDrill.BotFails
-                    ? "[SimGym] Damage Down test on: a bot messes up early in FRU P1, then walks into the wall. From the next start."
-                    : "[SimGym] Damage Down test off.");
-                break;
-            case "drill":
-                RaiseDrill.Armed = !RaiseDrill.Armed;
-                ChatGui.Print(RaiseDrill.Armed
-                    ? "[SimGym] Raise test on: in FRU P1 Utopian Sky is lightning and a bot walks into you. From the next start."
-                    : "[SimGym] Raise test off.");
-                break;
             default:
                 Menu.Toggle();
                 break;

@@ -20,25 +20,4 @@ internal static class GroundCircles
             Radius = radius,
             Placement = new Placement(at, 0f),
         });
-
-    private const float ShownFor = 5f;
-
-    // /simgym circles: each in turn under the player, for whoever has none of the jobs.
-    public static string Show()
-    {
-        if (Plugin.Game?.Player is not { Dead: false } player || Plugin.Game.World.Map.IsInInstance != true) return "[SimGym] Only in SimGym, and alive.";
-        var events = Plugin.Game.World.Events;
-        var at = player.Position;
-        var wait = 0f;
-        foreach (var (vfx, radius, name) in new[] { (LeyLines, 3f, "Ley Lines"), (StarryMuse, 8f, "Starry Muse"), (SacredSoil, 15f, "Sacred Soil"), (Asylum, 15f, "Asylum") })
-        {
-            events.AddLasting(Judging.None, wait, () =>
-            {
-                Plugin.ChatGui.Print($"[SimGym] {name}, {radius:F0} yalms");
-                if (Place(vfx, at, radius, player) is { } drawn) events.AddLasting(Judging.None, ShownFor - 0.5f, drawn.Despawn);
-            });
-            wait += ShownFor;
-        }
-        return "[SimGym] Four circles where you stand, 5 seconds each.";
-    }
 }

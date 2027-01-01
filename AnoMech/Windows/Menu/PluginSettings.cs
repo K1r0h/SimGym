@@ -77,6 +77,10 @@ public sealed class PluginSettings
                 Check("Damage checks",
                     "Bosses lose HP and enrage if you're slow.\nYour buttons count; bots play average. Next start; local only.",
                     () => config.DamageChecks, on => config.DamageChecks = on),
+                Check("Real damage", "Hits take real HP in FRU and TEA, so heals and mitigation matter. Next start.",
+                    () => config.RealHealth, on => config.RealHealth = on),
+                Check("Raises", "You and the bots get raised after a bot's mistake. Next start.",
+                    () => config.BotRaises, on => config.BotRaises = on) with { IsEnabled = () => config.RealHealth },
                 new NumberSetting("Slidecast window (ms)", "How early you can move before a cast ends without losing it.", (0, 5000, 50),
                     () => (int)MathF.Round(config.CastInterruptThreshold * 1000), ms => Save(() => config.CastInterruptThreshold = Math.Clamp(ms, 0, 5000) / 1000f))
                     { IsEnabled = () => config.EnableUserActions },
