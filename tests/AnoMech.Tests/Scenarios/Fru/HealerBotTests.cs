@@ -138,7 +138,7 @@ public class HealerBotTests
     }
 
     [Test]
-    public void RealHealthIsDefaultOnInFruAndOffOutsideFruOrWhenKilled()
+    public void RealHealthIsOnByDefaultAndOffInAFightWithoutNumbersOrWhenKilled()
     {
         Assert.That(new Configuration().RealHealth, Is.True, "RealHealth defaults on for local");
 
@@ -158,21 +158,21 @@ public class HealerBotTests
             },
         });
 
-        bool? teaHealthEnabled = null;
-        bool? teaHealthActive = null;
-        bool? teaHasPool = null;
-        bool? teaHealerBot = null;
-        var teaRun = ScenarioRun.Execute(typeof(TeaP1LivingLiquidScenario), 0, 1, new ScenarioRunOptions
+        bool? plainHealthEnabled = null;
+        bool? plainHealthActive = null;
+        bool? plainHasPool = null;
+        bool? plainHealerBot = null;
+        var plainRun = ScenarioRun.Execute(typeof(Scenarios.Uwu.P3TitanGaols.UwuP3TitanGaolsScenario), 0, 1, new ScenarioRunOptions
         {
             PlayerRole = PartyRole.OffTank,
             StopAt = 2f,
             WriteArtifactsOnFailure = false,
             Probe = p =>
             {
-                teaHealthEnabled = p.World.Health.Enabled;
-                teaHealthActive = p.World.Health.Active;
-                teaHasPool = p.Member(PartyRole.OffTank)?.Health is not null;
-                teaHealerBot = p.World.HealerBot.Enabled;
+                plainHealthEnabled = p.World.Health.Enabled;
+                plainHealthActive = p.World.Health.Active;
+                plainHasPool = p.Member(PartyRole.OffTank)?.Health is not null;
+                plainHealerBot = p.World.HealerBot.Enabled;
             },
         });
 
@@ -197,11 +197,11 @@ public class HealerBotTests
             Assert.That(fruHealthEnabled, Is.True);
             Assert.That(fruHealthActive, Is.True);
             Assert.That(fruHasPool, Is.True);
-            Assert.That(teaRun.Failure, Is.Null);
-            Assert.That(teaHealthEnabled, Is.False);
-            Assert.That(teaHealthActive, Is.False);
-            Assert.That(teaHasPool, Is.False);
-            Assert.That(teaHealerBot, Is.False);
+            Assert.That(plainRun.Failure, Is.Null);
+            Assert.That(plainHealthEnabled, Is.False);
+            Assert.That(plainHealthActive, Is.False);
+            Assert.That(plainHasPool, Is.False);
+            Assert.That(plainHealerBot, Is.False);
             Assert.That(killedRun.Failure, Is.Null);
             Assert.That(killedHealthActive, Is.False);
             Assert.That(killedHasPool, Is.False);

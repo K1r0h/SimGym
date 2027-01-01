@@ -10,7 +10,7 @@ using static AnoMech.Scenarios.Tea.TeaConstants;
 namespace AnoMech.Tests;
 
 // The hits that ask a human tank for mitigation, and those that real tanks live through without. The numbers behind
-// the thresholds are in TeaActions.
+// the thresholds are in TeaActions; what real HP does is TeaHealthTests'.
 public class TeaTankMitigationTests
 {
     private const uint HallowedGround = 30, Rampart = 7531, Sentinel = 17, Sheltron = 3542, DivineVeil = 3540;
@@ -24,7 +24,7 @@ public class TeaTankMitigationTests
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
             StopAt = hitAt + lasts + 1.5f,
-            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; c.RealHealth = false; },
             Takeovers = [new Takeover(hitAt - 0.3f, null)],
             Probe = p =>
             {
@@ -117,6 +117,7 @@ public class TeaTankMitigationTests
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
             StopAt = 113f,
+            Configure = c => c.RealHealth = false,
             Probe = p =>
             {
                 foreach (var press in plan)
@@ -154,7 +155,7 @@ public class TeaTankMitigationTests
             UserActionsEnabled = true,
             WriteArtifactsOnFailure = false,
             StopAt = chastening + LastSpear + 1.5f,
-            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+            Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; c.RealHealth = false; },
             Takeovers = [new Takeover(chastening - 2.5f, null)],
             Probe = p =>
             {

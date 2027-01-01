@@ -381,6 +381,7 @@ public class TeaP2BjCcScenarioTests
             })
             .WithMitigationChecks()
             .TeleportAt(66.9f, to: new(-2.8f, 12.2f))
+            .WithoutRealHealth()
             .ShouldKill(ActionId.HiddenMine, OffTank);
 
     // M1's and C's Enumerations take three each: both go off on nobody.

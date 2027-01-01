@@ -326,6 +326,7 @@ public class TeaP4PerfectAlexanderScenarioTests
     public void MissedSwapAfterOrdainedPunishmentKillsTheTank()
         => Run(OffTank)
             .FreezeAt(122f)
+            .WithoutRealHealth()
             .ShouldKill(ActionId.PerfectAlexanderAttack, MainTank);
 
     [Test]

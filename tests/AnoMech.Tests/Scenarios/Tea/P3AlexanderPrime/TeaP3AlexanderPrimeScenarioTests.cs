@@ -607,6 +607,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         => AlexanderPrime(OffTank)
             .WithMitigationChecks()
             .TeleportAt(54f, to: new(0, 4))
+            .WithoutRealHealth()
             .ShouldKill(ActionId.Tetrashatter, OffTank);
 
     [TestCase(true, true)]
@@ -997,6 +998,7 @@ public class TeaP3AlexanderPrimeScenarioTests
         => AlexanderPrime(MainTank)
             .WithMitigationChecks()
             .FreezeAt(274f)
+            .WithoutRealHealth()
             .ShouldKill(ActionId.DivineJudgmentRaidwide, MainTank);
 
     private static readonly string[] TankLimitBreaks = ["199", "4240", "4241", "17105"];

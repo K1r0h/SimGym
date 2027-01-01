@@ -47,6 +47,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     // Stillness fails a step, a press, a cast bar or an auto-attack swing in its last StillnessWindow;
     // turning on the spot is fine. Retail's window is about 1s; a little wider so lag never makes the sim softer.
     private const float StillnessWindow = 1.2f;
+    // The healer bots press by what they see, so they are told.
+    private const float HealersHold = StillnessWindow + 0.3f;
     private const float TrackSeconds = 3f;
     private const float CloneSpeed = 6f;
     // A projection's death follows its fate's fx by this long; the beacon pair's sooner.
@@ -227,11 +229,13 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         At(12.00f, () => BossCast(TeaActions.TheFinalWord));
         At(16.80f, GiveFinalWords);
         At(19.15f, () => BossCast(state.FinalWordMotionFirst ? TeaActions.OrdainedMotion : TeaActions.OrdainedStillness));
+        At(23.21f - HealersHold, () => HoldHealers(state.FinalWordMotionFirst));
         At(23.21f, () => JudgeOrdained(state.FinalWordMotionFirst));
         At(26.61f, OrdainFinalWords);
         At(27.41f, () => March(state.LightFollowers, state.LightBeacon, state.DarkFollowers, state.DarkBeacon));
         At(30.26f, () => BossCast(state.FinalWordMotionFirst ? TeaActions.OrdainedStillness : TeaActions.OrdainedMotion));
         At(31.61f, EndOrdained);
+        At(34.32f - HealersHold, () => HoldHealers(!state.FinalWordMotionFirst));
         At(34.32f, () => JudgeOrdained(!state.FinalWordMotionFirst));
 
         // Optical Sight.
@@ -274,12 +278,14 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         At(91.81f, EndProjectionLook);
         At(93.72f, PerfectAlexanderLeaves);
         At(97.90f, () => SafeClone?.Cast(state.AlphaFirstMotion ? ActionId.ResolveOrdainedMotion : ActionId.ResolveOrdainedStillness));
+        At(97.97f - HealersHold, () => HoldHealers(state.AlphaFirstMotion));
         At(97.97f, () => JudgeOrdained(state.AlphaFirstMotion));
         At(100.89f, () => PlaintOn(AlphaHolders(AlphaSentence.Defamation), TeaActions.PlaintOfObloquy));
         At(101.43f, () => PlaintOn(AlphaHolders(AlphaSentence.SharedSentence), TeaActions.PlaintOfSolidarity));
         At(101.96f, () => SafeClone?.Cast(state.AlphaSecondMotion ? ActionId.ResolveOrdainedMotion : ActionId.ResolveOrdainedStillness));
         At(101.97f, () => PlaintOn(AlphaHolders(AlphaSentence.AggravatedAssault), TeaActions.PlaintOfSeverity));
         At(101.97f, () => UnsafeClone(0)?.Cast(TeaActions.Sacrament));
+        At(102.00f - HealersHold, () => HoldHealers(state.AlphaSecondMotion));
         At(102.00f, () => JudgeOrdained(state.AlphaSecondMotion));
         At(102.50f, () => UnsafeClone(1)?.Cast(TeaActions.Sacrament));
         At(103.04f, () => UnsafeClone(2)?.Cast(TeaActions.Sacrament));
@@ -742,6 +748,11 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         beaconBonds.Clear();
         contactWatch = null;
         escapeWatch = null;
+    }
+
+    private void HoldHealers(bool motion)
+    {
+        if (!motion) world.HealerBot.HoldFor(HealersHold + 0.1f);
     }
 
     // Motion wants everyone moving as it lands; Stillness wants nobody moving or acting for a while before.

@@ -414,7 +414,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
     {
         get
         {
-            if (!RealHealthOn) return null;
+            // An enemy's HP is the damage race's: a state of its own would go out stale with its next status.
+            if (!RealHealthOn || this is not ISimPartyMember) return null;
             if (health is null && Proxy is { Exists: true, MaxHealth: > 0 } chara)
             {
                 // The player's own actor keeps its unsynced HP, in an inn: a synced duty's pool stands in for it.

@@ -592,6 +592,18 @@ public sealed class TeaP3AlexanderPrimeAi(bool tuufless = false, bool lpdu = fal
             if (Member(MainTank) is { } mainTank && Member(OffTank) is { } offTank && world.Party.IsBotDriven(mainTank) && world.Party.IsBotDriven(offTank))
                 world.Party.UseLimitBreak(MainTank);
         });
+        // With a human tanking it is theirs to press; real HP would take the whole party for a missed one, so the bot tank
+        // does it if the gauge is still full at the last moment.
+        world.Events.Add(12.5f, () =>
+        {
+            if (!Core.EnemyActions.DamageModel.Active || world.Party.LimitBreak.FilledBars < 3) return;
+            foreach (var role in new[] { MainTank, OffTank })
+            {
+                if (Member(role) is not SimPartyNpc) continue;
+                world.Party.UseLimitBreak(role);
+                return;
+            }
+        });
     }
 
     private void WhenRobotLeaves(Func<SimEnemy?> robot, Action then)

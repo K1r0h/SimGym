@@ -178,6 +178,7 @@ public class TeaP1LivingLiquidScenarioTests
         => LivingLiquid(MainTank)
             .WithMitigationChecks()
             .FreezeAt(37.4f)
+            .WithoutRealHealth()
             .ShouldKill(ActionId.ProteanWaveTornadoInvisible, MainTank);
 
     // M1 carries Water Resistance Down II into the first Splash, with tank mitigation checks off.
@@ -339,6 +340,7 @@ public class TeaP1LivingLiquidScenarioTests
         => LivingLiquid(OffTank)
             .FreezeAt(85f)
             .At(85.1f, OffTankBesideMainTank)
+            .WithoutRealHealth()
             .ShouldKill(ActionId.Drainage, MainTank, OffTank);
 
     // The death names each tank's own invuln: Holmgang for the WAR MT, Hallowed Ground for the PLD OT.
@@ -347,6 +349,8 @@ public class TeaP1LivingLiquidScenarioTests
     {
         var run = RunToDeath(OffTank, 87f, p =>
         {
+            // By the rules alone: with real HP the off tank is on his planned Hallowed Ground by then.
+            if (p.Crossed(80f)) Plugin.Config.RealHealth = false;
             if (p.Crossed(85.1f)) OffTankBesideMainTank(p);
         }, new Takeover(85f, null));
         var causes = run.Deaths.Where(d => d.ActionId == ActionId.Drainage).ToDictionary(d => d.Role, d => d.Cause);

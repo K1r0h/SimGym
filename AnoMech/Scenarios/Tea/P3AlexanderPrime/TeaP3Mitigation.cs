@@ -94,9 +94,10 @@ internal static class TeaP3Mitigation
     // Divine Judgment, from its cast going off: it lands 15.6 s later, and the limit break alone leaves a healer dead.
     private static readonly PlannedMitigation[] DivineJudgment =
     [
+        // The soil is out of the way again by the hit: the run goes on for as long as it ticks.
+        new(1.5f, JobId.Scholar, SacredSoil),
         new(4.0f, JobId.WhiteMage, MedicaII),
         new(6.0f, JobId.Scholar, Succor),
-        new(7.0f, JobId.Scholar, SacredSoil),
         new(8.0f, JobId.Bard, Troubadour),
         new(11.0f, JobId.WhiteMage, Plenary),
         new(12.0f, JobId.Scholar, Consolation),

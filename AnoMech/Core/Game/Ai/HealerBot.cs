@@ -95,6 +95,16 @@ public sealed class HealerBot(SimWorld world)
     // The bots press the fight's party mitigation too (BotMitigation).
     public bool Mitigates { get; set; } = true;
 
+    // Hands off for the next seconds, for a mechanic that punishes pressing anything. They go on healing by themselves after it.
+    public void HoldFor(float seconds)
+    {
+        if (!Active) return;
+        heldUntil = world.Events.Elapsed + seconds;
+        world.Events.AddLasting(Judging.None, seconds + 0.05f, () => ScheduleReaction(0.05f));
+    }
+
+    private float heldUntil = float.NegativeInfinity;
+
     internal static bool IsActing { get; private set; }
 
     private bool Active => plays && Enabled && world.Health.Active;
@@ -114,6 +124,7 @@ public sealed class HealerBot(SimWorld world)
         reactionScheduled = false;
         generation++;
         idleRetries = 0;
+        heldUntil = float.NegativeInfinity;
     }
 
     internal void Reset()
@@ -157,6 +168,7 @@ public sealed class HealerBot(SimWorld world)
         if (!Active) return;
 
         var now = world.Events.Elapsed;
+        if (now < heldUntil) return;
         if (!AnyHurt())
         {
             idleRetries = 0;
