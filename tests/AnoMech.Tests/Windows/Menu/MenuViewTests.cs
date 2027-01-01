@@ -68,7 +68,7 @@ public class MenuViewTests
         Assert.That(Lines(MenuView.Of(model, Inn)), Is.EqualTo(new[]
         {
             "The Epic of Alexander",
-            "Futures Rewritten", "  Duty Completion (P1 to P5)", "  Phase 1", "  Phase 2", "  Phase 3", "  Phase 4", "  Phase 5",
+            "Futures Rewritten", "  Duty Completion", "  Phase 1", "  Phase 2", "  Phase 3", "  Phase 4", "  Phase 5",
         }));
 
         var phase = MenuView.Of(model, Inn).Rows[4];

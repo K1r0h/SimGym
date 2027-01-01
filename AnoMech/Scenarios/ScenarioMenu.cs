@@ -26,7 +26,7 @@ public sealed class ScenarioMenu
             return;
         }
 
-        Flat = scenarios.Where(s => s.Scope == ScenarioScope.FullPull).Select(s => new MenuEntry(s, LabelOf(s))).ToList();
+        Flat = scenarios.Where(s => s.Scope == ScenarioScope.FullPull).Select(s => new MenuEntry(s, s.Name)).ToList();
         Phases = catalog.PhasesOf(zone)
             .Select(phase => (phase, own: catalog.ScenariosOf(phase).Where(s => s.Scope != ScenarioScope.FullPull).ToList()))
             .Where(p => p.own.Count > 0)
@@ -49,9 +49,6 @@ public sealed class ScenarioMenu
             full is null ? null : new MenuEntry(full, title),
             own.Where(s => s != full).Select(s => new MenuEntry(s, s.Name)).ToList());
     }
-
-    private static string LabelOf(IScenario scenario)
-        => scenario is ScenarioChain { Covers: var covers } ? $"{scenario.Name} ({covers})" : scenario.Name;
 
     // "P3" reads "Phase 3"; other names, like an intermission's, stay as they are.
     private static string TitleOf(IPhase phase)

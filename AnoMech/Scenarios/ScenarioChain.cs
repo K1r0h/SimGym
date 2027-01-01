@@ -35,8 +35,6 @@ public abstract class ScenarioChain : IScenario
 
     public string Name { get; }
     public ScenarioScope Scope => ScenarioScope.FullPull;
-    // e.g. "P1 to P2", as far as it has legs.
-    public string Covers => $"{legs[0].Scenario.Phase.Name} to {legs[^1].Scenario.Phase.Name}";
     public IPhase Phase { get; }
     public IPhase StartPhase => legs[Checkpoint].Scenario.Phase;
     public float? StartsAfterPull => Checkpoint == 0 ? FirstLegStartsAfterPull : 0f;

@@ -247,7 +247,6 @@ public class ScenarioChainTests
             Assert.That(fulgentBlade, Is.EqualTo(10f).Within(0.1f));
             Assert.That(chain.StartPhase, Is.SameAs(FruZone.P5));
             Assert.That(chain.BgmSecondsAtStart, Is.EqualTo(7f));
-            Assert.That(chain.Covers, Is.EqualTo("P1 to P5"));
         });
     }
 
