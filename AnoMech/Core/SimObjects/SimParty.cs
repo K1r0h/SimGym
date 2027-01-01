@@ -42,7 +42,7 @@ public sealed class SimParty : ISimObject
     // not required: the limit break is mitigation, and nothing would check it.
     public void UseLimitBreak(PartyRole role)
     {
-        if (Get(role) is not SimPartyNpc bot || !Mitigation.Required) return;
+        if (Get(role) is not SimPartyNpc bot || !Mitigation.Required && !DamageModel.Active) return;
         var actionId = LimitBreakHandler.ActionId(bot.ClassJob, LimitBreak.FilledBars);
         if (actionId == 0)
         {

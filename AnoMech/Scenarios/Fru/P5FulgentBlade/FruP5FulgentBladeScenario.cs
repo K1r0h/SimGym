@@ -27,5 +27,6 @@ public sealed class FruP5FulgentBladeScenario : IScenario
         var stage = new FruP5Stage(world);
         world.Events.Add(0f, stage.SpawnPandora);
         new FruP5FulgentBlade(stage, state).Schedule(solo: selectedAi is null);
+        FruP5Mitigation.Schedule(stage, FruP5Interludes.FulgentBladeAt[0] - FruP5FulgentBlade.CastAt, until: 43f);
     }
 }

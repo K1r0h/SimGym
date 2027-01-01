@@ -31,6 +31,7 @@ public sealed class FruP5ParadiseRegainedScenario : IScenario
         world.Events.Add(0f, stage.SpawnPandora);
         paradise = new FruP5ParadiseRegained(stage, state);
         paradise.Schedule();
+        FruP5Mitigation.Schedule(stage, FruP5Interludes.ParadiseRegainedAt[0] - FruP5ParadiseRegained.CastAt, until: 98f);
         new FruP5PolarizingStrikes(stage).Schedule(PolarizingStrikesAt);
         FruP5Interludes.ScheduleAutoAttacks(stage, FruP5Interludes.ParadiseRegainedAt[0] - FruP5ParadiseRegained.CastAt, until: FruP5Interludes.PolarizingStrikesAt[0]);
     }

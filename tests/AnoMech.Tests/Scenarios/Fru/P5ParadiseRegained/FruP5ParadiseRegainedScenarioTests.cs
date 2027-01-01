@@ -51,6 +51,7 @@ public class FruP5ParadiseRegainedScenarioTests
     [Test]
     public void SameTankTakingBothCleavesDies()
         => Paradise(MainTank)
+            .WithoutRealHealth()
             .TeleportAt(19.2f, to: new(-7, 4))
             .ShouldKill(ActionId.WingsCleaveLight, MainTank);
 

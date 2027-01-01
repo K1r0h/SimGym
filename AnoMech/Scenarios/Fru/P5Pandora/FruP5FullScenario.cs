@@ -44,6 +44,7 @@ public sealed class FruP5FullScenario : IScenario
         });
         var stage = new FruP5Stage(world);
         new FruP5Interludes(stage).Schedule();
+        FruP5Mitigation.Schedule(stage);
         for (var i = 0; i < FruP5State.FulgentBlades; i++)
         {
             var time = i;

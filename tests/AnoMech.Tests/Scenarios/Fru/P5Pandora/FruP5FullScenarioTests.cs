@@ -103,11 +103,12 @@ public class FruP5FullScenarioTests
     private static Action<ScenarioProbe> Press(uint action, float at, PartyRole role = OffTank)
         => p => { if (p.Crossed(at)) JobActions.ApplyEffects(p.Member(role)!, action, 0, new Random(1)); };
 
+    // By the rules' thresholds; what the numbers do is in FruP5HealthTests.
     private static ScenarioRunOptions AsThePlayer(ScenarioRunOptions options, bool darkFirst, int pingMs) => options with
     {
         PlayerRole = OffTank,
         UserActionsEnabled = true,
-        Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; },
+        Configure = c => { c.Ping = pingMs > 0 ? PingSetting.Custom : PingSetting.Off; c.CustomPingMs = pingMs; c.RealHealth = false; },
         Overrides = o => { foreach (var paradise in ((FruP5StateOverrides)o).ParadiseRegained) (paradise.Rotation, paradise.DarkFirst) = (0, darkFirst); },
     };
 
@@ -237,7 +238,7 @@ public class FruP5FullScenarioTests
     public void WithoutALimitBreakItKills()
     {
         var (run, _) = PandorasBox(OffTank, p => { if (p.Crossed(112f)) p.World.Party.LimitBreak.Set(0f); });
-        Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EqualTo(new[] { (OffTank, (uint?)ActionId.PandorasBox) }));
+        Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(PerRole.All.Select(role => (role, (uint?)ActionId.PandorasBox))));
     }
 
     // Retail's swings, hits 0.7s after each: five in every Fulgent Blade and eleven between the mechanics.
