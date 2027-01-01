@@ -83,4 +83,27 @@ public class FruP2HealthTests
     [Test]
     public void NoHitIsInTwoPhasesTables()
         => Assert.That(() => DamageProfile.Join(FruP1Damage.Profile, FruP2Damage.Profile, FruP3Damage.Profile, FruP4Damage.Profile, FruP5Damage.Profile), Throws.Nothing);
+
+    // One mistake of a bot's is not the enrage: they die for a raise, and the damage checks are still met. The off tank
+    // has the boss while the main tank is gone.
+    [Test]
+    public void ABotsOneMistakeStillMeetsTheChecks([Values(30f, 200f)] float at, [Values(PartyRole.MainTank, PartyRole.MeleeDpsA, PartyRole.CasterDps)] PartyRole who)
+    {
+        var died = false;
+        var run = ScenarioRun.Execute(typeof(AnoMech.Scenarios.Fru.P2Usurper.FruP2FullScenario), 0, 9000, new ScenarioRunOptions
+        {
+            PlayerRole = PartyRole.OffTank,
+            WriteArtifactsOnFailure = false,
+            StopAt = 265f,
+            Configure = c => { c.RealHealth = true; c.BotRaises = true; },
+            Probe = p =>
+            {
+                if (p.Crossed(at)) Assert.That(p.Member(who)!.Die(40144u, "test"), Is.False);
+                died |= p.Member(who)!.Dead;
+            },
+        });
+        Assert.That(run.Failure, Is.Null);
+        Assert.That(died, "raised to be rid of Damage Down");
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(264f), run.ToString);
+    }
 }

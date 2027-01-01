@@ -205,13 +205,32 @@ public class PartyRaisesTests
     }
 
     [Test]
-    public void ATankStaysWithTheBoss()
+    public void ATankGoesTooAndTheOtherHoldsTheBoss()
     {
-        var died = false;
-        Run(34f, p =>
+        bool died = false, clean = false, others = false;
+        var run = Run(45f, p =>
         {
             if (p.Crossed(8f)) Fail(p, MainTank);
-            died |= p.Member(MainTank)!.Dead;
+            var tank = p.Member(MainTank)!;
+            died |= tank.Dead;
+            others |= p.World.Children.OfType<SimEnemy>().Any(e => e is { IsActive: true, Enmity.Top: ISimPartyMember { Role: not (MainTank or OffTank) } });
+            clean = !tank.Dead && !tank.HasStatus(DamageDown);
+        });
+        Assert.That(died);
+        Assert.That(clean);
+        Assert.That(others, Is.False, "the boss stays with a tank");
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(44f));
+    }
+
+    [Test]
+    public void ATankStaysWhenNobodyElseWouldHoldTheBoss()
+    {
+        var died = false;
+        Run(30f, p =>
+        {
+            if (p.Crossed(8f)) { Fail(p, MainTank); Kill(p, OffTank); }
+            // Lying there until after the gap.
+            died |= p.Member(MainTank)!.Dead && p.Member(OffTank)!.Dead;
         });
         Assert.That(died, Is.False);
     }

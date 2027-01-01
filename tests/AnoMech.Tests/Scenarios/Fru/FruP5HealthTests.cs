@@ -1,3 +1,4 @@
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Fru.P5Pandora;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -40,5 +41,14 @@ public class FruP5HealthTests
     {
         var run = Run(68f, p => { if (p.Time > 57f) p.World.HealerBot.Mitigates = false; });
         Assert.That(run.Deaths.Select(d => d.Role), Is.SupersetOf(new[] { MainTank, OffTank }));
+    }
+
+    // Raised just before the second Wings, with their last Provoke a moment ago: they need the boss back for the first wing.
+    [Test]
+    public void TheMainTankRaisedBeforeTheWingsHasTheBossAgain()
+    {
+        var run = Run(252f, p => { if (p.Crossed(140f)) p.Member(MainTank)!.Die(40144u, "test"); });
+        Assert.That(run.Failure, Is.Null);
+        Assert.That(run.Elapsed, Is.GreaterThanOrEqualTo(251f), run.ToString);
     }
 }

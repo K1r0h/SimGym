@@ -122,13 +122,17 @@ public sealed class PartyRaises(SimWorld world)
         return true;
     }
 
-    // Tanks stay: the boss would turn on the party.
+    // A tank goes only when the other one has the boss then, or it would turn on the party.
+    private bool CanLeave(SimPartyNpc bot)
+        => !bot.Role.IsTank() || world.Children.OfType<SimEnemy>().Where(e => e is { IsActive: true, Dead: false }).Select(e => e.Enmity).OfType<EnmityList>()
+            .All(list => list.Ranked.FirstOrDefault(who => who != bot && !WalksOff(who)) is ISimPartyMember { Role: PartyRole.MainTank or PartyRole.OffTank });
+
     private void WalkOff(float arenaRadius)
     {
         if (!Active) return;
         failed.RemoveWhere(b => b.Dead || !b.HasStatus(DamageDown));
         var standing = world.Party.ActiveMembers().Count();
-        foreach (var bot in failed.Where(b => !b.Role.IsTank()).OrderBy(b => b.Role).ToList())
+        foreach (var bot in failed.Where(CanLeave).OrderBy(b => b.Role.IsTank()).ThenBy(b => b.Role).ToList())
         {
             if (walkingOff.Count >= WalkAtOnce || standing - 1 < Enough) return;
             if (!Healers().Any(h => h != bot && !walkingOff.Contains(h))) continue;

@@ -363,7 +363,7 @@ public sealed class DamageRace(SimWorld world)
             }
             if (isPlayer) secondsAveraged += deltaSeconds;
             if (MostLeft(foes.Where(foe => foe.CanBeHit)) is { } target)
-                Hit(target, check.Rates[(int)role] * Strength(member) * deltaSeconds, member, isPlayer);
+                Hit(target, check.Rates[(int)role] * Pace(member) * deltaSeconds, member, isPlayer);
         }
         foreach (var dot in ticking)
             if (dot.Tick(deltaSeconds) is > 0 and var damage && dot.Foe.CanBeHit)
@@ -420,6 +420,16 @@ public sealed class DamageRace(SimWorld world)
         if (damage < 1) return;
         var (factor, critical, direct) = NumberRolls.Dealt();
         if (enemy.Proxy is { Exists: true } chara) chara.ShowHit(actionId, (int)(damage * factor), by?.Proxy, critical, direct);
+    }
+
+    // Most of what a bot's Damage Down and Weakness cost the check is made up for: with the 3 to 8% an average party has to spare, one
+    // mistake of a bot's in Phase 2 was the enrage, whatever the player did.
+    private const float BotsMakeUp = 0.7f;
+
+    private static float Pace(SimCharacter member)
+    {
+        var strength = Strength(member);
+        return member is SimPartyNpc && strength > 0f ? strength + (1f - strength) * BotsMakeUp : strength;
     }
 
     private static float Strength(SimCharacter member)

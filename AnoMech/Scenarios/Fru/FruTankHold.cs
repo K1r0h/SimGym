@@ -85,6 +85,8 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
     // A bot the strat has holding the boss provokes it back from whoever took it by damage alone.
     private void TakeBack()
     {
+        // Back from the dead they need it at once, whenever they used their last one.
+        if (Living(holder) is null) provokesAgainAt = 0f;
         if (Living(holder) is not SimPartyNpc bot || Tank == bot || world.Events.Elapsed < provokesAgainAt) return;
         provokesAgainAt = world.Events.Elapsed + ProvokeRecast;
         bot.PlayAction(JobActions.Provoke, animationLock: 0f);
