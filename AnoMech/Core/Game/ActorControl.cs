@@ -141,7 +141,7 @@ public sealed class ActorControl
     }
 
     // VFX row pop_rais1t0c, whose sound is Magic_Raise_move: by its name and family (pop_tlep is the teleport's) the glow of
-    // an accepted raise. UNVERIFIED against a retail packet.
+    // an accepted raise. Looks right in game; the row was never seen in a retail packet.
     private const uint RaiseGlow = 181;
 
     // A raise accepted: the body glows and fades, and a second later they appear beside the raiser, getting up (0xC8 with p2 1
