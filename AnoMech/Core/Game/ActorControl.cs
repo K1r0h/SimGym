@@ -142,8 +142,8 @@ public sealed class ActorControl
 
     // A raise accepted, as Sapphire has it and the client's own code bears out: the body vanishes with the effect of this
     // kind of warp, and a second later they appear beside the raiser, getting up (0xC8 with p2 1 plays
-    // normal/revive itself). The client skips 0xD4 for the player's own character; its p2 is a VFX row, unknown here, so nobody
-    // glows yet.
+    // normal/revive itself). The client skips 0xD4 for the player's own character; its p2 is a VFX row, unknown here, so the
+    // glow is a timeline of its own (GlowTest).
     // UNVERIFIED: how it looks. Sapphire also sends the raised player WarpStart (0xCF), left out here: the client may
     // then wait for the server to finish the warp.
     public void VanishForRaise() => Send(VanishCategory, RaiseWarp);
