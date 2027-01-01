@@ -35,6 +35,8 @@ public class TeaP3AlexanderPrimeScenarioTests
         [CasterDps, MeleeDpsB, RegenHealer, MainTank, OffTank, MeleeDpsA, PhysRangedDps, ShieldHealer];
 
     private const float RaidwideLands = 287.91f;
+    // With everyone down, hurt bots still look for a heal four times, a second apart, before the run is over.
+    private const float HealersGiveUp = 6f;
     private const float Success = 289.52f - 17.25f;
     private const float WalkStarts = 54.55f;
     private const float HeartStep = 0.31f;
@@ -105,7 +107,7 @@ public class TeaP3AlexanderPrimeScenarioTests
     {
         var run = Run(PhysRangedDps);
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.InRange(RaidwideLands, RaidwideLands + 1.5f), run.ToString);
+        Assert.That(run.Elapsed, Is.InRange(RaidwideLands, RaidwideLands + HealersGiveUp), run.ToString);
     }
 
     // Inception mirrored: the crystals south, the True Heart walking north, the party's flame north.
@@ -114,7 +116,7 @@ public class TeaP3AlexanderPrimeScenarioTests
     {
         var run = Run(PhysRangedDps, alexanderPrimeNorth: true);
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.InRange(RaidwideLands, RaidwideLands + 1.5f), run.ToString);
+        Assert.That(run.Elapsed, Is.InRange(RaidwideLands, RaidwideLands + HealersGiveUp), run.ToString);
     }
 
     [Test]

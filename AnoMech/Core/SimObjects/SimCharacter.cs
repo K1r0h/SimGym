@@ -421,10 +421,14 @@ public abstract class SimCharacter : ISimObject, IPositioned
                 // The player's own actor keeps its unsynced HP, in an inn: a synced duty's pool stands in for it.
                 var max = this is ISimPartyMember { Role: var role } && Plugin.Game?.World.DutyLevel == DoppelHealth.Level80 ? DoppelHealth.MaxHealthFor(role, DoppelHealth.Level80) : chara.MaxHealth;
                 health = new HealthState(max, chara.MaxHealth == max ? chara.Health : max);
+                if (chara.MaxHealth != max) ShowPool(max);
             }
             return health;
         }
     }
+
+    // The sim's pool isn't the one the client has for this actor.
+    private protected virtual void ShowPool(uint max) { }
 
     // Marks the status list to go out on the next tick with the health the HealthState now holds.
     internal void HealthChanged() => healthDirty = true;

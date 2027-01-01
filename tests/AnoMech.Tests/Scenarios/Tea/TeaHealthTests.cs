@@ -1,3 +1,4 @@
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -41,6 +42,23 @@ public class TeaHealthTests
                 if (p.Member(role)?.Health is { } health) seen[role] = health.MaxHp;
         });
         Assert.That(seen, Is.EquivalentTo(Enum.GetValues<PartyRole>().ToDictionary(role => role, role => DoppelHealth.MaxHealthFor(role, DoppelHealth.Level80))));
+    }
+
+    // Left at 46k, the client would go on showing it after the run.
+    [Test]
+    public void ThePlayersOwnBarIsSyncedForTheRunAndGivenBack()
+    {
+        uint before = 0, during = 0;
+        AnoMech.Core.Native.Interfaces.IBattleCharaProxy? player = null;
+        Run(typeof(TeaP2BjCcScenario), until: 2f, probe: p =>
+        {
+            player ??= Natives.BattleCharas.LocalPlayer;
+            if (p.Crossed(1f)) during = player.MaxHealth;
+        });
+        before = DoppelHealth.MaxHealthFor(OffTank);
+        Assert.That(during, Is.EqualTo(DoppelHealth.TankMaxHealth80));
+        Assert.That(player!.MaxHealth, Is.EqualTo(before));
+        Assert.That(player.Health, Is.EqualTo(before));
     }
 
     [Test]

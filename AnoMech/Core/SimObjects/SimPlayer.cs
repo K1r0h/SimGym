@@ -61,6 +61,15 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     internal override IBattleCharaProxy Proxy => Natives.BattleCharas.LocalPlayer;
 
+    // What the client had before a synced duty's pool took its place for the run, so the bar fills as it would there.
+    private uint? realMaxHealth;
+
+    private protected override void ShowPool(uint max)
+    {
+        realMaxHealth ??= Proxy.MaxHealth;
+        Proxy.SetHealth(max, max);
+    }
+
     public byte ClassJob => Proxy.ClassJob;
 
     public void UseAction(uint actionId, SimCharacter? target = null)
@@ -132,6 +141,13 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
                 SendHealth();
             }
             else SendStatusList(Proxy.Health, Proxy.Mana);
+        });
+        Teardown.Run("player max HP", () =>
+        {
+            if (realMaxHealth is not { } max) return;
+            realMaxHealth = null;
+            Proxy.SetHealth(max, max);
+            SendStatusList(max, Proxy.Mana);
         });
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })
             Natives.PlayerConditions.SetAfflictions(false, false);
