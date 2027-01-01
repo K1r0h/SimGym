@@ -145,7 +145,7 @@ internal sealed record ScenarioRun(
             if (game.Status < SessionStatus.Running)
                 failure = "did not start";
 
-            while (failure is null && game.Status is not (SessionStatus.Succeeded or SessionStatus.CompletedFailed or SessionStatus.Frozen))
+            while (failure is null && game.Status is not (SessionStatus.Succeeded or SessionStatus.CompletedWithMistake or SessionStatus.CompletedFailed or SessionStatus.Frozen))
             {
                 if (elapsed >= TimeoutSeconds)
                 {
