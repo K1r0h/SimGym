@@ -93,6 +93,8 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
         arrow.TextureCoordinates = new Vector2(row.Open ? 24 : 0, 0);
         label.String = row.Label;
         info.String = row.Info;
+        info.FontSize = row.Kind == MenuRowKind.Expansion ? 14u : 12u;
+        info.TextColor = row.Kind == MenuRowKind.Expansion ? MenuColors.White : MenuColors.Muted;
         Place(row);
     }
 
@@ -209,13 +211,15 @@ internal sealed unsafe class RadioNode : ButtonBase
 internal sealed class CategoryNode : ButtonBase
 {
     public const float ButtonSize = 36;
-    private static readonly Vector2 IconAt = new(4, 4);
+    // At its own size, as the game has it: the frame covers the icon's silver edge.
+    private static readonly Vector2 IconAt = new(2, 2);
+    private static readonly Vector2 IconSize = new(32, 32);
     private readonly IconImageNode icon;
     private readonly SimpleImageNode frame;
 
     public CategoryNode(uint iconId)
     {
-        icon = new IconImageNode { IconId = iconId, TextureSize = new Vector2(40, 40), Size = new Vector2(28, 28), Position = IconAt };
+        icon = new IconImageNode { IconId = iconId, TextureSize = IconSize, Size = IconSize, Position = IconAt };
         icon.AttachNode(this);
         frame = new SimpleImageNode
         {

@@ -161,7 +161,8 @@ public sealed record MenuView
             foreach (var zone in fights)
             {
                 var unfolded = lockedTo != null || model.OpenZone == zone;
-                if (open) rows.Add(new(MenuRowKind.Fight, zone.Name, "", sorted ? 1 : 0, null, null, unfolded) { Zone = zone });
+                // Folded away it still names the fight of the selected row under it.
+                if (open || zone == selected) rows.Add(new(MenuRowKind.Fight, zone.Name, "", sorted ? 1 : 0, null, null, unfolded) { Zone = zone });
                 var inside = FightRows(model, zone, sorted ? 2 : 1);
                 rows.AddRange(open && unfolded ? inside : inside.Where(row => row.Scenario != null && row.Scenario == model.Scenario));
             }
