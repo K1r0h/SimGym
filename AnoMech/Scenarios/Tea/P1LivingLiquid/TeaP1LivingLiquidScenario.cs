@@ -80,8 +80,8 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private bool dollsChase;
     private readonly SimTether?[] drainageTethers = new SimTether?[2];
     private readonly Dictionary<SimCharacter, float> dropsy = [];
-    private PartyRole livingLiquidTank = PartyRole.MainTank;
-    private PartyRole liquidHandTank = PartyRole.OffTank;
+    private TankHold livingLiquidHold = null!;
+    private TankHold liquidHandHold = null!;
     private SimCharacter? swungAt;
     private float swungAtTime;
     private bool liquidHandWalks;
@@ -108,8 +108,10 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         Array.Clear(dollTakers);
         dollsChase = false;
         dropsy.Clear();
-        livingLiquidTank = PartyRole.MainTank;
-        liquidHandTank = PartyRole.OffTank;
+        livingLiquidHold = new TankHold(world, PartyRole.MainTank, ProvokeTurnSeconds);
+        livingLiquidHold.Turned += LivingLiquidTurns;
+        liquidHandHold = new TankHold(world, PartyRole.OffTank, ProvokeTurnSeconds);
+        liquidHandHold.Turned += LiquidHandTurns;
         swungAt = null;
         liquidHandWalks = false;
         outburst = false;
@@ -124,7 +126,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             ((IScenarioAi<TeaP1LivingLiquidState>)AiStrats[idx]).Run(state, world);
 
         SpawnLivingLiquidAndHelpers();
-        world.Events.Add(0.17f, () => state.Objects.LivingLiquid?.Follow(LivingOrNext(livingLiquidTank), LivingLiquidSpeed, Geometry.EnemyReach));
+        world.Events.Add(0.17f, () => state.Objects.LivingLiquid?.Follow(livingLiquidHold.Aimed, LivingLiquidSpeed, Geometry.EnemyReach));
         foreach (var t in (float[])[3.07f, 6.08f, 9.14f, 12.17f, 19.20f, 22.22f, 25.21f, 28.23f, 31.31f, 34.34f, 37.35f, 40.36f,
                      43.32f, 46.39f, 49.43f, 52.49f, 55.56f, 58.52f, 61.56f, 64.60f, 76.94f, 79.96f, 83.00f, 86.07f, 93.06f,
                      96.10f, 99.18f, 102.19f, 115.23f, 118.26f, 121.29f, 124.32f, 127.35f])
@@ -135,7 +137,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
 
         world.Events.Add(19.45f, () => state.Objects.LivingLiquid?.SetAnimationState(0, 1));
         world.Events.Add(19.66f, SplitIntoLiquidHandAndFirstTornadoes);
-        world.Events.Add(21.50f, () => state.Objects.LiquidHand?.SetTarget(LivingOrNext(liquidHandTank), follow: false));
+        world.Events.Add(21.50f, () => state.Objects.LiquidHand?.SetTarget(liquidHandHold.Aimed, follow: false));
         world.Events.Add(24.40f, LiquidHandStartsWalking);
         foreach (var t in (float[])[24.29f, 27.38f, 30.41f, 33.40f, 36.38f, 42.51f, 45.58f, 48.57f, 51.59f, 54.64f, 57.72f, 60.76f,
                      63.72f, 69.83f, 72.81f, 75.87f, 78.89f, 81.96f, 84.94f, 90.98f, 94.07f, 97.06f, 100.18f, 103.15f, 109.25f,
@@ -237,7 +239,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         world.Events.Add(137.61f, () => DespawnTornadoes(secondRages));
         world.Events.Add(139.51f, () => DespawnVoidzones(secondVoidzones));
         TeaP1Mitigation.Schedule(world, () => state.Objects.LivingLiquid, () => state.Objects.LiquidHand,
-            () => LivingOrNext(livingLiquidTank), () => LivingOrNext(liquidHandTank));
+            () => livingLiquidHold.Aimed, () => liquidHandHold.Aimed);
     }
 
     // Throttle kills as it runs out; an Esuna takes it off with time left.
@@ -275,7 +277,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     public void OnCountdown(SimWorld countdownWorld, float pullsIn)
     {
         state.Objects.LivingLiquid?.SetTarget(null, follow: false);
-        countdownWorld.Events.Add(Judging.None, pullsIn, () => state.Objects.LivingLiquid?.SetTarget(party.Get(livingLiquidTank), follow: false));
+        countdownWorld.Events.Add(Judging.None, pullsIn, () => state.Objects.LivingLiquid?.SetTarget(livingLiquidHold.Aimed, follow: false));
     }
 
     private void SpawnLivingLiquidAndHelpers()
@@ -291,8 +293,8 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             world.Damage.EndsWhenBeaten(DiesAt, TeaDamageChecks.P1EnrageAt + TeaDamageChecks.P1EnrageLandsAfter, CallOff);
             // Whatever Liquid Hand still has.
             world.Damage.WhenBeaten(livingLiquid, () => world.Damage.Untrack(state.Objects.LiquidHand));
-            livingLiquid.SetTarget(party.Get(livingLiquidTank), follow: false);
-            livingLiquid.Provoked += by => TurnOnProvoke(by, LivingLiquidProvoked);
+            livingLiquidHold.Attach(livingLiquid);
+            livingLiquid.SetTarget(livingLiquidHold.Aimed, follow: false);
         }
         foreach (var pool in new[] { tornadoHelpers, bossHelpers })
             for (var i = 0; i < pool.Length; i++)
@@ -309,7 +311,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
             Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible,
             Placement: new Placement(Vector3.Zero, 0f)));
         if (state.Objects is { LivingLiquid: { } whole, LiquidHand: { } half }) world.Damage.Split(whole, half, TeaDamageChecks.LiquidHandLeft);
-        if (state.Objects.LiquidHand is { } hand) hand.Provoked += by => TurnOnProvoke(by, LiquidHandProvoked);
+        liquidHandHold.Attach(state.Objects.LiquidHand);
         SpawnTornadoes(state.FirstTornadoes, firstRages, firstVoidzones, EObjId.FirstVoidzonesEntityId);
     }
 
@@ -364,37 +366,26 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
 
     private void LivingLiquidAttack()
     {
-        if (state.Objects.LivingLiquid is { } livingLiquid && LivingOrNext(livingLiquidTank) is { } target)
+        if (state.Objects.LivingLiquid is { } livingLiquid && livingLiquidHold.Aimed is { } target)
             livingLiquid.Cast(TeaActions.LivingLiquidAttack, target, (byte)autoVariation.NextInt(3));
     }
 
     private void LiquidHandAttack()
     {
-        if (state.Objects.LiquidHand is { } hand && LivingOrNext(liquidHandTank) is { } target)
+        if (state.Objects.LiquidHand is { } hand && liquidHandHold.Aimed is { } target)
             hand.Cast(TeaActions.LiquidHandAttack, target, (byte)autoVariation.NextInt(3));
     }
 
-    private void TurnOnProvoke(SimCharacter by, Action<PartyRole> turn)
+    private void LivingLiquidTurns()
     {
-        if (by is not ISimPartyMember { } tank) return;
-        world.Events.Add(ProvokeTurnSeconds, () =>
-        {
-            if (by.IsAlive()) turn(tank.Role);
-        });
-    }
-
-    private void LivingLiquidProvoked(PartyRole tank)
-    {
-        livingLiquidTank = tank;
-        if (state.Objects.LivingLiquid is not { } livingLiquid || LivingOrNext(tank) is not { } target) return;
+        if (state.Objects.LivingLiquid is not { } livingLiquid || livingLiquidHold.Aimed is not { } target) return;
         livingLiquid.SetTarget(target, follow: false);
         livingLiquid.Follow(target, LivingLiquidSpeed, Geometry.EnemyReach);
     }
 
-    private void LiquidHandProvoked(PartyRole tank)
+    private void LiquidHandTurns()
     {
-        liquidHandTank = tank;
-        if (state.Objects.LiquidHand is not { } hand || LivingOrNext(tank) is not { } target) return;
+        if (state.Objects.LiquidHand is not { } hand || liquidHandHold.Aimed is not { } target) return;
         hand.SetTarget(target, follow: false);
         if (liquidHandWalks) hand.Follow(target, LiquidHandSpeed, Geometry.EnemyReach);
     }
@@ -402,19 +393,19 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private void LiquidHandStartsWalking()
     {
         liquidHandWalks = true;
-        LiquidHandProvoked(liquidHandTank);
+        LiquidHandTurns();
     }
 
     private void FluidSwing()
     {
-        (swungAt, swungAtTime) = (LivingOrNext(livingLiquidTank), world.Events.Elapsed);
+        (swungAt, swungAtTime) = (livingLiquidHold.Aimed, world.Events.Elapsed);
         state.Objects.LivingLiquid?.Cast(TeaActions.FluidSwing, swungAt);
     }
 
     // The tank who holds both takes them within a quarter second, too fast for a heal between.
     private void FluidStrike()
     {
-        var tank = LivingOrNext(liquidHandTank);
+        var tank = liquidHandHold.Aimed;
         var both = tank is not null && tank == swungAt && world.Events.Elapsed - swungAtTime < SwipesTogether;
         state.Objects.LiquidHand?.Cast(both ? TeaActions.FluidStrikeOnFluidSwing : TeaActions.FluidStrike, tank);
     }
@@ -485,7 +476,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         if (state.Objects.LivingLiquid is not { } livingLiquid) return;
         livingLiquid.Cast(TeaActions.ProteanWaveBossVisible);
         bossProteanFacing = livingLiquid.Rotation;
-        var tank = LivingOrNext(livingLiquidTank);
+        var tank = livingLiquidHold.Aimed;
         var others = party.ActiveMembers().Where(m => m.IsAlive() && m != tank).ToList();
         for (var i = 0; i < others.Count && i < bossHelpers.Length; i++)
         {

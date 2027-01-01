@@ -126,7 +126,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     private SimEnemy? punisher;
     private SimEnemy? alexander;
     private SimEnemy? countdown;
-    private PartyRole alexanderPrimeTank;
+    private TankHold hold = null!;
     // Up the whole run, as the real ones are: a client catching up after a dropped link builds an
     // actor some frames after it hears of it, so a helper spawned just before its hit would miss it.
     private readonly List<SimEnemy> alexanderPrimeHelpers = [];
@@ -170,7 +170,8 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         state = new TeaP3AlexanderPrimeState(world.Rng, party, settingsWindow.Overrides);
         LastState = state;
         alexanderPrime = bruteJustice = cruiseChaser = shanoa = trueHeart = punisher = alexander = countdown = null;
-        alexanderPrimeTank = PartyRole.MainTank;
+        hold = new TankHold(world, PartyRole.MainTank, ProvokeTurnSeconds);
+        hold.Turned += FaceTank;
         alexanderPrimeHelpers.Clear();
         bruteJusticeHelpers.Clear();
         Array.Clear(orbs);
@@ -380,6 +381,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
                 boss?.SetVisibleInEnemyList(true);
             }
             world.Map.AddEffect(0x00080004, 3);
+            OpensOnTheMainTank(cruiseChaser);
             if (!world.Damage.Racing)
             {
                 DrainRobotHp(cruiseChaser, CruiseChaserDownAt);
@@ -397,6 +399,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         {
             bruteJustice?.SetTargetable(true);
             bruteJustice?.SetVisibleInEnemyList(true);
+            OpensOnTheMainTank(bruteJustice);
             if (!world.Damage.Racing) DrainRobotHp(bruteJustice, BruteJusticeDownAt);
         });
         for (var t = 202.01f; t < 260f; t += 3.03f)
@@ -407,7 +410,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         ScheduleDowns();
 
         if (practice.Start > 0f) world.Events.Advance(practice.Start);
-        TeaP3Mitigation.Schedule(world, () => alexanderPrime, () => LivingOrNext(alexanderPrimeTank),
+        TeaP3Mitigation.Schedule(world, () => alexanderPrime, () => hold.Aimed,
             () => Living(PartyRole.OffTank),
             startsAt: practice.Start, until: TeaP3AlexanderPrimePractice.RunEnd(state.Practice));
     }
@@ -434,12 +437,6 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     }
 
     // -- Alexander Prime -----------------------------------------------------------
-
-    private SimCharacter? LivingOrNext(PartyRole role)
-    {
-        if (party.Get(role) is { } member && member.IsAlive()) return member;
-        return PerRole.All.Select(party.Get).FirstOrDefault(m => m.IsAlive());
-    }
 
     private bool ReachesTheEnd => state.Practice != P3Practice.Inception && settingsWindow.Overrides is { CruiseChaserSurvives: false, AlexanderPrimeSurvives: false };
 
@@ -491,23 +488,12 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
             world.Damage.Track(alexanderPrime, TeaDamageChecks.AlexanderPrimeHealth,
                 share: state.Practice == P3Practice.Wormhole ? TeaDamageChecks.AlexanderPrimeAtWormhole : 1f, lowest: TeaDamageChecks.AlexanderPrimeHolds);
         }
-        if (alexanderPrime is not null) alexanderPrime.Provoked += TurnOnProvoke;
-    }
-
-    private void TurnOnProvoke(SimCharacter by)
-    {
-        if (by is not ISimPartyMember tank) return;
-        world.Events.Add(ProvokeTurnSeconds, () =>
-        {
-            if (!by.IsAlive()) return;
-            alexanderPrimeTank = tank.Role;
-            FaceTank();
-        });
+        hold.Attach(alexanderPrime);
     }
 
     private void FaceTank()
     {
-        if (alexanderPrime is not { Targetable: true } boss || LivingOrNext(alexanderPrimeTank) is not { } tank) return;
+        if (alexanderPrime is not { Targetable: true } boss || hold.Aimed is not { } tank) return;
         boss.SetTarget(tank, follow: false);
         boss.KeepFacing(tank);
     }
@@ -532,16 +518,24 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         boss.PlayActionTimeline(ActionTimelineId.WarpStart);
     }
 
+    // For the lists only: a summoned robot aims nothing at its tank. UNVERIFIED: which tank has it.
+    private void OpensOnTheMainTank(SimEnemy? robot)
+    {
+        if (robot is null) return;
+        robot.Enmity = new EnmityList(world);
+        if (Living(PartyRole.MainTank) is { } tank) robot.Enmity.Start(tank, leads: 1);
+    }
+
     private void AutoAttack()
     {
         if (alexanderPrime is not { Targetable: true, IsCasting: false } boss) return;
-        if (LivingOrNext(alexanderPrimeTank) is { } tank) boss.Cast(TeaActions.AlexanderPrimeAttack, tank);
+        if (hold.Aimed is { } tank) boss.Cast(TeaActions.AlexanderPrimeAttack, tank);
     }
 
     // Chastening Heat and Divine Spear go at whoever holds his enmity as they start.
     private void AtTank(EnemyAction action)
     {
-        if (alexanderPrime is { Targetable: true } boss && LivingOrNext(alexanderPrimeTank) is { } tank) boss.Cast(action, tank);
+        if (alexanderPrime is { Targetable: true } boss && hold.Aimed is { } tank) boss.Cast(action, tank);
     }
 
     // -- Robots' HP --------------------------------------------------------------------

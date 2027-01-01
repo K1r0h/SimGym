@@ -13,14 +13,14 @@ public sealed class EnmityList(SimWorld world)
 {
     // Tank stance, since 5.0.
     private const float StanceFactor = 10f;
-    // On top of the leader's: 4,000 potency (6.2), at a Paladin's 54 damage per potency.
-    private const double ProvokeDamage = 4_000 * 54;
+    // On top of the leader's: 4,000 potency (6.2), at a Paladin's 54 damage per potency, or about 9 at level 80.
+    private double ProvokeDamage => 4_000 * (world.DutyLevel == DoppelHealth.Level80 ? 9 : 54);
     private const double ShirkShare = 0.25;
     // UNVERIFIED: healing is commonly put at half of what as much damage gives, shared among the enemies.
     private const double HealingFactor = 0.5;
 
     // A Provoke in stance.
-    internal const double Lead = ProvokeDamage * StanceFactor;
+    internal double Lead => ProvokeDamage * StanceFactor;
 
     private readonly Dictionary<SimCharacter, double> enmity = [];
 

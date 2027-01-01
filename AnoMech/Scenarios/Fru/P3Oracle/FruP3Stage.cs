@@ -12,7 +12,7 @@ internal sealed class FruP3Stage(SimWorld world)
     public SimWorld World => world;
     public SimEnemy? Oracle { get; private set; }
     // Real parties don't swap in P3: the main tank has her from her first swing to her last.
-    public FruTankHold Hold { get; } = new(world, PartyRole.MainTank);
+    public TankHold Hold { get; } = new(world, PartyRole.MainTank);
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 

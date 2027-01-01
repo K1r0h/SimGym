@@ -58,6 +58,8 @@ public sealed class TeaP2BjCcScenario : IScenario
     private const float RobotsLeave = 195.87f;
     private const float EnrageAt = 187.95f;
     private const float AutoEvery = 3.03f;
+    // UNVERIFIED: as Living Liquid and Alexander Prime take.
+    private const float ProvokeTurnSeconds = 1.3f;
     // From one robot going down to the other's enrage.
     private const float EnragesAloneAfter = 1.25f;
 
@@ -91,7 +93,10 @@ public sealed class TeaP2BjCcScenario : IScenario
     private SimEnemy? cruiseChaser;
     private SimEnemy? punisher;
     private readonly bool[] down = new bool[2];
-    private bool tanksSwapped;
+    // From the moment they can be targeted.
+    private readonly TankHold?[] holds = new TankHold?[2];
+    // In place for a mechanic.
+    private readonly bool[] stands = new bool[2];
     private Robot? enraged;
     private bool over;
     private readonly List<SimEnemy> helpers = [];
@@ -127,7 +132,9 @@ public sealed class TeaP2BjCcScenario : IScenario
         LastState = state;
         bruteJustice = cruiseChaser = punisher = null;
         Array.Clear(down);
-        tanksSwapped = over = false;
+        over = false;
+        Array.Clear(holds);
+        Array.Clear(stands);
         enraged = null;
         Array.Clear(holders);
         Array.Clear(wentOffOn);
@@ -304,7 +311,7 @@ public sealed class TeaP2BjCcScenario : IScenario
         if (Up(robot)) RobotOf(robot)!.Cast(action, target);
     }
 
-    private SimCharacter? TankOf(Robot robot) => party.Get(robot == Robot.BruteJustice != tanksSwapped ? MainTank : OffTank) is { } tank && tank.IsAlive() ? tank : null;
+    private SimCharacter? TankOf(Robot robot) => holds[(int)robot]?.Aimed;
 
     // Both exist unseen from the start: Brute Justice shows himself with J Kick, Cruise Chaser warps
     // back in beside him.
@@ -345,13 +352,16 @@ public sealed class TeaP2BjCcScenario : IScenario
     // each tank stands by the other's robot.
     private void RobotsTurnTargetable()
     {
-        tanksSwapped = NearerTo(MainTank, Robot.CruiseChaser) && NearerTo(OffTank, Robot.BruteJustice);
+        var tanksSwapped = NearerTo(MainTank, Robot.CruiseChaser) && NearerTo(OffTank, Robot.BruteJustice);
         foreach (var robot in new[] { Robot.BruteJustice, Robot.CruiseChaser })
         {
             if (!Up(robot)) continue;
             var boss = RobotOf(robot)!;
             boss.SetTargetable(true);
             boss.SetVisibleInEnemyList(true);
+            var hold = holds[(int)robot] = new TankHold(world, robot == Robot.BruteJustice != tanksSwapped ? MainTank : OffTank, ProvokeTurnSeconds);
+            hold.Attach(boss);
+            hold.Turned += () => TurnToTank(robot);
             FollowTank(robot);
         }
     }
@@ -366,9 +376,16 @@ public sealed class TeaP2BjCcScenario : IScenario
     private void FollowTank(Robot robot)
     {
         if (!Up(robot) || TankOf(robot) is not { } tank) return;
+        stands[(int)robot] = false;
         var boss = RobotOf(robot)!;
         boss.SetTarget(tank, follow: false);
         boss.Follow(tank, BossSpeed, RobotReach);
+    }
+
+    private void TurnToTank(Robot robot)
+    {
+        if (!stands[(int)robot]) FollowTank(robot);
+        else if (Up(robot)) RobotOf(robot)!.SetTarget(TankOf(robot), follow: false);
     }
 
     // Nobody swings until a Photon's 1 HP can be healed: 6.6 s after the first and 9.6 s after the tanks', in all 24 kills.
@@ -887,6 +904,7 @@ public sealed class TeaP2BjCcScenario : IScenario
         if (!Up(Robot.CruiseChaser)) return;
         CastBy(Robot.CruiseChaser, TeaActions.LimitCutP2);
         cruiseChaser!.Follow(null);
+        stands[(int)Robot.CruiseChaser] = true;
     }
 
     private void SpawnPlasmaShield()
@@ -985,6 +1003,7 @@ public sealed class TeaP2BjCcScenario : IScenario
     {
         if (!Up(Robot.BruteJustice) || FarthestFromBruteJustice(1).FirstOrDefault() is not { } bait) return;
         bruteJustice!.Follow(null);
+        stands[(int)Robot.BruteJustice] = true;
         var landing = new Placement(bait.Position, bruteJustice.Rotation);
         bruteJustice.Cast(TeaActions.SuperJumpLanding, bait);
         world.Events.Add(TeaActions.SuperJumpLands, () => bruteJustice?.SetPosition(landing));

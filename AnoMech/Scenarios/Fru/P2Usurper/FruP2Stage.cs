@@ -15,7 +15,7 @@ internal sealed class FruP2Stage(SimWorld world, PartyRole puller = PartyRole.Ma
 {
     public SimWorld World => world;
     public SimEnemy? Usurper { get; private set; }
-    public FruTankHold Hold { get; } = new(world, puller);
+    public TankHold Hold { get; } = new(world, puller);
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 

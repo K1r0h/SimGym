@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
@@ -5,11 +6,11 @@ using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 
-namespace AnoMech.Scenarios.Fru;
+namespace AnoMech.Scenarios;
 
 // Who holds a boss: the seat the strat gives it to starts on top of its enmity list, and from there the list decides. What
 // the boss aims at the top of it goes to Tank.
-internal sealed class FruTankHold(SimWorld world, PartyRole first)
+internal sealed class TankHold(SimWorld world, PartyRole first, float turnsAfter = 0f)
 {
     private static readonly PartyRole[] Tanks = [PartyRole.MainTank, PartyRole.OffTank];
 
@@ -24,9 +25,18 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
     private SimCharacter? provoker;
     // Taken with a Provoke the strat hasn't asked for.
     private bool taken;
+    private SimCharacter? aimed, next;
+    private float turnsAt;
 
     // Top of the list: the other tank when the holder is dead, and whoever comes next when neither tank is up.
     public SimCharacter? Tank => enmity is null ? Living(holder) ?? OtherTank : enmity.Top;
+
+    // Who the boss is on: Tank, but for the moment it takes to turn after the list changes hands. Anyone still up when
+    // nobody is on the list.
+    public SimCharacter? Aimed => aimed.IsAlive() ? aimed : Tank ?? PerRole.All.Select(Living).FirstOrDefault(member => member is not null);
+
+    // Aimed went to somebody else.
+    public event Action? Turned;
 
     // Second in enmity, or the top once they are alone on the list.
     public SimCharacter? Second => enmity is null ? OtherTank ?? Living(holder) : enmity.Second ?? enmity.Top;
@@ -52,8 +62,10 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
             boss.Shirked += OnShirked;
             boss.Enmity = enmity = new EnmityList(world);
             enmity.Ticked += TakeBack;
+            enmity.Ticked += Turn;
             foreach (var role in Tanks)
                 if (Living(role) is { } tank) enmity.Start(tank, role == holder ? HolderOpens : OtherOpens);
+            aimed = next = Tank;
         }
         return spawned;
     }
@@ -91,6 +103,16 @@ internal sealed class FruTankHold(SimWorld world, PartyRole first)
         provokesAgainAt = world.Events.Elapsed + ProvokeRecast;
         bot.PlayAction(JobActions.Provoke, animationLock: 0f);
         enmity!.Provoke(bot);
+    }
+
+    private void Turn()
+    {
+        var top = Tank ?? Aimed;
+        if (top != next) (next, turnsAt) = (top, world.Events.Elapsed + turnsAfter);
+        // From a dead target it goes at once.
+        if (next == aimed || aimed.IsAlive() && world.Events.Elapsed < turnsAt) return;
+        aimed = next;
+        Turned?.Invoke();
     }
 
     private void OnShirked(SimCharacter from, SimCharacter to)

@@ -16,7 +16,7 @@ internal sealed class FruP5Stage(SimWorld world)
 
     public SimWorld World => world;
     public SimEnemy? Pandora { get; private set; }
-    public FruTankHold Hold { get; } = new(world, PartyRole.MainTank);
+    public TankHold Hold { get; } = new(world, PartyRole.MainTank);
 
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 

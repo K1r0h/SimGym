@@ -28,7 +28,7 @@ internal sealed class FruP1Stage(SimWorld world, float startsAt, bool tanksSwapA
 
     public SimWorld World => world;
     public SimEnemy? Fatebreaker { get; private set; }
-    public FruTankHold Hold { get; } = new(world, tanksSwapAtTheFirstMark && startsAt > FirstSwapAt ? PartyRole.OffTank : PartyRole.MainTank);
+    public TankHold Hold { get; } = new(world, tanksSwapAtTheFirstMark && startsAt > FirstSwapAt ? PartyRole.OffTank : PartyRole.MainTank);
 
     private SimCharacter? marked;
 

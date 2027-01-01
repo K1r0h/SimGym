@@ -168,7 +168,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     private readonly List<SimCharacter> marchers = [];
     private readonly Dictionary<PartyRole, List<(float At, Vector3 Position, bool Acted)>> tracks = new();
     private readonly Vector3[] jumpLandings = new Vector3[4];
-    private PartyRole tank;
+    private TankHold hold = null!;
     private bool headingHeld;
     private bool killed;
 
@@ -199,7 +199,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         beaconBonds.Clear();
         marchers.Clear();
         tracks.Clear();
-        tank = PartyRole.MainTank;
+        HoldFrom(PartyRole.MainTank);
         headingHeld = false;
         killed = false;
         var practice = TeaP4PerfectAlexanderPractice.Of(state.Practice);
@@ -475,7 +475,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (perfectAlexander is { } boss)
         {
             boss.SetVisibleInEnemyList(targetable);
-            boss.Provoked += OnProvoked;
+            hold.Attach(boss);
             if (state.Practice is P4Practice.WholePhase or P4Practice.TemporalPrison)
             {
                 world.Damage.Begin(TeaDamageChecks.P4);
@@ -497,7 +497,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (perfectAlexander is not { } boss) return;
         boss.SetTargetable(true);
         boss.SetVisibleInEnemyList(true);
-        SetTank(tank);
+        FaceTank();
     }
 
     // As the phase would leave it: whoever holds it after the Ordained Punishments so far, and the
@@ -506,9 +506,9 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     {
         var start = TeaP4PerfectAlexanderPractice.Of(state.Practice).Start;
         var punished = PunishmentsBefore(start);
-        tank = punished % 2 == 0 ? PartyRole.MainTank : PartyRole.OffTank;
+        HoldFrom(punished % 2 == 0 ? PartyRole.MainTank : PartyRole.OffTank);
         SpawnPerfectAlexander(targetable: true);
-        world.Events.Add(SpawnSettles, () => SetTank(tank));
+        world.Events.Add(SpawnSettles, () => FaceTank());
         world.Events.Add(1f, () =>
         {
             for (var i = 0; i < 8; i++) TeaZone.Instance.ArenaFeature(i)?.PlayBeat(1, 2);
@@ -526,24 +526,19 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
     private static int PunishmentsBefore(float time) => PunishmentLands.Count(t => t < time);
 
-    private SimCharacter? TankMember
-        => Alive(tank) ?? Alive(tank == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank);
+    private SimCharacter? TankMember => hold.Aimed;
 
-    private void SetTank(PartyRole role)
+    private void HoldFrom(PartyRole first)
     {
-        tank = role;
+        hold = new TankHold(world, first, ProvokeTurnSeconds);
+        hold.Turned += FaceTank;
+    }
+
+    private void FaceTank()
+    {
         if (perfectAlexander is not { } boss || TankMember is not { } member) return;
         boss.SetTarget(member, follow: false);
         if (!headingHeld) boss.KeepFacing(member);
-    }
-
-    private void OnProvoked(SimCharacter by)
-    {
-        if (by is not ISimPartyMember { } member) return;
-        world.Events.Add(ProvokeTurnSeconds, () =>
-        {
-            if (by.IsAlive()) SetTank(member.Role);
-        });
     }
 
     // Only while it is free and its target in reach. A tank it still holds through Ordained
@@ -590,7 +585,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         boss.SetTargetable(true);
         boss.SetVisibleInEnemyList(true);
         headingHeld = false;
-        SetTank(tank);
+        FaceTank();
     }
 
     // The fight is over: nothing it still had coming happens.

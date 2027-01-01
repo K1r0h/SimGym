@@ -28,8 +28,8 @@ internal sealed class FruP4Stage(SimWorld world)
     public SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
 
     // Real parties keep one boss per tank for the whole phase.
-    public FruTankHold UsurperHold { get; } = new(world, PartyRole.MainTank);
-    public FruTankHold OracleHold { get; } = new(world, PartyRole.OffTank);
+    public TankHold UsurperHold { get; } = new(world, PartyRole.MainTank);
+    public TankHold OracleHold { get; } = new(world, PartyRole.OffTank);
 
     public void SpawnUsurper(Placement placement, SpawnVisibility visibility = SpawnVisibility.Visible)
         => Usurper = UsurperHold.Attach(world.SpawnEnemy(new EnemySpawnConfig(
