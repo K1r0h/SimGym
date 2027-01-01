@@ -29,6 +29,9 @@ public sealed record DamageProfile
     // Damage over time by status id, unmitigated, for one tick (every 3 s).
     public IReadOnlyDictionary<ushort, RoleDamage> Ticks { get; init; } = new Dictionary<ushort, RoleDamage>();
 
+    // Hits that take everyone to their last HP, past shields and mitigation alike.
+    public IReadOnlyList<uint> LeavesOneHp { get; init; } = [];
+
     // 0 when there is no number for it.
     public int Unmitigated(uint actionId, PartyRoleKind role, int count)
     {
@@ -45,6 +48,7 @@ public sealed record DamageProfile
         Hits = phases.SelectMany(p => p.Hits).ToDictionary(),
         Stacks = phases.SelectMany(p => p.Stacks).ToDictionary(),
         Ticks = phases.SelectMany(p => p.Ticks).ToDictionary(),
+        LeavesOneHp = phases.SelectMany(p => p.LeavesOneHp).ToArray(),
     };
 }
 

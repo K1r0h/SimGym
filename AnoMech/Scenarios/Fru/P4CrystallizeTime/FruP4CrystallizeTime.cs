@@ -56,6 +56,7 @@ internal sealed class FruP4CrystallizeTime(FruP4Stage stage, FruP4CrystallizeTim
     public void Schedule()
     {
         Array.Fill(dragonReadyAt, DragonsMoveAt + DragonHitCooldown);
+        FruP4Mitigation.ScheduleCrystallizeTime(stage);
         world.Events.Add(Judging.Shown, 0.9f, StopTime);
         world.Events.Add(Judging.Shown, 0.9f, () => stage.BattleTalk(oracle, 0xE, BNpcNameId.Oracle));
         world.Events.Add(0.9f, () => stage.UsurperHold.Target());

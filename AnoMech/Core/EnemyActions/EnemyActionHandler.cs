@@ -253,6 +253,11 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                         target.Die(action.ActionId, Explain(action.DeathExplanation, "HP ran out"));
                 Impact(delivery);
             }, Judging.None);
+        if (DamageModel.LeavesOneHp(action))
+            Schedule(action.Timing.ImpactDelay, () =>
+            {
+                foreach (var target in hits) DamageModel.TakeAllButOne(target);
+            }, Judging.None);
         foreach (var outcome in ctx.Outcomes)
         {
             var who = outcome.Target;

@@ -567,7 +567,7 @@ public static class FruActions
         Timing = new() { ImpactDelay = 0.8f },
     };
 
-    // Retail leaves everyone on 1 HP; the sim has no HP to take.
+    // Leaves everyone on 1 HP (FruP3Damage).
     public static readonly EnemyAction HellsJudgment = new(ActionId.HellsJudgment)
     {
         Cast = new() { AnimationLock = 3.1f },

@@ -27,6 +27,7 @@ public sealed class FruP3FullScenario : IScenario
 
         var stage = new FruP3Stage(world);
         new FruP3Interludes(stage).Schedule();
+        FruP3Mitigation.Schedule(stage, FruP3Mitigation.Dancer(selectedAi));
         world.Events.Add(Judging.None, FruP3UltimateRelativity.PhaseStart, () =>
         {
             var relativity = new FruP3UltimateRelativity(stage, state.UltimateRelativity);

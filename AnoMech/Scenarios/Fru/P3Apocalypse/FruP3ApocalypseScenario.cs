@@ -28,6 +28,7 @@ public sealed class FruP3ApocalypseScenario : IScenario
         var stage = new FruP3Stage(world);
         world.Events.Add(0f, () => stage.SpawnOracle(new Placement(Vector3.Zero, MathF.PI)));
         new FruP3Apocalypse(stage, state).Schedule();
+        FruP3Mitigation.Schedule(stage, FruP3Mitigation.Dancer(selectedAi), FruP3Apocalypse.PhaseStart, until: FruP3Apocalypse.PhaseStart + FruP3Apocalypse.PulsarAt + 5f);
         FruP3Interludes.ScheduleAutoAttacks(stage, FruP3Apocalypse.PhaseStart, until: FruP3Apocalypse.PhaseStart + FruP3Apocalypse.PulsarAt);
     }
 }

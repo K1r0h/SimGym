@@ -28,5 +28,6 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
         var stage = new FruP3Stage(world);
         world.Events.Add(0f, () => stage.SpawnOracle(new Placement(Vector3.Zero, MathF.PI)));
         new FruP3UltimateRelativity(stage, state).Schedule();
+        FruP3Mitigation.Schedule(stage, FruP3Mitigation.Dancer(selectedAi), FruP3UltimateRelativity.PhaseStart, until: 73f);
     }
 }

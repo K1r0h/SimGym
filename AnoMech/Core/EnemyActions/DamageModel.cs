@@ -55,6 +55,17 @@ internal static class DamageModel
 
     public static bool HoldsOn(SimCharacter target) => KeepsLastHp.Any(target.HasStatus);
 
+    public static bool LeavesOneHp(EnemyAction action) => Active && Profile?.LeavesOneHp.Contains(action.ActionId) == true;
+
+    public static void TakeAllButOne(SimCharacter target)
+    {
+        if (!target.IsAlive() || target.Health is not { Hp: > 1 } health || target is not ISimPartyMember) return;
+        var loss = (int)health.Hp - 1;
+        health.SetHp(1);
+        target.HealthChanged();
+        NotifyDamaged(target, loss);
+    }
+
     // The profile's unmitigated hit for this action and target, 0 when the profile has none.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count)
         => Profile?.Unmitigated(action.ActionId, KindOf(target), count) ?? 0;

@@ -88,7 +88,7 @@ public class BotAttacksTests
                 Assert.That(share, Is.InRange(0.75f, 1.01f), $"{role}");
                 Assert.That(own.Count(s => s.IsPress && !s.IsRound), Is.GreaterThan(20), $"{role} weaves");
                 // The healers let go of some for their planned mitigation, and to heal where damage has its real numbers.
-                var few = role is PartyRole.RegenHealer or PartyRole.ShieldHealer ? 0.13f : 0.08f;
+                var few = role is PartyRole.RegenHealer or PartyRole.ShieldHealer ? 0.18f : 0.08f;
                 Assert.That(own.Count(s => s.IsDrop), Is.LessThanOrEqualTo(own.Count(s => s.IsCast) * few), $"{role} drops few casts");
             }
             Assert.That(shown.Any(s => s.Role == player), Is.False);

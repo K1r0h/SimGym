@@ -60,7 +60,7 @@ public sealed class FruZone : IZone
         world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
         world.BotHabits.FaceBoss = true;
         world.BotAttacks.Enabled = true;
-        world.Health.Profile = DamageProfile.Join(FruP1Damage.Profile, FruP2Damage.Profile, FruP5Damage.Profile);
+        world.Health.Profile = DamageProfile.Join(FruP1Damage.Profile, FruP2Damage.Profile, FruP3Damage.Profile, FruP5Damage.Profile);
         world.HealerBot.Enabled = world.Health.Enabled;
     }
 }
