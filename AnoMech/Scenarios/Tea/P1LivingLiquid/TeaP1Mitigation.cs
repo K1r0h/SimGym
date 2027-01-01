@@ -61,7 +61,6 @@ internal static class TeaP1Mitigation
         new(105.0f, JobId.Scholar, Succor),
         new(105.5f, JobId.Scholar, WhisperingDawn),
         new(106.0f, JobId.WhiteMage, MedicaII),
-        new(107.0f, JobId.Paladin, DivineVeil),
         new(109.5f, JobId.Scholar, SacredSoil),
 
         // Second set of six Splashes and final Fluid Swing
@@ -106,7 +105,6 @@ internal static class TeaP1Mitigation
         new(111.0f, JobId.Warrior, RawIntuition),
 
         // Second set of six Splashes and final Fluid Swing
-        new(125.5f, JobId.BlackMage, Addle),
     ];
 
     private static readonly PlannedMitigation[] OnLiquidHand =
@@ -119,8 +117,9 @@ internal static class TeaP1Mitigation
         new(53.0f, JobId.Paladin, Sentinel, IfHolding: true),
         new(53.5f, JobId.Paladin, Bulwark, IfHolding: true),
 
-        // Drainage and Cascade 2
-        new(84.0f, JobId.Paladin, HallowedGround),
+        // Drainage: 39k raw, mitigated in all but one of 15 kills. Hallowed Ground wouldn't be back for Chastening Heat.
+        new(83.5f, JobId.Paladin, Sentinel, IfNotHolding: true),
+        new(84.0f, JobId.Paladin, Sheltron),
 
         // Tornado Proteans 2
         new(111.0f, JobId.Paladin, Sheltron),

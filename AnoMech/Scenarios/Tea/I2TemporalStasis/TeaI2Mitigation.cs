@@ -22,14 +22,7 @@ internal static class TeaI2Mitigation
     private static readonly PlannedMitigation[] Plan =
     [
         // Plaint of Severity, Alpha Sword x3, and Flarethrower x2 during the time stop
-        new(5.0f, JobId.Scholar, Recitation),
         new(5.3f, JobId.Scholar, Adloquium),
-        new(5.9f, JobId.Scholar, DeploymentTactics),
-        new(6.2f, JobId.Paladin, DivineVeil),
-        new(6.5f, JobId.Warrior, ShakeItOff),
-        new(7.0f, JobId.WhiteMage, Temperance),
-        new(7.2f, JobId.Scholar, FeyIllumination),
-        new(7.5f, JobId.Bard, Troubadour),
         new(7.8f, JobId.WhiteMage, MedicaII),
         new(8.0f, JobId.Scholar, WhisperingDawn),
 

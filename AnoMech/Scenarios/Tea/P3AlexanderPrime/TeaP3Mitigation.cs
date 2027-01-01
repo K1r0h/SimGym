@@ -30,19 +30,16 @@ internal static class TeaP3Mitigation
         new(35.0f, JobId.Scholar, Succor),
         new(35.5f, JobId.Paladin, DivineVeil),
         new(36.0f, JobId.Warrior, ShakeItOff),
-        new(48.0f, JobId.WhiteMage, Temperance),
 
         // Inception Flarethrowers x3
         new(57.5f, JobId.WhiteMage, MedicaII),
         new(58.0f, JobId.Scholar, Succor),
         new(58.5f, JobId.Scholar, SacredSoil),
-        new(59.0f, JobId.Scholar, FeyIllumination),
         new(59.5f, JobId.Warrior, RawIntuition),
 
         // Inception Plaints, Alpha Swords x3, and Super Jump (before splitting to Sacrament wings at 73 s)
         new(70.5f, JobId.Scholar, Recitation),
         new(70.8f, JobId.Scholar, Adloquium),
-        new(71.4f, JobId.Scholar, DeploymentTactics),
         new(72.0f, JobId.WhiteMage, MedicaII),
         new(72.5f, JobId.Scholar, WhisperingDawn),
 
@@ -59,7 +56,6 @@ internal static class TeaP3Mitigation
         new(157.0f, JobId.Scholar, Succor),
         new(157.5f, JobId.WhiteMage, Plenary),
         new(157.8f, JobId.WhiteMage, MedicaII),
-        new(158.0f, JobId.Bard, Troubadour),
         new(161.5f, JobId.WhiteMage, AfflatusRapture),
 
         // Mega Holy 1 and Mega Holy 2

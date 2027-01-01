@@ -20,18 +20,12 @@ internal static class TeaI1Mitigation
     [
         // Alpha Sword and Super Blassty Charge (numbers 1-8): shields and regens go out while the party is still grouped.
         new(3.0f, JobId.Scholar, Succor),
-        new(4.0f, JobId.Paladin, DivineVeil),
-        new(4.5f, JobId.Warrior, ShakeItOff),
         new(5.5f, JobId.WhiteMage, MedicaII),
-        new(6.0f, JobId.Scholar, WhisperingDawn),
         // Temperance reaches both halves once they split across the arena.
-        new(12.0f, JobId.WhiteMage, Temperance),
 
         // J Kick (standalone only; skipped when handing over to P2).
         new(30.0f, JobId.Scholar, Succor),
-        new(30.2f, JobId.Scholar, SacredSoil),
         new(30.5f, JobId.WhiteMage, MedicaII),
-        new(31.0f, JobId.Bard, Troubadour),
     ];
 
     public static void Schedule(SimWorld world, Func<SimEnemy?> cruiseChaser, float startsAt = 0f, float until = float.PositiveInfinity)
