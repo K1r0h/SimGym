@@ -65,13 +65,63 @@ public class MenuViewTests
     public void PhasesOpenIntoTheirMechanics()
     {
         model.Select(FullPull);
-        Assert.That(Lines(MenuView.Of(model, Inn)), Is.EqualTo(new[] { "Full pull (P1 to P5)", "Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5" }));
+        Assert.That(Lines(MenuView.Of(model, Inn)), Is.EqualTo(new[]
+        {
+            "Shadowbringers", "  The Epic of Alexander",
+            "Dawntrail", "  Futures Rewritten", "    Full pull (P1 to P5)", "    Phase 1", "    Phase 2", "    Phase 3", "    Phase 4", "    Phase 5",
+        }));
 
-        var phase = MenuView.Of(model, Inn).Rows[2];
+        var phase = MenuView.Of(model, Inn).Rows[6];
         Assert.That(phase.Info, Is.EqualTo("4 mechanics"));
         model.SetFolderOpen(phase.Folder!, true);
-        Assert.That(Lines(MenuView.Of(model, Inn)).Skip(2).Take(5),
-            Is.EqualTo(new[] { "Phase 2", "  Diamond Dust", "  Mirror, Mirror", "  Light Rampant", "  Intermission" }));
+        Assert.That(Lines(MenuView.Of(model, Inn)).Skip(6).Take(5),
+            Is.EqualTo(new[] { "    Phase 2", "      Diamond Dust", "      Mirror, Mirror", "      Light Rampant", "      Intermission" }));
+    }
+
+    private MenuRow Row(string label) => MenuView.Of(model, Inn).Rows.Single(row => row.Label == label);
+
+    // Savage shows up with its first fight, and so on.
+    [Test]
+    public void OnlyCategoriesWithAFightAreOffered()
+    {
+        Assert.That(MenuView.Of(model, Inn).Categories, Is.EqualTo(new[] { new MenuCategory(DutyCategory.Ultimate, "Ultimate Raids", true, true) }));
+        Assert.That(MenuView.Of(model, Inn).Rows.Where(row => row.Zone != null).Select(row => row.Zone), Is.EquivalentTo(catalog.ListedZones));
+    }
+
+    [Test]
+    public void AnExpansionFoldsItsFightsAway()
+    {
+        Assert.That(Row("Shadowbringers"), Has.Property("Open").True.And.Property("Info").EqualTo("Lv. 80"));
+        model.Pick(Row("Shadowbringers"));
+        Assert.That(Lines(MenuView.Of(model, Inn)), Is.EqualTo(new[] { "Shadowbringers", "Dawntrail", "  Futures Rewritten" }));
+        model.Pick(Row("Shadowbringers"));
+        Assert.That(Lines(MenuView.Of(model, Inn)), Does.Contain("  The Epic of Alexander"));
+    }
+
+    [Test]
+    public void AFightOpensAndFoldsOnAClickAndOnlyOneIsOpen()
+    {
+        model.Pick(Row("The Epic of Alexander"));
+        Assert.That(model.Scenario!.Phase.Zone.Name, Is.EqualTo("The Epic of Alexander"));
+        model.Pick(Row("Futures Rewritten"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Row("Futures Rewritten").Open, Is.True);
+            Assert.That(Row("The Epic of Alexander").Open, Is.False);
+        });
+        model.Pick(Row("Futures Rewritten"));
+        Assert.That(Row("Futures Rewritten").Open, Is.False);
+    }
+
+    // What Start would run is never hidden.
+    [Test]
+    public void TheSelectedScenarioStaysInSightWhateverIsFolded()
+    {
+        model.Select(DiamondDust);
+        model.Pick(Row("Futures Rewritten"));
+        Assert.That(Lines(MenuView.Of(model, Inn)).Last(), Is.EqualTo("      Diamond Dust"));
+        model.Pick(Row("Dawntrail"));
+        Assert.That(Lines(MenuView.Of(model, Inn)).TakeLast(2), Is.EqualTo(new[] { "Dawntrail", "      Diamond Dust" }));
     }
 
     [Test]
@@ -91,7 +141,8 @@ public class MenuViewTests
             var view = MenuView.Of(model, Inn);
             Assert.That(view.SelectedRow, Is.GreaterThanOrEqualTo(0), scenario.FullName());
             Assert.That(view.Rows[view.SelectedRow].Scenario, Is.SameAs(scenario));
-            Assert.That(view.FightName, Is.EqualTo(scenario.Phase.Zone.Name));
+            Assert.That(view.Rows.Count(row => row.Scenario == scenario), Is.EqualTo(1), scenario.FullName());
+            Assert.That(view.Rows.Single(row => row is { Kind: MenuRowKind.Fight, Open: true }).Zone, Is.SameAs(scenario.Phase.Zone));
         }
     }
 
@@ -123,7 +174,7 @@ public class MenuViewTests
         {
             Assert.That(from.Selected, Is.EqualTo(2));
             Assert.That(from.AsDropdown, Is.True);
-            Assert.That(view.Rows[0].Info, Is.EqualTo("from Phase 3"));
+            Assert.That(view.Rows[view.SelectedRow].Info, Is.EqualTo("from Phase 3"));
         });
         model.Select(DiamondDust);
         Assert.That(MenuView.Of(model, Inn).Options.Select(group => group.Option), Is.EqualTo(new[] { MenuOption.Role }));
@@ -195,8 +246,9 @@ public class MenuViewTests
         var view = MenuView.Of(model, new MenuFacts { InInstance = true });
         Assert.Multiple(() =>
         {
-            Assert.That(view.FightLocked, Is.True);
-            Assert.That(view.FightName, Is.EqualTo(FruZone.Instance.Name));
+            Assert.That(view.Rows.Where(row => row.Zone != null).Select(row => row.Zone), Is.EqualTo(new[] { FruZone.Instance }));
+            Assert.That(view.Rows[0].Label, Is.EqualTo("Dawntrail"));
+            Assert.That(view.Rows[1].Open, Is.True);
         });
     }
 

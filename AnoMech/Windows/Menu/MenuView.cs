@@ -32,11 +32,18 @@ public sealed record MenuFacts
     public bool RunLive => RunSummary.IsLive(Status);
 }
 
-public enum MenuRowKind { Scenario, Phase }
+public enum MenuRowKind { Scenario, Phase, Fight, Expansion }
 
 // Kind Phase: the phase's own row, which plays its full phase (Scenario null while it has none) and
 // opens into its mechanics.
-public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int Depth, IScenario? Scenario, string? Folder, bool Open);
+public sealed record MenuRow(MenuRowKind Kind, string Label, string Info, int Depth, IScenario? Scenario, string? Folder, bool Open)
+{
+    public IZone? Zone { get; init; }
+    public Expansion? Expansion { get; init; }
+    public bool Folds => Folder != null || Kind is MenuRowKind.Fight or MenuRowKind.Expansion;
+}
+
+public sealed record MenuCategory(DutyCategory Category, string Title, bool Selected, bool Enabled);
 
 public enum MenuOption { Strategy, Role, StartFrom, Waymarks }
 
@@ -55,10 +62,8 @@ public sealed record MenuCheck(bool Visible, bool Enabled, bool Checked, string 
 // Everything the game-style window shows, worked out without it.
 public sealed record MenuView
 {
-    public required IReadOnlyList<IZone> Fights { get; init; }
-    public required int Fight { get; init; }
-    public required bool FightLocked { get; init; }
-    public required string FightName { get; init; }
+    public required IReadOnlyList<MenuCategory> Categories { get; init; }
+    public required string CategoryTitle { get; init; }
     public required IReadOnlyList<MenuRow> Rows { get; init; }
     public required int SelectedRow { get; init; }
     public required IReadOnlyList<MenuOptionGroup> Options { get; init; }
@@ -90,8 +95,9 @@ public sealed record MenuView
         // Switching scenarios inside a loaded zone skips the zone reload, so another zone's
         // scenario would run on the wrong territory.
         var locked = facts.InInstance && model.Scenario != null;
-        var zone = (locked ? model.Scenario!.Phase.Zone : model.OpenZone) ?? model.Zones[0];
-        var rows = RowsOf(model, zone);
+        var lockedTo = locked ? model.Scenario!.Phase.Zone : null;
+        var category = lockedTo?.Category ?? model.Category;
+        var rows = RowsOf(model, category, lockedTo);
         var (label, tone) = RunSummary.Of(facts.LastRun?.Status, facts.LastRun?.Ended ?? false, facts.LastRun?.Scenario == model.Scenario, facts.RunActive);
         if (facts.PullsIn is { } left) label = $"Pull in {MathF.Ceiling(left):F0}";
         else if (facts.ResumesIn is { } back) label = $"Back in {MathF.Ceiling(back):F0}";
@@ -101,10 +107,8 @@ public sealed record MenuView
         var restart = facts.ActiveScenario is { } active && active == model.Scenario;
         return new()
         {
-            Fights = model.Zones,
-            Fight = model.Zones.ToList().IndexOf(zone),
-            FightLocked = locked,
-            FightName = zone.Name,
+            Categories = model.Categories.Select(it => new MenuCategory(it, it.Title(), it == category, !locked || it == category)).ToList(),
+            CategoryTitle = category.Title(),
             Rows = rows,
             SelectedRow = rows.ToList().FindIndex(row => row.Scenario != null && row.Scenario == model.Scenario),
             Options = OptionsOf(model),
@@ -138,17 +142,40 @@ public sealed record MenuView
         };
     }
 
-    private static List<MenuRow> RowsOf(MenuModel model, IZone zone)
+    // The category's expansions, oldest first as in the game, with their fights. lockedTo: a stay shows its own fight alone,
+    // unfolded. What Start would run stays in sight, whatever is folded above it.
+    private static List<MenuRow> RowsOf(MenuModel model, DutyCategory category, IZone? lockedTo)
+    {
+        var rows = new List<MenuRow>();
+        // A selected fight the menu doesn't offer shows as well.
+        var selected = model.Scenario?.Phase.Zone;
+        var zones = lockedTo is { } only ? [only] : model.Zones.Append(selected).OfType<IZone>().Distinct().Where(zone => zone.Category == category).ToList();
+        foreach (var fights in zones.GroupBy(zone => zone.Expansion).OrderBy(group => group.Key))
+        {
+            var open = lockedTo != null || model.IsExpansionOpen(category, fights.Key);
+            rows.Add(new(MenuRowKind.Expansion, fights.Key.ToString(), $"Lv. {fights.Key.Level()}", 0, null, null, open) { Expansion = fights.Key });
+            foreach (var zone in fights)
+            {
+                var unfolded = lockedTo != null || model.OpenZone == zone;
+                if (open) rows.Add(new(MenuRowKind.Fight, zone.Name, "", 1, null, null, unfolded) { Zone = zone });
+                var inside = FightRows(model, zone);
+                rows.AddRange(open && unfolded ? inside : inside.Where(row => row.Scenario != null && row.Scenario == model.Scenario));
+            }
+        }
+        return rows;
+    }
+
+    private static List<MenuRow> FightRows(MenuModel model, IZone zone)
     {
         var menu = model.MenuOf(zone);
-        var rows = menu.Flat.Select(entry => RowOf(entry, 0)).ToList();
+        var rows = menu.Flat.Select(entry => RowOf(entry, 2)).ToList();
         foreach (var phase in menu.Phases)
         {
             var open = model.IsFolderOpen(phase.Key);
             var folder = phase.Mechanics.Count > 0 ? phase.Key : null;
-            rows.Add(new(MenuRowKind.Phase, phase.Title, CountOf(phase.Mechanics.Count), 0, phase.Full?.Scenario, folder, open));
+            rows.Add(new(MenuRowKind.Phase, phase.Title, CountOf(phase.Mechanics.Count), 2, phase.Full?.Scenario, folder, open));
             // A closed folder still shows the selected mechanic, so what Start would run is never hidden.
-            rows.AddRange(phase.Mechanics.Where(entry => open || entry.Scenario == model.Scenario).Select(entry => RowOf(entry, 1)));
+            rows.AddRange(phase.Mechanics.Where(entry => open || entry.Scenario == model.Scenario).Select(entry => RowOf(entry, 3)));
         }
         return rows;
     }
@@ -226,7 +253,7 @@ public sealed record MenuView
 
     // Changes whenever something shown does.
     public string Signature() => string.Join('|',
-        Fight, FightLocked, string.Join(';', Rows.Select(row => $"{row.Label},{row.Info},{row.Depth},{row.Open}")), SelectedRow,
+        string.Join(';', Categories), string.Join(';', Rows.Select(row => $"{row.Label},{row.Info},{row.Depth},{row.Open}")), SelectedRow,
         string.Join(';', Options.Append(Waymarks).Select(group => group is null ? "" : $"{group.Option},{string.Join(',', group.Choices)},{group.Selected}")),
         string.Join(';', Regions), Countdown, StatusLine, Tone, string.Join(';', Notes), Start, Stop, StopsRun, Pause, Solo, GodMode, AutoRestart, Streak, Role, CanMultiplayer, CanCompact, Compact);
 }

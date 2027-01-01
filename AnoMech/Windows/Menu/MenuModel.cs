@@ -36,8 +36,18 @@ public sealed class MenuModel
     public ScenarioMenu MenuOf(IZone zone) => catalog.MenuOf(zone);
 
     public IScenario? Scenario { get; private set; }
-    // The fight whose scenarios are listed.
+    // The fight whose scenarios are listed; null with all of them folded.
     public IZone? OpenZone { get; set; }
+
+    // Only what has a fight to show: an empty one would read as a promise.
+    public IReadOnlyList<DutyCategory> Categories => Zones.Select(zone => zone.Category).Distinct().Order().ToList();
+
+    private DutyCategory? category;
+    public DutyCategory Category
+    {
+        get => category ?? (Categories.Contains(DutyCategory.Ultimate) ? DutyCategory.Ultimate : Categories[0]);
+        set => category = value;
+    }
     public PartyRole? RoleOverride { get; set; }
     public bool SoloMode { get; set; }
     // Replayed by every Start while set; null rolls a fresh one each time.
@@ -103,6 +113,7 @@ public sealed class MenuModel
 
         Scenario = scenario;
         OpenZone = scenario.Phase.Zone;
+        Category = OpenZone.Category;
         scenarioMemory[OpenZone] = scenario;
         SoloMode = false;
         Strat = 0;
@@ -131,6 +142,31 @@ public sealed class MenuModel
     public void SetFolderOpen(string key, bool open)
     {
         if (config.SetMechanicFolderOpen(key, open)) save();
+    }
+
+    // Open unless the player folded it, so it is that which is kept.
+    private static string FoldedKey(DutyCategory category, Expansion expansion) => $"{category} {expansion} folded";
+
+    public bool IsExpansionOpen(DutyCategory category, Expansion expansion) => !IsFolderOpen(FoldedKey(category, expansion));
+    public void SetExpansionOpen(DutyCategory category, Expansion expansion, bool open) => SetFolderOpen(FoldedKey(category, expansion), !open);
+
+    // A click on a row of the list.
+    public void Pick(MenuRow row)
+    {
+        switch (row.Kind)
+        {
+            case MenuRowKind.Expansion when row.Expansion is { } expansion:
+                SetExpansionOpen(Category, expansion, !row.Open);
+                return;
+            case MenuRowKind.Fight when row.Zone is { } zone:
+                if (row.Open) OpenZone = null;
+                else SelectFight(zone);
+                return;
+        }
+        // A phase opens as it is picked, and folds or unfolds on every click after that.
+        var picked = row.Scenario != null && row.Scenario != Scenario;
+        if (picked) Select(row.Scenario!);
+        if (row.Folder is { } folder) SetFolderOpen(folder, picked || !row.Open);
     }
 
     public bool IsFolderOpen(string key) => config.OpenMechanicFolders.Contains(key);

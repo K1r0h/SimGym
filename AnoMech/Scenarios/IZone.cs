@@ -14,6 +14,8 @@ public interface IZone
 {
     string Name { get; }
     uint TerritoryId { get; }
+    DutyCategory Category => DutyCategory.Ultimate;
+    Expansion Expansion { get; }
     Vector3 Origin { get; }
 
     // At least one; [0] is the default.

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios;
 using AnoMech.Windows.Menu;
 using Dalamud.Interface.Textures.TextureWraps;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -55,16 +56,13 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private const int NoteChars = 58;
     private static readonly Vector2 ButtonSize = new(144, 28);
 
-    // The totem each fight drops.
-    private static readonly Dictionary<uint, uint> FightIcons = new()
+    // The Raid Finder's own.
+    private static uint IconOf(DutyCategory category) => category switch
     {
-        [733] = 26526,
-        [777] = 26532,
-        [887] = 26588,
-        [968] = 26627,
-        [1122] = 26639,
-        [1238] = 26670,
-        [1363] = 26697,
+        DutyCategory.Savage => 61802,
+        DutyCategory.Extreme => 61804,
+        DutyCategory.Chaotic => 61850,
+        _ => UltimateIcon,
     };
     private const uint UltimateIcon = 61832;
     private const uint JobIconBase = 62100;
@@ -77,7 +75,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private readonly List<NodeBase> full = [];
     private readonly List<NodeBase> fightTab = [];
     private readonly List<NodeBase> optionsTab = [];
-    private readonly List<FightNode> fights = [];
+    private readonly List<CategoryNode> categories = [];
     private readonly Dictionary<MenuOption, OptionNodes> options = [];
     private readonly List<RegionNode> regions = [];
 
@@ -94,7 +92,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
     private TextNode roleName = null!;
     private SwitchPartNode fightSwitch = null!;
     private SwitchPartNode optionsSwitch = null!;
-    private TextNode fightName = null!;
+    private TextNode categoryTitle = null!;
     private ListNode<MenuRow, MenuRowNode> list = null!;
     private CheckboxNode solo = null!;
     private CheckboxNode godMode = null!;
@@ -146,7 +144,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         full.Clear();
         fightTab.Clear();
         optionsTab.Clear();
-        fights.Clear();
+        categories.Clear();
         options.Clear();
         regions.Clear();
         // Loaded or still loading with no node to own it.
@@ -236,17 +234,18 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
     private void BuildFightTab()
     {
-        for (var i = 0; i < model.Zones.Count; i++)
+        var offered = model.Categories;
+        for (var i = 0; i < offered.Count; i++)
         {
-            var zone = model.Zones[i];
-            var fight = Add(fightTab, new FightNode(FightIcons.GetValueOrDefault(zone.TerritoryId, UltimateIcon))
+            var category = offered[i];
+            var button = Add(fightTab, new CategoryNode(IconOf(category))
             {
-                Position = new Vector2(16 + i * 35, 127), Size = new Vector2(FightNode.FightSize, FightNode.FightSize), TextTooltip = zone.Name,
+                Position = new Vector2(16 + i * 35, 127), Size = new Vector2(CategoryNode.ButtonSize, CategoryNode.ButtonSize), TextTooltip = category.Title(),
             });
-            fight.OnClick = () => queue(() => model.SelectFight(zone));
-            fights.Add(fight);
+            button.OnClick = () => queue(() => model.Category = category);
+            categories.Add(button);
         }
-        fightName = Add(fightTab, Text(24 + model.Zones.Count * 35, 127, 196, 36, 14, MenuColors.White));
+        categoryTitle = Add(fightTab, Text(24 + offered.Count * 35, 127, 260, 36, 14, MenuColors.White));
         // Where the game's own Duty Finder has its round buttons.
         AddRound(fightTab, CircleButtonIcon.Edit, Left + ContentWidth - 28, actions.ScenarioSettings,
             "Scenario settings: what to force instead of leaving it to chance", y: 131);
@@ -371,13 +370,10 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         coach.MarkDirty();
     }
 
-    // A phase opens as it is picked, and folds or unfolds on every click after that.
     private void PickRow(MenuRow row)
     {
         shownSignature = null;
-        var picked = row.Scenario != null && row.Scenario != model.Scenario;
-        if (picked) model.Select(row.Scenario!);
-        if (row.Folder is { } folder) model.SetFolderOpen(folder, picked || !row.Open);
+        model.Pick(row);
     }
 
     private void PickOption(MenuOption option, int index)
@@ -430,7 +426,7 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
 
         fightSwitch.Selected = !showOptions;
         optionsSwitch.Selected = showOptions;
-        ShowFights(view);
+        ShowCategories(view);
         ShowRows(view);
         ShowOptions(view);
         ShowFooter(view, ShowOptionGroups(view));
@@ -483,16 +479,16 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         roleName.String = view.Role is { } chosen ? MenuModel.RoleLabels[(int)chosen + 1] : tank ? "Tank" : healer ? "Healer" : "DPS";
     }
 
-    private void ShowFights(MenuView view)
+    private void ShowCategories(MenuView view)
     {
-        for (var i = 0; i < fights.Count; i++)
+        for (var i = 0; i < categories.Count && i < view.Categories.Count; i++)
         {
-            fights[i].Selected = i == view.Fight;
-            fights[i].IsEnabled = !view.FightLocked || i == view.Fight;
+            categories[i].Selected = view.Categories[i].Selected;
+            categories[i].IsEnabled = view.Categories[i].Enabled;
         }
-        fightName.String = view.FightName;
+        categoryTitle.String = view.CategoryTitle;
         // Setting a text can show its node again.
-        fightName.IsVisible = !compact && !showOptions;
+        categoryTitle.IsVisible = !compact && !showOptions;
     }
 
     private void ShowRows(MenuView view)

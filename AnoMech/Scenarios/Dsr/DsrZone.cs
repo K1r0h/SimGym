@@ -24,6 +24,7 @@ public sealed class DsrZone : IZone
         init: world => world.EnforceArenaBoundary(new CircleArena(DsrConstants.Geometry.ArenaRadius), "Went past the arena's edge."));
 
     public string Name => "Dragonsong's Reprise";
+    public Expansion Expansion => Expansion.Endwalker;
     public uint TerritoryId => 968;
     public Vector3 Origin => new(100f, 0f, 100f);
 

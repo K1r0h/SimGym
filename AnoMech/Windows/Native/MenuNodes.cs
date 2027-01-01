@@ -53,6 +53,7 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
     private const float ArrowWidth = 20;
     private const float InfoWidth = 110;
 
+    private readonly SimpleNineGridNode header;
     private readonly SimpleImageNode arrow;
     private readonly TextNode label;
     private readonly TextNode info;
@@ -61,6 +62,13 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
 
     public MenuRowNode()
     {
+        // The bar the Duty Finder has behind an expansion's name.
+        header = new SimpleNineGridNode
+        {
+            TexturePath = "ui/uld/ListItemB.tex", TextureCoordinates = new Vector2(0, 24), TextureSize = new Vector2(48, 28),
+            LeftOffset = 12, RightOffset = 12, IsVisible = false,
+        };
+        header.AttachNode(this);
         arrow = new SimpleImageNode
         {
             TexturePath = "ui/uld/ListItemB.tex",
@@ -79,7 +87,9 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
 
     protected override void SetNodeData(MenuRow row)
     {
-        arrow.IsVisible = row.Folder != null;
+        header.IsVisible = row.Kind == MenuRowKind.Expansion;
+        label.TextColor = row.Kind is MenuRowKind.Expansion or MenuRowKind.Fight ? MenuColors.White : MenuColors.Text;
+        arrow.IsVisible = row.Folds;
         arrow.TextureCoordinates = new Vector2(row.Open ? 24 : 0, 0);
         label.String = row.Label;
         info.String = row.Info;
@@ -94,7 +104,10 @@ internal sealed unsafe class MenuRowNode : ListItemNode<MenuRow>, IListItemNode
 
     private void Place(MenuRow? row)
     {
-        var left = ArrowWidth + 4 + (row?.Depth ?? 0) * Indent;
+        var indent = (row?.Depth ?? 0) * Indent;
+        var left = ArrowWidth + 4 + indent;
+        header.Size = new Vector2(Width, Height);
+        arrow.Position = new Vector2(indent, 0);
         label.Position = new Vector2(left, 0);
         label.Size = new Vector2(Math.Max(1, Width - left - (row?.Info is "" ? 4 : InfoWidth)), Height);
         info.Position = new Vector2(Width - InfoWidth - 6, 0);
@@ -193,14 +206,14 @@ internal sealed unsafe class RadioNode : ButtonBase
     }
 }
 
-internal sealed class FightNode : ButtonBase
+internal sealed class CategoryNode : ButtonBase
 {
-    public const float FightSize = 36;
+    public const float ButtonSize = 36;
     private static readonly Vector2 IconAt = new(4, 4);
     private readonly IconImageNode icon;
     private readonly SimpleImageNode frame;
 
-    public FightNode(uint iconId)
+    public CategoryNode(uint iconId)
     {
         icon = new IconImageNode { IconId = iconId, TextureSize = new Vector2(40, 40), Size = new Vector2(28, 28), Position = IconAt };
         icon.AttachNode(this);
@@ -208,7 +221,7 @@ internal sealed class FightNode : ButtonBase
         {
             TexturePath = "ui/uld/BgParts.tex",
             TextureSize = new Vector2(36, 36),
-            Size = new Vector2(FightSize, FightSize),
+            Size = new Vector2(ButtonSize, ButtonSize),
             WrapMode = WrapMode.Stretch,
         };
         frame.AttachNode(this);

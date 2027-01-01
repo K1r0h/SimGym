@@ -19,6 +19,7 @@ public sealed class UwuZone : IZone
     public SimEventObject? TitanArena { get; private set; }
 
     public string Name => "The Weapon's Refrain";
+    public Expansion Expansion => Expansion.Stormblood;
     public uint TerritoryId => 777;
     public Vector3 Origin => new(100f, 0f, 100f);
 

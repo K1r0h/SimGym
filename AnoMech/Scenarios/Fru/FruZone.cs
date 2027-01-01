@@ -47,6 +47,7 @@ public sealed class FruZone : IZone
         });
 
     public string Name => "Futures Rewritten";
+    public Expansion Expansion => Expansion.Dawntrail;
     public uint TerritoryId => 1238;
     public Vector3 Origin => new(100f, 0f, 100f);
 
