@@ -423,13 +423,13 @@ public sealed class DamageRace(SimWorld world)
     }
 
     // Most of what a bot's Damage Down and Weakness cost the check is made up for: with the 3 to 8% an average party has to spare, one
-    // mistake of a bot's in Phase 2 was the enrage, whatever the player did.
+    // mistake of a bot's in Phase 2 was the enrage, whatever the player did. Only where a bot's mistake is raised.
     private const float BotsMakeUp = 0.7f;
 
-    private static float Pace(SimCharacter member)
+    private float Pace(SimCharacter member)
     {
         var strength = Strength(member);
-        return member is SimPartyNpc && strength > 0f ? strength + (1f - strength) * BotsMakeUp : strength;
+        return member is SimPartyNpc && strength > 0f && Plugin.Config.BotRaises && world.Health.Active ? strength + (1f - strength) * BotsMakeUp : strength;
     }
 
     private static float Strength(SimCharacter member)
