@@ -140,13 +140,16 @@ public sealed class ActorControl
         Send(ReviveCategory);
     }
 
-    // A raise accepted, as Sapphire has it and the client's own code bears out: the body vanishes with the effect of this
-    // kind of warp, and a second later they appear beside the raiser, getting up (0xC8 with p2 1 plays
-    // normal/revive itself). The client skips 0xD4 for the player's own character; its p2 is a VFX row, unknown here, so the
-    // glow is a timeline of its own (GlowTest).
-    // UNVERIFIED: how it looks. Sapphire also sends the raised player WarpStart (0xCF), left out here: the client may
-    // then wait for the server to finish the warp.
-    public void VanishForRaise() => Send(VanishCategory, RaiseWarp);
+    // VFX row pop_rais1t0c, whose sound is Magic_Raise_move: by its name and family (pop_tlep is the teleport's) the glow of
+    // an accepted raise. UNVERIFIED against a retail packet.
+    private const uint RaiseGlow = 181;
+
+    // A raise accepted: the body glows and fades, and a second later they appear beside the raiser, getting up (0xC8 with p2 1
+    // plays normal/revive itself). First argument 0 fades, others hide at once.
+    public void VanishForRaise() => Send(VanishCategory, 0, RaiseGlow);
+
+    // The client skips 0xD4 for the player's own character. 0xC8 takes a VFX row too, in p4.
+    public void GlowForRaise() => Send(ZoneInCategory, 0, 0, 0, RaiseGlow);
 
     public void GetUp()
     {

@@ -22,8 +22,8 @@ public sealed class PartyRaises(SimWorld world)
     private const float SwiftcastRecast = 40f, HardCast = 8f;
     // How long a healer takes to see it, to follow Swiftcast up, and a bot to accept.
     private const float Notices = 1.5f, AfterSwiftcast = 0.7f, Accepts = 2f, LooksAgain = 1f;
-    // The glow on the body, then gone for a moment, then up beside the raiser.
-    private const float Glows = 1f, Vanishes = 0.5f;
+    // The glow on the body, then up beside the raiser.
+    private const float Glows = 1.5f;
     // With fewer than this standing the pull is lost.
     private const int Enough = 5;
 
@@ -240,13 +240,9 @@ public sealed class PartyRaises(SimWorld world)
     {
         if (!waiting.Contains(who) || !who.Dead) return;
         who.RemoveStatus(Raise);
-        who.PlayActionTimeline(GlowTest.Chosen);
-        After(Glows, () =>
-        {
-            if (!waiting.Contains(who) || !who.Dead) return;
-            who.ActorControl.VanishForRaise();
-            After(Vanishes, () => Appear(who, at));
-        });
+        if (who is SimPartyNpc) who.ActorControl.VanishForRaise();
+        else who.ActorControl.GlowForRaise();
+        After(Glows, () => Appear(who, at));
     }
 
     private void Appear(SimCharacter who, System.Numerics.Vector3 at)
