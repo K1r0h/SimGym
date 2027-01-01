@@ -59,7 +59,7 @@ public class PingTests
         DebugBotControl.Enabled = false;
         fake.UserActions.Enabled = true;
         Body.ClassJob = PartyPresets.Standard[(int)PartyRole.MainTank].ClassJob;
-        config = new Configuration { Ping = PingSetting.Custom, CustomPingMs = pingMs };
+        config = new Configuration { Ping = PingSetting.Custom, CustomPingMs = pingMs, RealHealth = false };   // the borrowed action has a number of its own
         DalamudServices.Install(nameof(Plugin.Log), TraceLog.Create(() => 0f));
         DalamudServices.Install(nameof(Plugin.Config), config);
         game = new Game();

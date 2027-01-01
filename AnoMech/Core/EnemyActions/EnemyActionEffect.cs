@@ -197,9 +197,10 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
     {
         hpDeath = false;
         if (target is not ISimPartyMember) return false;
-        if (DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) is not > 0) return false;
-        if (!byNumber && DamageCheck.IsRuleKill(hit?.Vulns ?? vulns, hitSeverity, target)) return false;
-        var amount = (int)Math.Round(DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count) * (1f - DamageModel.Reductions(ctx.Caster, target, type)) * NumberRolls.Hit());
+        var unmitigated = DamageModel.Unmitigated(ctx.Action, target, ctx.Hits.Count, ctx.Hits.ToList().IndexOf(target));
+        if (unmitigated <= 0) return false;
+        if (!byNumber && !DamageModel.SurvivorsTakeIt(ctx.Action) && DamageCheck.IsRuleKill(hit?.Vulns ?? vulns, hitSeverity, target)) return false;
+        var amount = (int)Math.Round(unmitigated * (1f - DamageModel.Reductions(ctx.Caster, target, type)) * NumberRolls.Hit());
         if (hitSeverity.Kind == SeverityKind.Harmless) amount = 0;
         var standing = Mitigation.Absorbable(target);
         if (target.PredictHit(amount, standing.Sum(s => s.Amount)) is not { } hitResult) return false;

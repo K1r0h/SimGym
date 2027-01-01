@@ -42,6 +42,7 @@ public static class FruP2Damage
             },
             [ActionId.BrightHunger] = new Dictionary<int, RoleDamage>
             {
+                [2] = new(new HitDamage(17_100, 15_400, 9), new HitDamage(41_500, 31_150, 14), new HitDamage(43_450, 31_500, 30)),   // Darklit Dragonsong
                 [1] = new(new HitDamage(29_300, 26_800, 10), new HitDamage(42_400, 36_050, 21), new HitDamage(44_650, 39_600, 42)),
                 [4] = new(new HitDamage(28_600, 25_100, 17), new HitDamage(43_100, 38_000, 15), new HitDamage(44_950, 40_600, 39)),
             },

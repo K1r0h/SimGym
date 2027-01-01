@@ -82,5 +82,5 @@ public class FruP2HealthTests
 
     [Test]
     public void NoHitIsInTwoPhasesTables()
-        => Assert.That(() => DamageProfile.Join(FruP1Damage.Profile, FruP2Damage.Profile, FruP3Damage.Profile, FruP5Damage.Profile), Throws.Nothing);
+        => Assert.That(() => DamageProfile.Join(FruP1Damage.Profile, FruP2Damage.Profile, FruP3Damage.Profile, FruP4Damage.Profile, FruP5Damage.Profile), Throws.Nothing);
 }

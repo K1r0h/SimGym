@@ -43,6 +43,7 @@ public sealed class FruP4FullScenario : IScenario
             world.CallOffMechanics(stage.Usurper, stage.Oracle, stage.Wyrm, stage.Fragment, stage.Gaia, stage.Ryne);
         });
         interludes.Schedule();
+        FruP4Mitigation.Schedule(stage);
         world.Events.Add(Judging.None, FruP4DarklitDragonsong.PhaseStart, () =>
         {
             darklit = new FruP4DarklitDragonsong(stage, state.Darklit);

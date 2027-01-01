@@ -38,6 +38,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
         });
         darklit = new FruP4DarklitDragonsong(stage, state);
         darklit.Schedule();
+        FruP4Mitigation.Schedule(stage, FruP4DarklitDragonsong.PhaseStart, until: 80f);
         FruP4Interludes.ScheduleAutoAttacks(stage, FruP4DarklitDragonsong.PhaseStart);
     }
 

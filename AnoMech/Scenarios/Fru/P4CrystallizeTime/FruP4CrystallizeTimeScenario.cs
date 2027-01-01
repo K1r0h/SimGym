@@ -38,6 +38,7 @@ public sealed class FruP4CrystallizeTimeScenario : IScenario
         });
         crystallize = new FruP4CrystallizeTime(stage, state, ai);
         crystallize.Schedule();
+        FruP4Mitigation.Schedule(stage, FruP4CrystallizeTime.PhaseStart, until: 163f);
     }
 
     public void OnActionResolved(ActionResolved resolved) => crystallize?.OnActionResolved(resolved);

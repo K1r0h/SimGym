@@ -32,6 +32,12 @@ public sealed record DamageProfile
     // Hits that take everyone to their last HP, past shields and mitigation alike.
     public IReadOnlyList<uint> LeavesOneHp { get; init; } = [];
 
+    // Hits that go by how far forward someone stands, by action id.
+    public IReadOnlyDictionary<uint, PlacedDamage> Places { get; init; } = new Dictionary<uint, PlacedDamage>();
+
+    // Hits whose rules kill whoever fails, and whose number the others still take.
+    public IReadOnlyList<uint> SurvivorsTakeIt { get; init; } = [];
+
     // 0 when there is no number for it.
     public int Unmitigated(uint actionId, PartyRoleKind role, int count)
     {
@@ -48,8 +54,17 @@ public sealed record DamageProfile
         Hits = phases.SelectMany(p => p.Hits).ToDictionary(),
         Stacks = phases.SelectMany(p => p.Stacks).ToDictionary(),
         Ticks = phases.SelectMany(p => p.Ticks).ToDictionary(),
+        Places = phases.SelectMany(p => p.Places).ToDictionary(),
+        SurvivorsTakeIt = phases.SelectMany(p => p.SurvivorsTakeIt).ToArray(),
         LeavesOneHp = phases.SelectMany(p => p.LeavesOneHp).ToArray(),
     };
+}
+
+// ByPlace: front first, the last one for everyone behind. A tank who carries Vulnerability takes TankFactor times as much; the
+// rules kill anyone else who does.
+public sealed record PlacedDamage(IReadOnlyList<RoleDamage> ByPlace, ushort Vulnerability, float TankFactor)
+{
+    public RoleDamage At(int place) => ByPlace[System.Math.Min(place, ByPlace.Count - 1)];
 }
 
 // The role class the damage data groups players into.
