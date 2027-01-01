@@ -286,6 +286,8 @@ public class TeaP2BjCcScenarioTests
         var drift = 0f;
         Run(OffTank, 42f, p =>
         {
+            // Dead out there, the tank would lose it.
+            p.Game.GodMode = true;
             if (Robot(p, BNpcBaseId.CruiseChaser) is not { } cruiseChaser) return;
             var at = Flat(cruiseChaser.Position);
             if (p.Crossed(29.4f)) fromCentre = at.Length();
