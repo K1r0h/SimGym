@@ -142,7 +142,10 @@ public sealed record MenuView
         };
     }
 
-    // The category's expansions, oldest first as in the game, with their fights. lockedTo: a stay shows its own fight alone,
+    // From this many fights on, a category sorts them under their expansions. Fewer are just a list, oldest first.
+    public const int FightsToSort = 6;
+
+    // The category's fights. lockedTo: a stay shows its own fight alone,
     // unfolded. What Start would run stays in sight, whatever is folded above it.
     private static List<MenuRow> RowsOf(MenuModel model, DutyCategory category, IZone? lockedTo)
     {
@@ -150,32 +153,33 @@ public sealed record MenuView
         // A selected fight the menu doesn't offer shows as well.
         var selected = model.Scenario?.Phase.Zone;
         var zones = lockedTo is { } only ? [only] : model.Zones.Append(selected).OfType<IZone>().Distinct().Where(zone => zone.Category == category).ToList();
+        var sorted = zones.Count >= FightsToSort;
         foreach (var fights in zones.GroupBy(zone => zone.Expansion).OrderBy(group => group.Key))
         {
-            var open = lockedTo != null || model.IsExpansionOpen(category, fights.Key);
-            rows.Add(new(MenuRowKind.Expansion, fights.Key.ToString(), $"Lv. {fights.Key.Level()}", 0, null, null, open) { Expansion = fights.Key });
+            var open = !sorted || model.IsExpansionOpen(category, fights.Key);
+            if (sorted) rows.Add(new(MenuRowKind.Expansion, fights.Key.ToString(), $"Lv. {fights.Key.Level()}", 0, null, null, open) { Expansion = fights.Key });
             foreach (var zone in fights)
             {
                 var unfolded = lockedTo != null || model.OpenZone == zone;
-                if (open) rows.Add(new(MenuRowKind.Fight, zone.Name, "", 1, null, null, unfolded) { Zone = zone });
-                var inside = FightRows(model, zone);
+                if (open) rows.Add(new(MenuRowKind.Fight, zone.Name, "", sorted ? 1 : 0, null, null, unfolded) { Zone = zone });
+                var inside = FightRows(model, zone, sorted ? 2 : 1);
                 rows.AddRange(open && unfolded ? inside : inside.Where(row => row.Scenario != null && row.Scenario == model.Scenario));
             }
         }
         return rows;
     }
 
-    private static List<MenuRow> FightRows(MenuModel model, IZone zone)
+    private static List<MenuRow> FightRows(MenuModel model, IZone zone, int depth)
     {
         var menu = model.MenuOf(zone);
-        var rows = menu.Flat.Select(entry => RowOf(entry, 2)).ToList();
+        var rows = menu.Flat.Select(entry => RowOf(entry, depth)).ToList();
         foreach (var phase in menu.Phases)
         {
             var open = model.IsFolderOpen(phase.Key);
             var folder = phase.Mechanics.Count > 0 ? phase.Key : null;
-            rows.Add(new(MenuRowKind.Phase, phase.Title, CountOf(phase.Mechanics.Count), 2, phase.Full?.Scenario, folder, open));
+            rows.Add(new(MenuRowKind.Phase, phase.Title, CountOf(phase.Mechanics.Count), depth, phase.Full?.Scenario, folder, open));
             // A closed folder still shows the selected mechanic, so what Start would run is never hidden.
-            rows.AddRange(phase.Mechanics.Where(entry => open || entry.Scenario == model.Scenario).Select(entry => RowOf(entry, 3)));
+            rows.AddRange(phase.Mechanics.Where(entry => open || entry.Scenario == model.Scenario).Select(entry => RowOf(entry, depth + 1)));
         }
         return rows;
     }
