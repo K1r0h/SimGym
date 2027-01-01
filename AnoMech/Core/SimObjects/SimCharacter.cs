@@ -5,6 +5,7 @@ using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Motion;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.UserActions;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
@@ -414,7 +415,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
         get
         {
             if (!RealHealthOn) return null;
-            if (health is null && Proxy is { Exists: true, MaxHealth: > 0 } chara) health = new HealthState(chara.MaxHealth, chara.Health);
+            if (health is null && Proxy is { Exists: true, MaxHealth: > 0 } chara)
+            {
+                // The player's own actor keeps its unsynced HP, in an inn: a synced duty's pool stands in for it.
+                var max = this is ISimPartyMember { Role: var role } && Plugin.Game?.World.DutyLevel == DoppelHealth.Level80 ? DoppelHealth.MaxHealthFor(role, DoppelHealth.Level80) : chara.MaxHealth;
+                health = new HealthState(max, chara.MaxHealth == max ? chara.Health : max);
+            }
             return health;
         }
     }

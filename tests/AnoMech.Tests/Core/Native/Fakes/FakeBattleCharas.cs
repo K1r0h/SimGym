@@ -193,7 +193,7 @@ internal sealed class FakeBattleCharas : IBattleCharas
         entityId = DoppelEntityIdBase + (uint)slot;
         Timeline.Add("spawn_doppel", entityId, preset.Name, preset.ClassJob.ToString(), "ClassJob", position: placement.Position,
             rotation: placement.Rotation);
-        var maxHealth = Plugin.Config.RealHealth ? DoppelHealth.MaxHealthFor(preset.ClassJob) : DoppelMaxHealth;
+        var maxHealth = Plugin.Config.RealHealth ? DoppelHealth.MaxHealthFor(preset.ClassJob, level) : DoppelMaxHealth;
         Place(slot, new FakeCharacter(entityId, preset.Name)
         {
             ClassJob = preset.ClassJob,

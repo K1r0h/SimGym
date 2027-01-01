@@ -157,7 +157,7 @@ public sealed class TeaP2BjCcScenario : IScenario
         world.Events.Add(2.00f, JKick);
         world.Events.Add(5.07f, RobotsTurnTargetable);
         for (var t = 10.17f; t < RobotsLeave; t += AutoEvery)
-            world.Events.Add(t, Autos);
+            if (!HoldsAutos(t)) world.Events.Add(t, Autos);
 
         world.Events.Add(10.19f, () => CastBy(Robot.CruiseChaser, TeaActions.Whirlwind));
         world.Events.Add(13.19f, () => CastBy(Robot.BruteJustice, TeaActions.JudgmentNisi));
@@ -269,6 +269,8 @@ public sealed class TeaP2BjCcScenario : IScenario
             Leave(Robot.BruteJustice);
             Leave(Robot.CruiseChaser);
         });
+        TeaP2Mitigation.Schedule(world, () => bruteJustice, () => cruiseChaser,
+            () => TankOf(Robot.BruteJustice), () => party.Get(OffTank) is { } ot && ot.IsAlive() ? ot : null);
     }
 
     // P2's music starts with J Kick.
@@ -368,6 +370,10 @@ public sealed class TeaP2BjCcScenario : IScenario
         boss.SetTarget(tank, follow: false);
         boss.Follow(tank, BossSpeed, RobotReach);
     }
+
+    // Nobody swings until a Photon's 1 HP can be healed: 6.6 s after the first and 9.6 s after the tanks', in all 24 kills.
+    // From a swing's own 0.8 s before it, which would land after it.
+    private static bool HoldsAutos(float time) => time is > 37.9f and < 45.3f or > 142.8f and < 153.2f;
 
     // Cruise Chaser holds off while invincible.
     private void Autos()

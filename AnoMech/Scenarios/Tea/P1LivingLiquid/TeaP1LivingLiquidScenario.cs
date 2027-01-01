@@ -236,6 +236,8 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         });
         world.Events.Add(137.61f, () => DespawnTornadoes(secondRages));
         world.Events.Add(139.51f, () => DespawnVoidzones(secondVoidzones));
+        TeaP1Mitigation.Schedule(world, () => state.Objects.LivingLiquid, () => state.Objects.LiquidHand,
+            () => LivingOrNext(livingLiquidTank), () => LivingOrNext(liquidHandTank));
     }
 
     // Throttle kills as it runs out; an Esuna takes it off with time left.

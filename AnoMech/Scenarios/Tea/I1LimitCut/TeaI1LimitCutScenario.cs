@@ -82,6 +82,7 @@ public sealed class TeaI1LimitCutScenario : IMultiplayerReplayable
         limitCut.HitAt(Pairs[3].Charge, number: 8);
 
         limitCut.EndAt(31.09f);
+        TeaI1Mitigation.Schedule(world, () => state.Objects.CruiseChaser, until: HandsOver ? 30.2f : float.PositiveInfinity);
         if (HandsOver)
         {
             world.Events.Add(32.2f, () =>

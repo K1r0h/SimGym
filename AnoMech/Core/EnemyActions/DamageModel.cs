@@ -46,7 +46,8 @@ internal static class DamageModel
     public static bool DecidesFor(EnemyAction action, SimCharacter target, VulnSpec spec, Severity severity, SimParty party, int count)
         => Active && DamageCheck.IsTank(target)
            && (severity.Kind == SeverityKind.TankBuster || severity.MinMitigation > 0f)
-           && (spec.Vulnerabilities.All(v => v.RequiredMitigation is not null || !target.HasStatus(v.StatusId)) || Profile?.Places.ContainsKey(action.ActionId) == true)
+           && (spec.Vulnerabilities.All(v => v.RequiredMitigation is not null || !target.HasStatus(v.StatusId)) || Profile?.Places.ContainsKey(action.ActionId) == true
+               || Profile?.Vulnerable.ContainsKey(action.ActionId) == true)
            && (party.IsBotDriven(target) || Mitigation.Required)
            && Unmitigated(action, target, count) > 0;
 
@@ -68,7 +69,11 @@ internal static class DamageModel
 
     // The profile's unmitigated hit for this action and target, 0 when the profile has none.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count)
-        => Profile?.Unmitigated(action.ActionId, KindOf(target), count) ?? 0;
+    {
+        if (Profile is not { } profile) return 0;
+        var amount = profile.Unmitigated(action.ActionId, KindOf(target), count);
+        return profile.Vulnerable.TryGetValue(action.ActionId, out var more) && target.HasStatus(more.StatusId) ? (int)(amount * more.Factor) : amount;
+    }
 
     // The same for a hit that also goes by the target's place in it, front first.
     public static int Unmitigated(EnemyAction action, SimCharacter target, int count, int place)

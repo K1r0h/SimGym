@@ -148,7 +148,7 @@ internal static class HealTicker
                 TickDamage(holder.Who);
                 if (!holder.Who.IsAlive()) break;
                 var amount = holder.Who.ActiveStatuses.Sum(s => HealOverTimeTable.ByStatusId.GetValueOrDefault(s.StatusId));
-                if (amount > 0) HealModel.Give(holder.Who, amount, 0, null);
+                if (amount > 0) HealModel.Give(holder.Who, (int)(amount * HealModel.LevelFactor), 0, null);
             }
         }
     }

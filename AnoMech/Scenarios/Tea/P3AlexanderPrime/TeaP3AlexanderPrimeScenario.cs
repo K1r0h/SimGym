@@ -407,6 +407,9 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         ScheduleDowns();
 
         if (practice.Start > 0f) world.Events.Advance(practice.Start);
+        TeaP3Mitigation.Schedule(world, () => alexanderPrime, () => LivingOrNext(alexanderPrimeTank),
+            () => Living(PartyRole.OffTank),
+            startsAt: practice.Start, until: TeaP3AlexanderPrimePractice.RunEnd(state.Practice));
     }
 
     // A wormhole nobody soaks goes off on everyone.
@@ -1258,6 +1261,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         const float success = AlexanderPrimeDownAt + SuccessAfterDown;
         AfterPhaseAt(AlexanderPrimeDownAt, AlexanderPrimeGoesDown);
         AfterPhaseAt(success, () => alexanderPrime?.Cast(TeaActions.DivineJudgmentSuccess));
+        AfterPhaseAt(success, () => TeaP3Mitigation.BeforeDivineJudgment(world));
         AfterPhaseAt(success + EndAfterSuccess, AlexanderPrimeVanishes);
         AfterPhaseAt(success + 0.75f, () => countdown?.Cast(TeaActions.DivineJudgmentCountdown, Vector3.Zero));
         foreach (var (after, line, ms) in CountdownLines)

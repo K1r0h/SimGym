@@ -9,6 +9,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Multiplayer;
+using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using static AnoMech.Scenarios.Tea.TeaConstants;
 
 namespace AnoMech.Scenarios.Tea.P3Wormhole;
@@ -150,6 +151,8 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         world.Events.Add(49.99f, AlexanderPrimeAppears);
         world.Events.Add(50.44f, ResolveEnumerations);
         world.Events.Add(50.58f, FaceTank);
+        TeaP3Mitigation.Schedule(world, () => alexanderPrime, () => LivingOrNext(PartyRole.OffTank),
+            () => Living(PartyRole.OffTank), startsAt: 115.20f, until: 165.80f);
     }
 
     // A wormhole nobody soaks goes off on everyone.

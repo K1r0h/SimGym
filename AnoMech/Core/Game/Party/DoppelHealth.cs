@@ -12,12 +12,19 @@ public static class DoppelHealth
     public const uint HealerMaxHealth = 146_000;
     public const uint DpsMaxHealth = 162_000;
 
-    public static uint MaxHealthFor(PartyRole role) => role switch
+    // The same synced to level 80, from 8 TEA kills: within 1% for everyone but the lightest jobs.
+    public const byte Level80 = 80;
+    public const uint TankMaxHealth80 = 46_400;
+    public const uint HealerMaxHealth80 = 29_350;
+    public const uint DpsMaxHealth80 = 32_200;
+
+    // UNVERIFIED for duties synced to 70 and 90, which nothing was read for: they get level 100's.
+    public static uint MaxHealthFor(PartyRole role, byte level = 100) => role switch
     {
-        PartyRole.MainTank or PartyRole.OffTank => TankMaxHealth,
-        PartyRole.RegenHealer or PartyRole.ShieldHealer => HealerMaxHealth,
-        _ => DpsMaxHealth,
+        PartyRole.MainTank or PartyRole.OffTank => level == Level80 ? TankMaxHealth80 : TankMaxHealth,
+        PartyRole.RegenHealer or PartyRole.ShieldHealer => level == Level80 ? HealerMaxHealth80 : HealerMaxHealth,
+        _ => level == Level80 ? DpsMaxHealth80 : DpsMaxHealth,
     };
 
-    public static uint MaxHealthFor(uint classJob) => MaxHealthFor(PartyPresets.SkipRoleForJob(classJob));
+    public static uint MaxHealthFor(uint classJob, byte level = 100) => MaxHealthFor(PartyPresets.SkipRoleForJob(classJob), level);
 }

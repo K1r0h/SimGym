@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
@@ -78,6 +79,10 @@ public sealed class TeaZone : IZone
         world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));
         world.BotHabits.FaceBoss = true;
         world.BotAttacks.Enabled = true;
+        world.Health.Profile = DamageProfile.Join(
+            TeaP1Damage.Profile, TeaI1Damage.Profile, TeaP2Damage.Profile,
+            TeaI2Damage.Profile, TeaP3Damage.Profile, TeaP4Damage.Profile);
+        world.HealerBot.Enabled = world.Health.Enabled;
         for (var i = 0; i < ArenaStates.Length; i++)
         {
             var state = ArenaStates[i];

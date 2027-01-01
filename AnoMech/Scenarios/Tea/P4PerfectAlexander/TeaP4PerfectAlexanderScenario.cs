@@ -371,6 +371,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         });
 
         if (practice.Start > 0f) world.Events.Advance(practice.Start);
+        TeaP4Mitigation.Schedule(world, () => perfectAlexander, () => TankMember,
+            startsAt: practice.Start, until: TeaP4PerfectAlexanderPractice.RunEnd(state.Practice));
     }
 
     // A stack taken alone sets off Faithlessness.

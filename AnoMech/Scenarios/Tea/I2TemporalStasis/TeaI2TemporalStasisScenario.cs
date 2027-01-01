@@ -121,6 +121,7 @@ public sealed class TeaI2TemporalStasisScenario : IScenario
             }
             foreach (var boss in new[] { alexanderPrime, bruteJustice, cruiseChaser }) boss?.Despawn();
         });
+        TeaI2Mitigation.Schedule(world, () => alexanderPrime, until: HandsOver ? 25.5f : float.PositiveInfinity);
     }
 
     // Temporal Stasis' end brings the time-stop track; time moving again brings P3's.

@@ -13,6 +13,10 @@ internal static class HealModel
     public const float OtherHpPerPotency = 43.5f;
     private const float RedMageHpPerPotency = 38.5f;
 
+    // Level 80 against 100: 12.65 HP a potency for healers and about 9.7 for the rest, from the plain heals of 8 TEA kills.
+    private const float AtLevel80 = 12.65f / HealerHpPerPotency;
+    public static float LevelFactor => Plugin.Game?.World.DutyLevel == Game.Party.DoppelHealth.Level80 ? AtLevel80 : 1f;
+
     private const ushort Rampart = 1191, ThrillOfBattle = 87;
 
     public static int Amount(float potency, SimCharacter caster) => (int)(potency * ((JobId)((caster as ISimPartyMember)?.ClassJob ?? 0) switch
@@ -20,7 +24,7 @@ internal static class HealModel
         JobId.WhiteMage or JobId.Scholar or JobId.Astrologian or JobId.Sage => HealerHpPerPotency,
         JobId.RedMage => RedMageHpPerPotency,
         _ => OtherHpPerPotency,
-    }));
+    }) * LevelFactor);
 
     // Heals the holder by what they get out of it: all of it shows, over the max or not. rolls: not for a share of max HP or
     // of damage dealt.

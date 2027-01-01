@@ -35,6 +35,9 @@ public sealed record DamageProfile
     // Hits that go by how far forward someone stands, by action id.
     public IReadOnlyDictionary<uint, PlacedDamage> Places { get; init; } = new Dictionary<uint, PlacedDamage>();
 
+    // Hits a debuff makes bigger, by action id: the number in Hits is the one without it.
+    public IReadOnlyDictionary<uint, VulnerableDamage> Vulnerable { get; init; } = new Dictionary<uint, VulnerableDamage>();
+
     // Hits whose rules kill whoever fails, and whose number the others still take.
     public IReadOnlyList<uint> SurvivorsTakeIt { get; init; } = [];
 
@@ -55,6 +58,7 @@ public sealed record DamageProfile
         Stacks = phases.SelectMany(p => p.Stacks).ToDictionary(),
         Ticks = phases.SelectMany(p => p.Ticks).ToDictionary(),
         Places = phases.SelectMany(p => p.Places).ToDictionary(),
+        Vulnerable = phases.SelectMany(p => p.Vulnerable).ToDictionary(),
         SurvivorsTakeIt = phases.SelectMany(p => p.SurvivorsTakeIt).ToArray(),
         LeavesOneHp = phases.SelectMany(p => p.LeavesOneHp).ToArray(),
     };
@@ -66,6 +70,9 @@ public sealed record PlacedDamage(IReadOnlyList<RoleDamage> ByPlace, ushort Vuln
 {
     public RoleDamage At(int place) => ByPlace[System.Math.Min(place, ByPlace.Count - 1)];
 }
+
+// Who holds the status takes Factor times as much.
+public readonly record struct VulnerableDamage(ushort StatusId, float Factor);
 
 // The role class the damage data groups players into.
 public enum PartyRoleKind : byte
