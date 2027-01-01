@@ -40,6 +40,14 @@ public class MenuModelTests
     }
 
     [Test]
+    public void ASelectionSavedAsFullPullStillComesBack()
+    {
+        config.LastSelectedScenario = "Futures Rewritten — Full pull";
+        model.Restore();
+        Assert.That(model.Scenario?.FullName(), Is.EqualTo("Futures Rewritten — Duty Completion"));
+    }
+
+    [Test]
     public void AnUnknownSavedSelectionLeavesNothingSelected()
     {
         config.LastSelectedScenario = "gone";

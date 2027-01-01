@@ -292,7 +292,7 @@ public class ScenarioChainTests
         {
             Assert.That(chain.StartPhase, Is.SameAs(FruZone.P2));
             Assert.That(chain.Phase, Is.SameAs(FruZone.FullPull));
-            Assert.That(chain.FullName(), Is.EqualTo("Futures Rewritten — Full pull"));
+            Assert.That(chain.FullName(), Is.EqualTo("Futures Rewritten — Duty Completion"));
         });
     }
 }

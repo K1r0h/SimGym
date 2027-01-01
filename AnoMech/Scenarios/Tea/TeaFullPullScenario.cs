@@ -8,7 +8,7 @@ using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 namespace AnoMech.Scenarios.Tea;
 
 // Each leg follows on what it shares with the one before: Living Liquid's death, J Kick, the robots leaving, Alexander Prime's return.
-public sealed class TeaFullPullScenario() : ScenarioChain("Full pull", TeaZone.FullPull,
+public sealed class TeaFullPullScenario() : ScenarioChain("Duty Completion", TeaZone.FullPull,
     new ChainLeg("Phase 1", new TeaP1LivingLiquidScenario()),
     new ChainLeg("Limit Cut", new TeaI1LimitCutScenario { HandsOver = true }, ArrivesAt: 136.35f, StartsAt: 136.35f, MusicPlaysOn: true),
     new ChainLeg("Phase 2", new TeaP2BjCcScenario(), ArrivesAt: 30.26f, StartsAt: 30.26f, MusicPlaysOn: true),

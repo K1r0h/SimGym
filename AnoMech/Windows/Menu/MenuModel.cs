@@ -100,7 +100,9 @@ public sealed class MenuModel
     public void Restore()
     {
         if (string.IsNullOrEmpty(config.LastSelectedScenario)) return;
-        if (catalog.Scenarios.FirstOrDefault(s => string.Equals(s.FullName(), config.LastSelectedScenario, StringComparison.Ordinal)) is { } scenario)
+        // What Duty Completion was called before.
+        var last = config.LastSelectedScenario.Replace("— Full pull", "— Duty Completion", StringComparison.Ordinal);
+        if (catalog.Scenarios.FirstOrDefault(s => string.Equals(s.FullName(), last, StringComparison.Ordinal)) is { } scenario)
         {
             if (Zones.Contains(scenario.Phase.Zone)) Select(scenario, persist: false);
         }
