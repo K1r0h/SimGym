@@ -39,7 +39,13 @@ internal static class ActionTargets
             case CastType.SingleTarget:
                 return enemies.Where(e => (ulong)e.GameObjectId == ctx.TargetId).ToList();
             case CastType.Circle:
-                return enemies.Where(e => InRange(ctx.Caster, e, action.EffectRange)).ToList();
+                if (action.CanTargetSelf) return enemies.Where(e => InRange(ctx.Caster, e, action.EffectRange)).ToList();
+                // Around the one it was aimed at, not around the caster (High Thunder II).
+                return enemies.FirstOrDefault(e => (ulong)e.GameObjectId == ctx.TargetId) is { } aimedAt
+                    ? enemies.Where(e => InRange(aimedAt.Position, e, action.EffectRange)).ToList() : [];
+            // UNVERIFIED: only the one it was aimed at, not the others in the cone (Bioblaster).
+            case CastType.Cone2:
+                return enemies.Where(e => (ulong)e.GameObjectId == ctx.TargetId).ToList();
             default:
                 Plugin.Log.Warning($"ActionTargets: action {ctx.ActionId} has unsupported CastType {action.CastType}; no enemy hit");
                 return [];

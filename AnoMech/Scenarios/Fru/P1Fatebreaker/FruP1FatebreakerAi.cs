@@ -180,7 +180,7 @@ public sealed class FruP1FatebreakerAi(FruP1Parts parts, float startsAt, bool lp
         _ when lpdu => LpduSpreadSpot(role),
         PartyRole.MainTank or PartyRole.OffTank => Spot(SafeOctant(role), InnerSpreadRadius),
         PartyRole.RegenHealer or PartyRole.ShieldHealer => Spot(SafeOctant(role), OuterSpreadRadius),
-        PartyRole.MeleeDpsA or PartyRole.CasterDps => Spot(SafeOctant(role) + FlankSpreadOctants, OuterSpreadRadius),
+        PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => Spot(SafeOctant(role) + FlankSpreadOctants, OuterSpreadRadius),
         _ => Spot(SafeOctant(role) - FlankSpreadOctants, OuterSpreadRadius),
     };
 

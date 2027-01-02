@@ -95,6 +95,26 @@ public class SupportActionTests
     private void Hit(SimCharacter who, uint action = 40000)
         => StatusReactions.Hit(who, who.ActiveStatuses, action);
 
+    [TestCase(36986u, 36987u, (ushort)3871, (ushort)3872, TestName = "High Thunder II takes High Thunder's place")]
+    [TestCase(24314u, 37032u, (ushort)2616, (ushort)3897, TestName = "Eukrasian Dyskrasia takes Eukrasian Dosis III's place")]
+    public void TheNewerDotReplacesTheOlder(uint first, uint second, ushort older, ushort newer)
+    {
+        Press(first, Boss);
+        Press(second, Boss);
+        Assert.That(Left(Boss, older), Is.LessThan(0f));
+        Assert.That(Left(Boss, newer), Is.GreaterThan(20f));
+    }
+
+    [Test]
+    public void IronJawsRefreshesOnlyWhatIsThere()
+    {
+        Press(7406, Boss);
+        Wait(10f);
+        Press(3560, Boss);
+        Assert.That(Left(Boss, 1200), Is.EqualTo(45f).Within(0.5f));
+        Assert.That(Left(Boss, 1201), Is.LessThan(0f));
+    }
+
     private static float Left(SimCharacter who, ushort status) => who.FindStatus(status)?.RemainingTime ?? -1f;
 
     private static object[] Row(string name, uint action, To to, params (ushort Status, float Seconds)[] gives) => [name, action, to, gives];
@@ -114,6 +134,13 @@ public class SupportActionTests
         Row("Superbolide", 16152, To.Self, (1836, 10f)), Row("Great Nebula", 36935, To.Self, (3838, 15f)), Row("Camouflage", 16140, To.Self, (1832, 20f)),
         Row("Heart of Corundum", 25758, To.Target, (2683, 8f), (2684, 4f), (2685, 20f)), Row("Heart of Light", 16160, To.Party, (1839, 15f)),
         Row("Aurora", 16151, To.Target, (1835, 18f)),
+        // Damage over time, which only Bard's showed on the boss (player ticket 275175)
+        Row("Circle of Scorn", 23, To.Enemy, (248, 15f)), Row("Sonic Break", 16153, To.Enemy, (1837, 30f)), Row("Bow Shock", 16159, To.Enemy, (1838, 15f)),
+        Row("Dia", 16532, To.Enemy, (1871, 30f)), Row("Biolysis", 16540, To.Enemy, (1895, 30f)), Row("Baneful Impaction", 37012, To.Enemy, (3883, 15f)),
+        Row("Combust III", 16554, To.Enemy, (1881, 30f)), Row("Eukrasian Dosis III", 24314, To.Enemy, (2616, 30f)), Row("Eukrasian Dosis II", 24308, To.Enemy, (2615, 30f)),
+        Row("Eukrasian Dyskrasia", 37032, To.Enemy, (3897, 30f)), Row("Higanbana", 7489, To.Enemy, (1228, 60f)), Row("Chaotic Spring", 25772, To.Enemy, (2719, 24f)),
+        Row("Chaos Thrust", 88, To.Enemy, (118, 24f)), Row("Bioblaster", 16499, To.Enemy, (1866, 15f)), Row("High Thunder", 36986, To.Enemy, (3871, 30f)),
+        Row("High Thunder II", 36987, To.Enemy, (3872, 24f)), Row("Thunder III", 153, To.Enemy, (163, 27f)), Row("Thunder IV", 7420, To.Enemy, (1210, 21f)),
         // White Mage
         Row("Plenary Indulgence", 7433, To.Party, (1219, 10f)), Row("Divine Benison", 7432, To.Target, (1218, 15f)), Row("Aquaveil", 25861, To.Target, (2708, 8f)),
         Row("Divine Caress", 37011, To.Party, (3903, 10f)), Row("Regen", 137, To.Target, (158, 18f)), Row("Medica III", 37010, To.Party, (3880, 15f)),

@@ -493,7 +493,7 @@ internal static unsafe class JobActions
         [7488]  = [Status(3852, 30f), Gauge(SamMeditation, 1)], [7487] = [Status(4216, 30f), Gauge(SamMeditation, 1)], [36965] = [Status(4217, 30f), Gauge(SamMeditation, 1)], [36966] = [Status(4218, 30f), Gauge(SamMeditation, 1)],
         [7498]  = [Give(Self, 1232, 4f, then: TakesOne)], [36962] = [Give(Self, 3853, 4f, then: TakesOne)],   // Third Eye / Tengentsu
         [7497]  = [Status(HeldActionHandler.Meditate, 15f, 5176)],   // Meditate; ticks and ends in HeldActionHandler
-        [7489]  = [Gauge(SamMeditation, 1)], [25781] = [Gauge(SamMeditation, 1)], // Higanbana / Ogi Namikiri → +1 Meditation
+        [7489]  = [Gauge(SamMeditation, 1), EnemyStatus(1228, 60f)], [25781] = [Gauge(SamMeditation, 1)], // Higanbana / Ogi Namikiri → +1 Meditation
 
         // MCH — max-level (Heated) ids; combo prereqs upgrade, resolved via PlayerCombo
         [7411]  = [Gauge(MchHeat, 5)],                                 // Heated Split Shot
@@ -664,7 +664,18 @@ internal static unsafe class JobActions
 
         // BRD
         [16495] = [Random(0.35f, Status(3861, 30f))],     // Burst Shot → Hawk's Eye (35%)
-        [3560]  = [Random(0.35f, Status(3861, 30f))],     // Iron Jaws → Hawk's Eye (35%)
+        // Every other job's damage over time, as the boss shows it; the damage itself is in ActionDamage.
+        [23]    = [EnemyStatus(248, 15f)],    // Circle of Scorn
+        [16153] = [EnemyStatus(1837, 30f)], [16159] = [EnemyStatus(1838, 15f)],   // Sonic Break, Bow Shock
+        [16532] = [EnemyStatus(1871, 30f)],   // Dia
+        [16540] = [EnemyStatus(1895, 30f)], [37012] = [EnemyStatus(3883, 15f)],   // Biolysis, Baneful Impaction
+        [16554] = [EnemyStatus(1881, 30f)],   // Combust III
+        [88]    = [EnemyStatus(118, 24f)], [25772] = [EnemyStatus(2719, 24f)],    // Chaos Thrust, Chaotic Spring
+        [16499] = [EnemyStatus(1866, 15f)],   // Bioblaster
+        // One Thunder at a time, and one Eukrasian spell (below): the newer takes the older's place.
+        [153]   = [EnemyStatus(163, 27f, replaces: 1210)], [7420] = [EnemyStatus(1210, 21f, replaces: 163)],       // Thunder III / IV
+        [36986] = [EnemyStatus(3871, 30f, replaces: 3872)], [36987] = [EnemyStatus(3872, 24f, replaces: 3871)],   // High Thunder / II
+        [3560]  = [EnemyStatus(1200, 45f, onlyRefreshes: true), EnemyStatus(1201, 45f, onlyRefreshes: true), Random(0.35f, Status(3861, 30f))],     // Iron Jaws → Hawk's Eye (35%)
         [7406]  = [EnemyStatus(1200, 45f), Random(0.35f, Status(3861, 30f))],   // Caustic Bite (+ Hawk's Eye 35%)
         [7407]  = [EnemyStatus(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
         [100]   = [EnemyStatus(124, 45f)], [113] = [EnemyStatus(129, 45f)],      // Venomous Bite / Windbite
@@ -751,9 +762,9 @@ internal static unsafe class JobActions
         [24291] = [Give(Target, 2607, 30f, then: Stings), Gauge(SgeEukrasia, -1)],               // Eukrasian Diagnosis
         [24292] = [Give(Target, 2609, 30f, then: Stings), Gauge(SgeEukrasia, -1)],               // Eukrasian Prognosis
         [24293] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis
-        [24308] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis II
-        [24314] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis III
-        [37032] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dyskrasia
+        [24308] = [Gauge(SgeEukrasia, -1), EnemyStatus(2615, 30f)],               // Eukrasian Dosis II
+        [24314] = [Gauge(SgeEukrasia, -1), EnemyStatus(2616, 30f, replaces: 3897)],               // Eukrasian Dosis III
+        [37032] = [Gauge(SgeEukrasia, -1), EnemyStatus(3897, 30f, replaces: 2616)],               // Eukrasian Dyskrasia
         [37034] = [Give(Target, 2609, 30f, then: Stings), Gauge(SgeEukrasia, -1)],               // Eukrasian Prognosis II
         [24284] = [Heal(Target, 450f)],                   // Diagnosis
         [24286] = [Heal(Party(30f), 300f)],               // Prognosis
@@ -1078,7 +1089,8 @@ internal static unsafe class JobActions
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);
     private static IActionEffect LimitBreakStatus(ushort statusId, float duration) => new LimitBreakStatusEffect(statusId, duration);
     private static IActionEffect TargetStatus(ushort statusId, float duration, ushort? statusParam = null) => new TargetStatusEffect(statusId, duration, statusParam);
-    private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null) => new EnemyStatusEffect(statusId, duration, statusParam);
+    private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null, ushort replaces = 0, bool onlyRefreshes = false)
+        => new EnemyStatusEffect(statusId, duration, statusParam, replaces, onlyRefreshes);
     private static IActionEffect While(ushort statusId, bool spend, IActionEffect[] held, params IActionEffect[] otherwise) => new HoldingEffect(statusId, spend, held, otherwise);
     private static IActionEffect Meikyo(params IActionEffect[] inner) => new MeikyoEffect(inner);
     private static IActionEffect Dispel() => new DispelEffect();

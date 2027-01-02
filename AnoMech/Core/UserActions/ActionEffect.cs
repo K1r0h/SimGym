@@ -186,13 +186,18 @@ internal sealed class LimitBreakStatusEffect(ushort statusId, float duration) : 
     }
 }
 
-// Leaf: debuff the enemies the action hits (Reprisal).
-internal sealed class EnemyStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
+// Leaf: debuff the enemies the action hits (Reprisal), in place of another (one Thunder at a time), or only where it
+// already is (Iron Jaws).
+internal sealed class EnemyStatusEffect(ushort statusId, float duration, ushort? statusParam = null, ushort replaces = 0, bool onlyRefreshes = false) : IActionEffect
 {
     public void Apply(ActionContext ctx) => ctx.OnServer(() =>
     {
         foreach (var enemy in ActionTargets.Hostile(ctx))
+        {
+            if (onlyRefreshes && !enemy.HasStatus(statusId)) continue;
+            if (replaces != 0) enemy.RemoveStatus(replaces);
             ctx.Grant(enemy, statusId, duration, statusParam);
+        }
     });
 }
 
