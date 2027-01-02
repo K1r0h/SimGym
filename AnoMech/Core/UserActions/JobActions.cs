@@ -641,7 +641,7 @@ internal static unsafe class JobActions
         [3540]  = [TargetStatus(1362, 30f)],                 // Divine Veil
         [7382]  = [Intervention()],                         // Intervention (+ Knight's Resolve + Knight's Benediction)
         [PassageOfArms] = [new LateStatusEffect(PassageOfArmsStatus, 18f, PassageOfArmsDelay, 0x1444)],   // param = the wings; ends and covers the party in HeldActionHandler
-        [27]    = [Status(80, 12f), TargetStatus(81, 12f)],  // Cover; UNVERIFIED: the ids, by their sheet names, and nobody's hits move over yet
+        [27]    = [Status(80, 12f), TargetStatus(81, 12f)],  // Cover, see Cover.cs
         [3542]  = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
         [25746] = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Holy Sheltron
 

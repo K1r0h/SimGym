@@ -57,6 +57,5 @@ and greyed-out buttons.
 Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart ✅, Reprisal ✅ (on the enemies in range). Low Blow, Interject — ➖. Arm's Length ✅ against knockbacks it works on.
 
 ## Not simulated
-- **Walking Dead** asks for no healing.
 - **Delirium route encoding** (`DrkDeliriumStep`) unconfirmed in-game.
 - **Gauge HUD timer** of Living Shadow isn't written.

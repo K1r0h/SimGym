@@ -84,14 +84,16 @@ public sealed class EnemyActionContext
     // A profiled hit's number, worked out now and landed on the sim's HP at impact. `amount` is the whole
     // hit as it stands now (shields and HP together), `shields` the buckets standing when it was worked
     // out, which are the only ones it can soak from at impact, and `lethal` whether it was worked out to
-    // empty the HP: death is decided when it lands, not now.
-    public void Hit(SimCharacter who, uint amount, DamageType type, IReadOnlyList<(SimStatus Status, int Amount)>? shields = null, bool lethal = false)
+    // empty the HP: death is decided when it lands, not now. `another`: on top of the one before (Cover), shown as one number.
+    public void Hit(SimCharacter who, uint amount, DamageType type, IReadOnlyList<(SimStatus Status, int Amount)>? shields = null, bool lethal = false, bool another = false)
     {
         var outcome = Outcome(who);
-        outcome.Damage = (amount, type);
+        outcome.Damage = (another && outcome.Damage is { } before ? before.Amount + amount : amount, type);
         outcome.PendingHits.Add((who, (int)Math.Min(amount, int.MaxValue), shields ?? [], lethal));
         if (lethal) outcome.HpDeath = true;
     }
+
+    internal bool TookAHit(SimCharacter who) => outcomes.TryGetValue(who, out var outcome) && outcome.DamageApplied;
 
     // Decided now; moves the character after `delay` (null = TimingSpec.ImpactDelay), unless it died
     // meanwhile. knockbackRow goes into the ActionEffect; null for a push with no Knockback sheet

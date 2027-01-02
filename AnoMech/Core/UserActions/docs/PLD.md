@@ -18,7 +18,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Sheltron | 3542 | ✅ | Spends 50 Oath (generic cost pass). |
 | Sentinel | 17 | ✅ | Mitigation. |
 | Prominence | 16457 | ✅ | Divine Might (2673), Combo-gated on Total Eclipse→Prominence; +500 MP as a combo (Enhanced Prominence). |
-| Cover | 27 | ⚠️ | −50 Oath; both icons (UNVERIFIED ids); hits don't move to the Paladin. |
+| Cover | 27 | ✅ | −50 Oath; an enemy's hit on the covered one lands on the Paladin within 20y (Cover.cs). |
 | Circle of Scorn | 23 | ➖ | AoE + DoT on enemies. |
 | Hallowed Ground | 30 | ✅ | 82. |
 | Bulwark | 22 | ✅ | 77, blocks everything. |
@@ -58,5 +58,5 @@ Sepulchre +400. UNVERIFIED in game: the MP bar and greyed-out buttons.
 Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives it to the other tank. Rampart ✅, Reprisal ✅ (on the enemies in range). Low Blow, Interject — ➖. Arm's Length ✅ against knockbacks it works on.
 
 ## Not simulated
-- **Cover** shows but takes no hits over.
+- **Cover** takes every hit over; the few attacks that ignore it aren't known for FRU and TEA.
 - **Confiteor route step values unconfirmed in-game** (`PldConfiteorStep`).

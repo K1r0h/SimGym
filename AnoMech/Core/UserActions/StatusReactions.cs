@@ -41,11 +41,13 @@ internal static class StatusReactions
     public static void BreakThrough(SimCharacter target, SimStatus status) => status.Broken?.Invoke();
 }
 
-// Living Dead turns into Walking Dead with the hit that would have killed. The healing it then asks for isn't simulated.
+// Living Dead turns into Walking Dead with the hit that would have killed. With real HP it then asks for a full bar of
+// healing: Undead Rebirth for the time left once it got that, death otherwise.
 internal static class LivingDead
 {
-    public const ushort Status = 810, WalkingDead = 811;
+    public const ushort Status = 810, WalkingDead = 811, UndeadRebirth = 3255;
     private const float WalkingSeconds = 10f;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SimStatus, System.Runtime.CompilerServices.StrongBox<int>> healed = [];
 
     public static void Hold(SimCharacter target, DamageType type, float required)
     {
@@ -60,6 +62,27 @@ internal static class LivingDead
     {
         if (!target.HasStatus(Status)) return;
         target.RemoveStatus(Status);
-        target.AddStatus(WalkingDead, WalkingSeconds);
+        var walking = target.AddStatus(WalkingDead, WalkingSeconds);
+        if (target.Health is null) return;
+        // A rule kept them up rather than the HP.
+        DamageModel.TakeAllButOne(target);
+        // A bot's attacks are only for show, and so is the healing its own would bring: it always gets there.
+        if (target is SimPlayer) walking.RanOut = () =>
+        {
+            if (target.IsAlive()) target.DieOfStatus(WalkingDead, "Walking Dead ran out before a full bar of healing");
+        };
+    }
+
+    // UNVERIFIED: that healing over the max counts for nothing.
+    public static void Healed(SimCharacter target, int restored)
+    {
+        if (restored <= 0 || target.FindStatus(WalkingDead) is not { } walking || target.Health is not { } health) return;
+        var total = healed.GetOrCreateValue(walking);
+        total.Value += restored;
+        // The last HP never left.
+        if (total.Value < (int)health.MaxHp - 1) return;
+        var left = walking.RemainingTime;
+        target.RemoveStatus(WalkingDead);
+        if (left > 0f) target.AddStatus(UndeadRebirth, left);
     }
 }

@@ -495,6 +495,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         if (Health is not { } state) return 0;
         var restored = state.Heal(amount);
         if (restored > 0) healthDirty = true;
+        LivingDead.Healed(this, restored);
         return restored;
     }
 
@@ -575,7 +576,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     // Weakness, Brink of Death, Damage Down (level 100 and older duties), Walking Dead.
-    private static readonly ushort[] OutlastsThePhase = [43, 44, 2911, 1016, 811];
+    private static readonly ushort[] OutlastsThePhase = [43, 44, 2911, 1016, 811, LivingDead.UndeadRebirth];
 
     // UNVERIFIED: that retail takes off every debuff as a phase ends early.
     internal void RemoveAilments()

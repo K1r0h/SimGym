@@ -32,13 +32,13 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 | SMN | pets |
 | VPR | Last Lash press count unconfirmed |
 | RDM | none |
-| PLD | Cover takes no hits over |
+| PLD | none |
 | SGE | none |
 | WHM | none |
 | SAM | Meditate's Kenki amount is a guess |
 | WAR | none |
 | MCH | Automaton Queen |
-| DRK | Walking Dead asks for no healing |
+| DRK | none |
 | MNK | none |
 | BRD | The Warden's Paean stops no debuff |
 | RPR | Immortal Sacrifice on a fixed rhythm |

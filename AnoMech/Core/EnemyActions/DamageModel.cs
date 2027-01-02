@@ -52,7 +52,7 @@ internal static class DamageModel
            && Unmitigated(action, target, count) > 0;
 
     // Holmgang and Living Dead cut nothing: they keep the last HP.
-    private static readonly ushort[] KeepsLastHp = [409, LivingDead.Status, LivingDead.WalkingDead];
+    private static readonly ushort[] KeepsLastHp = [409, LivingDead.Status, LivingDead.WalkingDead, LivingDead.UndeadRebirth];
 
     public static bool HoldsOn(SimCharacter target) => KeepsLastHp.Any(target.HasStatus);
 
