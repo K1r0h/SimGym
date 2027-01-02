@@ -28,6 +28,10 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
     // Each Repertoire also fills Soul Voice from the trait that unlocks it. UNVERIFIED in game.
     private const int SoulVoicePerRepertoire = 5, SoulVoiceLevel = 80, SoulVoiceMax = 100;
     private const float BloodletterChargeSeconds = 15f;
+    // The Paeon's stacks, kept for the next song. Their param is the sim's own: how many there were.
+    private const ushort ArmysMuse = 1932, ArmysEthos = 1933;
+    private const float MuseSeconds = 10f, EthosSeconds = 30f;
+    private const int MuseLevel = 78;
     private const SongFlags SongMask = (SongFlags)3;
     private const SongFlags Codas = SongFlags.MagesBalladCoda | SongFlags.ArmysPaeonCoda | SongFlags.WanderersMinuetCoda;
     private const uint ApexArrow = 16496, RadiantFinale = 25785;
@@ -77,9 +81,11 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
         {
             using var ended = JobGaugeEdit.Begin();
             if (ended.Gauge == null) return;
+            var left = PaeonStacks(&ended.Gauge->Bard);
             ended.Gauge->Bard.SongFlags &= ~SongMask;
             ended.Gauge->Bard.SongTimer = 0;
             ended.Gauge->Bard.Repertoire = 0;
+            if (left > 0 && !player.Dead && HasMuse) player.AddStatus(ArmysEthos, EthosSeconds, (ushort)left);
             return;
         }
 
@@ -102,8 +108,34 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
             enemy.AddStatus(dot, DotSeconds);
     }
 
+    private static bool HasMuse => Plugin.ObjectTable.LocalPlayer?.Level >= MuseLevel;
+
+    private static int PaeonStacks(BardGauge* g) => (g->SongFlags & SongMask) == SongFlags.ArmysPaeon ? g->Repertoire : 0;
+
+    private static int Param(SimCharacter player, ushort status) => player.ActiveStatuses.FirstOrDefault(s => s.StatusId == status)?.StatusParam ?? 0;
+
+    // Percent off recasts, by the Paeon's Repertoire and by what the Muse was made of.
+    internal static int SpeedOff(int paeon, int muse)
+        => Math.Max(paeon * 4, muse switch { <= 0 => 0, 1 => 1, 2 => 2, 3 => 4, _ => 12 });
+
+    internal static int SpeedOff(SimPlayer player)
+    {
+        var jgm = JobGaugeManager.Instance();
+        return PlayerJob.Current != JobId.Bard || jgm == null ? 0 : SpeedOff(PaeonStacks(&jgm->Bard), Param(player, ArmysMuse));
+    }
+
+    private static void GrantMuse(BardGauge* g)
+    {
+        if (!HasMuse || Plugin.Game?.Player is not { } player) return;
+        var stacks = Math.Max(PaeonStacks(g), Param(player, ArmysEthos));
+        if (stacks == 0) return;
+        player.RemoveStatus(ArmysEthos);
+        player.AddStatus(ArmysMuse, MuseSeconds, (ushort)stacks);
+    }
+
     private void Sing(BardGauge* g, SongFlags song, SongFlags lastPlayed, SongFlags coda)
     {
+        if (song != SongFlags.ArmysPaeon) GrantMuse(g);
         if (Plugin.ObjectTable.LocalPlayer?.Level >= CodaLevel) g->SongFlags |= coda;
         g->SongFlags = (g->SongFlags & ~(SongMask | SongFlags.WanderersMinuetLastPlayed)) | song | lastPlayed;
         g->SongTimer = SongMs;

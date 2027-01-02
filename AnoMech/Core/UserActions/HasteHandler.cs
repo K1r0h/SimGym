@@ -1,5 +1,6 @@
 using System;
 using AnoMech.Core.Native.Implementations;
+using AnoMech.Core.UserActions.Jobs;
 
 namespace AnoMech.Core.UserActions;
 
@@ -21,9 +22,10 @@ internal sealed class HasteHandler : IUserActionHandler
     // What was last sent; null while the client still has its own.
     private int? sent;
 
-    internal static int Of(Func<ushort, bool> has)
+    // bardOff: what a Bard's Repertoire takes off, which no status says.
+    internal static int Of(Func<ushort, bool> has, int bardOff = 0)
     {
-        var haste = Normal;
+        var haste = Normal - bardOff;
         foreach (var (status, off) in Buffs)
             if (has(status)) haste = haste * (100 - off) / 100;
         return haste;
@@ -32,7 +34,7 @@ internal sealed class HasteHandler : IUserActionHandler
     public void OnTick(float deltaSeconds)
     {
         if (Plugin.Game?.Player is not { } player) return;
-        var haste = Of(player.HasStatus);
+        var haste = Of(player.HasStatus, BardStateHandler.SpeedOff(player));
         if (haste == (sent ?? Normal)) return;
         Send(haste);
     }

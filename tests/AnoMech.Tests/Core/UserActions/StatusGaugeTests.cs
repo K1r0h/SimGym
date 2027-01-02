@@ -202,6 +202,14 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
     }
 
     [Test]
+    public void ABardSpeedsUpWithThePaeonAndItsMuse()
+    {
+        static int Recast(int paeon, int muse) => HasteHandler.Of(_ => false, BardStateHandler.SpeedOff(paeon, muse));
+        Assert.That(Enumerable.Range(0, 5).Select(stacks => Recast(stacks, 0)), Is.EqualTo(new[] { 100, 96, 92, 88, 84 }));
+        Assert.That(Enumerable.Range(0, 5).Select(stacks => Recast(0, stacks)), Is.EqualTo(new[] { 100, 99, 98, 96, 88 }));
+    }
+
+    [Test]
     public void DemiSummonsComeInTurn()
     {
         const AetherFlags bahamut = AetherFlags.None, phoenix = AetherFlags.PhoenixPrimed;

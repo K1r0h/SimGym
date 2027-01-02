@@ -17,7 +17,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Mage's Ballad | 114 | ✅ | Song Gauge (BardStateHandler); every 3s with DoTs up, 80% to refund a Bloodletter charge. |
 | The Warden's Paean | 3561 | ⚠️ | Cleanses; otherwise its barrier (866), which doesn't stop the next debuff. |
 | Barrage | 107 | ✅ | Barrage (128) + Resonant Arrow Ready. |
-| Army's Paeon | 116 | ✅ | Song Gauge; every 3s with DoTs up, 80% for a Repertoire (max 4). |
+| Army's Paeon | 116 | ✅ | Song Gauge; every 3s with DoTs up, 80% for a Repertoire (max 4), each 4% off recasts through HasteHandler, not yet seen in game. |
 | Rain of Death | 117 | ➖ | |
 | Battle Voice | 118 | ✅ | 141 on the party. |
 | The Wanderer's Minuet | 3559 | ✅ | Song Gauge; every 3s with DoTs up, 80% for a Repertoire (max 3, gates Pitch Perfect). |
@@ -44,6 +44,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Trait | Status | Note |
 |-------|:------:|------|
 | Enhanced Empyreal Arrow | ✅ | Empyreal Arrow gives the song's Repertoire. |
+| Enhanced Army's Paeon | ✅ | Army's Muse (1932, 10s: 1/2/4/12% by stacks) on the next song, Army's Ethos (1933, 30s) if the Paeon runs out. Not yet seen in game. |
 | Bite Mastery II | ✅ | Adds 35% Hawk's Eye to Caustic/Stormbite/Iron Jaws. |
 | Soul Voice | ✅ | +5 Soul Voice per Repertoire from level 80 (UNVERIFIED in game). |
 | Minstrel's Coda | ✅ | A Coda per song (UNVERIFIED in game). |
