@@ -33,7 +33,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Earth's Reply | 36944 | ➖ | Heal; consumes Earth's Rumination (3841). |
 | Riddle of Fire | 7395 | ✅ | Riddle of Fire (1181) + Fire's Rumination (3843) once Fire's Reply is unlocked. |
 | Brotherhood | 7396 | ✅ | 1185 + 1182 on the party. |
-| Riddle of Wind | 25766 | ✅ | Riddle of Wind (2687) + Wind's Rumination (3842) once Wind's Reply is unlocked. |
+| Riddle of Wind | 25766 | ✅ | Riddle of Wind (2687) + Wind's Rumination (3842) once Wind's Reply is unlocked. Halves the auto-attack delay (AutoAttackHandler). |
 | Enlightened Meditation | 36943 | ✅ | +1 Chakra. |
 | Enlightenment | 16474 | ✅ | Spends 5 Chakra (CostGauges). |
 | Six-sided Star | 16476 | ➖ | Speed-down self-buff gates nothing; Chakra close (cost 99) unmapped, moot. |

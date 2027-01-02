@@ -209,6 +209,13 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
         Assert.That(Enumerable.Range(0, 5).Select(stacks => Recast(0, stacks)), Is.EqualTo(new[] { 100, 99, 98, 96, 88 }));
     }
 
+    [TestCase(100, false, 2.56f)]
+    [TestCase(80, false, 2.048f)]
+    [TestCase(80, true, 1.024f)]
+    [TestCase(0, false, 2.56f)]
+    public void SwingsSpeedUpWithHasteAndRiddleOfWind(int haste, bool riddleOfWind, float delay)
+        => Assert.That(AutoAttackHandler.DelayOf(2.56f, haste, riddleOfWind), Is.EqualTo(delay).Within(0.001f));
+
     [Test]
     public void DemiSummonsComeInTurn()
     {

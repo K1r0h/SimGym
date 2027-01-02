@@ -39,6 +39,9 @@ internal sealed class HasteHandler : IUserActionHandler
         Send(haste);
     }
 
+    // Shows whether a passive's speed (Greased Lightning) came along into the sim.
+    public void OnScenarioStart() => DiagnosticLog.Info($"[Haste] The run starts at {PlayerHaste.Current}%.");
+
     public void OnRunEnd() => Restore();
     public void OnStop() => Restore();
 

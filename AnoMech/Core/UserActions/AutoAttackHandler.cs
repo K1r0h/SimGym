@@ -23,6 +23,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
     private const float MeleeRange = 2.1f;
     private const float RangedRange = 25f;
     private const float FallbackDelay = 3f;
+    private const ushort RiddleOfWind = 2687;
 
     // Counts down even while out of range or idle, as the server's does, so re-engaging
     // after the delay has run out swings at once.
@@ -60,7 +61,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         if (!InReach(player, enemy, ReachOf(job))) return;
 
         var actionId = ActionIdOf(job);
-        swingCooldown = WeaponDelay();
+        swingCooldown = DelayOf(WeaponDelay(), PlayerHaste.Current, game.Player.HasStatus(RiddleOfWind));
         Swing(actionId, enemy);
         game.Player.CountAutoAttackSwing();
         enemy.NoteAttack(game.Player);
@@ -109,6 +110,10 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         var reach = range + player->HitboxRadius + bc->HitboxRadius;
         return dx * dx + dz * dz <= reach * reach;
     }
+
+    // haste: the percentage recasts come down to, passives like Greased Lightning included. Riddle of Wind is for swings alone.
+    internal static float DelayOf(float weapon, int haste, bool riddleOfWind)
+        => weapon * (haste is > 0 and < 100 ? haste / 100f : 1f) * (riddleOfWind ? 0.5f : 1f);
 
     private static float WeaponDelay()
     {
