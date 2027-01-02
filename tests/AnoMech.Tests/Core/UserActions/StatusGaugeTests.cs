@@ -197,6 +197,7 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
         Assert.That(HasteHandler.Of(_ => false), Is.EqualTo(100));
         Assert.That(HasteHandler.Of(s => s == 738), Is.EqualTo(85));
         Assert.That(HasteHandler.Of(s => s == 157), Is.EqualTo(80));
+        Assert.That(HasteHandler.Of(s => s == 3669), Is.EqualTo(85), "Swiftscaled");
         Assert.That(HasteHandler.Of(s => s == 3689), Is.EqualTo(100), "the client does Inspiration itself");
     }
 

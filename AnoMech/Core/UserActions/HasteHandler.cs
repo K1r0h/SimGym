@@ -15,6 +15,7 @@ internal sealed class HasteHandler : IUserActionHandler
         (157, 20),    // Presence of Mind
         (738, 15),    // Circle of Power
         (1299, 13),   // Fuka, from level 78
+        (3669, 15),   // Swiftscaled
     ];
 
     // What was last sent; null while the client still has its own.

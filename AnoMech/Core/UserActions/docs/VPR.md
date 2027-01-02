@@ -9,7 +9,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Hunter's Sting | 34608 | ✅ | Hunter's Instinct |
 | Reaving Fangs | 34607 | ✅ | Honed Steel; clears Honed Reavers; starts the combo as Steel Fangs does |
 | Writhing Snap | 34632 | ➖ | Ranged filler |
-| Swiftskin's Sting | 34609 | ✅ | Swiftscaled |
+| Swiftskin's Sting | 34609 | ✅ | Swiftscaled: 15% off recasts through HasteHandler, not yet seen in game |
 | Steel Maw | 34614 | ✅ | Honed Reavers (AoE) |
 | Flanksting Strike | 34610 | ✅ | +10 SO; grants Hindstung, consumes Flankstung |
 | Flanksbane Fang | 34611 | ✅ | +10 SO; grants Hindsbane, consumes Flanksbane |

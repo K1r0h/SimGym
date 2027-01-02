@@ -50,7 +50,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
         => DiagnosticLog.Info($"[CastTime] {actionId}: cast {ActionManager.GetAdjustedCastTime(actionType, actionId)} ms, recast {ActionManager.GetAdjustedRecastTime(actionType, actionId)} ms, "
                               + $"hastened by [{string.Join(", ", Plugin.Game?.Player?.ActiveStatuses.Select(s => s.StatusId).Where(HasteStatuses.Contains) ?? [])}].");
 
-    private static readonly ushort[] HasteStatuses = [157, 738, 3689, 1299, 1932, 841, 1249];
+    private static readonly ushort[] HasteStatuses = [157, 738, 3689, 1299, 3669, 1932, 841, 1249];
 
     public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
 
