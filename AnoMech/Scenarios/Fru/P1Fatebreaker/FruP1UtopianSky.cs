@@ -23,6 +23,10 @@ internal sealed class FruP1UtopianSky(FruP1Stage stage, FruP1FatebreakerState st
         stage.At(Judging.Shown, 28.54f, () => stage.BattleTalk(1));
         stage.At(Judging.Shown, 28.62f, () => stage.Fatebreaker?.Cast(state.UtopianStacks ? ActionId.UtopianSkyFire : ActionId.UtopianSkyLightning, animationLock: 3.1f));
         stage.At(Judging.Shown, 32.6f, () => stage.Fatebreaker?.SetTargetable(false));
+        // The smoke of his stab covers the screen, and behind it the fog comes in. UNVERIFIED when it comes and when it
+        // clears: no log holds the weather.
+        stage.At(Judging.Shown, 34f, () => stage.World.Map.SetWeather(WeatherId.UtopianSkyFog, transition: 1f));
+        stage.At(Judging.Shown, 48f, () => stage.World.Map.SetWeather(WeatherId.Fatebreaker, transition: 1f));
         stage.At(Judging.Shown, 35.61f, () => OnImages(image => image.AddStatus(StatusId.Concealed, statusParam: 1)));
         // Already there: retail sends their places again now, and cactbot reads the safe line off them.
         stage.At(35.66f, () => OnImages(image => image.SetPosition(image.Placement())));

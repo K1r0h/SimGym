@@ -80,6 +80,24 @@ public class FruP1FatebreakerScenarioTests
             .TeleportAt(46.8f, to: new(x, z))
             .ShouldKill(ActionId.BlastingZone, RegenHealer);
 
+    // Player ticket 275175: Utopian Sky had no fog.
+    [Test]
+    public void FogComesInForUtopianSkyAndClearsAgain()
+    {
+        var at = new Dictionary<float, string>();
+        ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 50f,
+            WriteArtifactsOnFailure = false,
+            Probe = p =>
+            {
+                foreach (var time in new[] { 30f, 40f, 49.5f })
+                    if (p.Crossed(time)) at[time] = ((FakeBattleCharas)AnoMech.Core.Native.Interfaces.Natives.BattleCharas).Timeline.Rows.Last(r => r["kind"] == "weather")["id"];
+            },
+        });
+        Assert.That(at.OrderBy(w => w.Key).Select(w => w.Value), Is.EqualTo(new[] { "2", "4", "2" }));
+    }
+
     [Test]
     public void ShortUtopianStackDies()
         => Fatebreaker(RegenHealer)

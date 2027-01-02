@@ -30,6 +30,8 @@ public static class FruConstants
     {
         // UNVERIFIED: the first weather n4gw lists; the later phases' and the victory scene's follow it.
         public const byte Fatebreaker = 2;
+        // Utopian Sky. The arena's own list (n4gw.lvb): 2, 4, 35, 141, 142, 105, 106, 108, 132, 1.
+        public const byte UtopianSkyFog = 4;
         public const byte Usurper = 35;
         public const byte Oracle = 105;
         // Ultimate Relativity and Crystallize Time, while time is stopped.
