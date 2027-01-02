@@ -409,6 +409,9 @@ internal sealed unsafe class NativeMenuAddon : WindowAddon
         LogClickArea();
         // A stay's way out stays in reach, so Escape and the X leave it alone.
         RespectCloseAll = !inInstance;
+        // Shrunk beside the party list, it would catch a controller's cursor on its way through the HUD. The mouse still
+        // reaches it. UNVERIFIED in the game with a controller.
+        InternalAddon->DisableFocusability = inInstance && view.Compact;
         if (WindowNode is { } window && window.ShowCloseButton == inInstance) window.ShowCloseButton = !inInstance;
 
         var job = Plugin.PlayerState.ClassJob;
