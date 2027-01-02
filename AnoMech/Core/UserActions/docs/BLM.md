@@ -22,7 +22,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Thunder III | 153 | ✅ | |
 | Aetherial Manipulation | 155 | ➖ | |
 | Flare | 162 | ✅ | Astral Fire III, 3 Astral Soul (level 100), all Umbral Hearts; 66% of the MP with a heart, else all. |
-| Ley Lines | 3573 | ⚠️ | 737; Circle of Power (738) while inside. No circle on the ground, and no faster casts. |
+| Ley Lines | 3573 | ✅ | 737; Circle of Power (738) while inside, with its circle and faster casts. |
 | Blizzard IV | 3576 | ✅ | 3 Umbral Hearts |
 | Fire IV | 3577 | ✅ | +1 Astral Soul (level 100), an Umbral Heart. |
 | Between the Lines | 7419 | ➖ | |
@@ -37,7 +37,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Paradox | 25797 | ✅ | Firestarter and 1,600 MP under Astral Fire; free under Umbral Ice. |
 | High Thunder | 36986 | ✅ | |
 | High Thunder II | 36987 | ✅ | |
-| Retrace | 36988 | ⚠️ | Moves the Ley Lines; no circle on the ground. |
+| Retrace | 36988 | ✅ | Moves the Ley Lines. |
 | Flare Star | 36989 | ✅ | gated on full Astral Gauge (6 Astral Soul), spent on use |
 
 ## Elemental gauge
@@ -68,5 +68,4 @@ All BLM traits are potency bumps, native action upgrades/swaps, or gauge mechani
 Addle ✅ (1203 on the enemy), Lucid Dreaming ✅, Surecast ✅. Sleep — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **The circle of Ley Lines.** The server spawns an AreaObject (object kind 11) for it, which the sim has never done.
-- **Faster casts under Circle of Power**: the client shows the same cast and recast time with the status as without.
+Nothing known.

@@ -460,9 +460,33 @@ public class FruDamageCheckTests
         Assert.That(done, Is.EqualTo(5 * ActionDamage.Of((byte)JobId.Scholar)!.Actions[37012].Dot!.Value.Tick).Within(3));
     }
 
+    // A Queen or a shadow hits over the next seconds, all of it together what the button is worth.
+    [TestCase(JobId.DarkKnight, 16472u)]
+    [TestCase(JobId.Machinist, 16501u)]
+    public void WhatFightsForThePlayerNeedsNoTargetAndTakesItsTime(JobId job, uint action)
+    {
+        var whole = ActionDamage.Of((byte)job)!.Actions[action].Damage;
+        double After(float seconds) => Damage((_, _) => { Become(job); Press(action, null); }, forSeconds: seconds);
+        Assert.That(After(5f), Is.EqualTo(0).Within(3));
+        Assert.That(After(13f), Is.InRange(whole * 0.3, whole * 0.6));
+        Assert.That(After(21f), Is.EqualTo(whole).Within(5));
+    }
+
     [Test]
-    public void WhatFightsForThePlayerNeedsNoTarget()
-        => Assert.That(Damage((_, _) => { Become(JobId.DarkKnight); Press(16472, null); }), Is.EqualTo(ActionDamage.Of((byte)JobId.DarkKnight)!.Actions[16472].Damage).Within(3));
+    public void QueenOverdriveSkipsToTheFinish()
+    {
+        var whole = ActionDamage.Of((byte)JobId.Machinist)!.Actions[16501].Damage;
+        var done = Damage((_, _) => { Become(JobId.Machinist); Press(16501, null); Press(16502, null); }, forSeconds: 6f);
+        Assert.That(done, Is.EqualTo(whole * 730 / 1330).Within(5));
+        Assert.That(Damage((_, _) => { Become(JobId.Machinist); Press(16502, null); }, forSeconds: 6f), Is.EqualTo(0).Within(3), "with no Queen there");
+    }
+
+    [Test]
+    public void TheQueenHitsByHerBattery()
+    {
+        Assert.That(Helpers.Strength(16501, 100) / Helpers.Strength(16501, 50), Is.EqualTo(2f).Within(0.001f));
+        Assert.That(Helpers.Strength(16472, 100), Is.EqualTo(1f));
+    }
 
     [Test]
     public void AJobWithoutNumbersIsAverage()

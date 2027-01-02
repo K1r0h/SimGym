@@ -8,7 +8,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Ruin / Broil (I–IV) | 16539… | ➖ | native upgrade chain |
 | Bio / Bio II / Biolysis | 16540 | ➖ | target DoT |
 | Physick | — | ➖ | |
-| Summon Eos | 17215 | ➖ | pet not modelled |
+| Summon Eos | 17215 | ✅ | Follows the player. |
 | Resurrection | — | ➖ | |
 | Whispering Dawn | — | ✅ | 315, or 1874 while Seraph is out, on the party around the Scholar (no pet) |
 | Adloquium | 185 | ✅ | Galvanize (297); Catalyze (1918) too under Recitation; none under Emergency Tactics |
@@ -26,7 +26,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Dissipation | 3587 | ✅ | +3 Aetherflow, 791 |
 | Excogitation | 7434 | ✅ | +10 Faerie Gauge; 1220. The heal it triggers is not simulated |
 | Chain Stratagem | 7436 | ✅ | 1221 on the enemy; Impact Imminent (3882) |
-| Aetherpact | 7437 | ❌ | the pet tether and its Faerie Gauge drain |
+| Aetherpact | 7437 | ✅ | Fey Union (`FeyUnionHandler`): heals every 3 s for 10 Faerie Gauge; the button turns into Dissolve Union. |
 | Dissolve Union | — | ➖ | |
 | Recitation | 16542 | ✅ | Recitation (1896), free-cast gate for Adlo/Conci/Indom/Excog |
 | Fey Blessing | 16543 | ➖ | pet order |
@@ -50,6 +50,5 @@ The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid 
 Energy Drain restores none. UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated
-- **Pet**: no Eos or Seraph; their buffs come from the Scholar's own position.
-- **Aetherpact** and what it takes from the Faerie Gauge.
-- **Dissipation** doesn't lock the faerie's buttons.
+- **Faerie buffs** come from the Scholar's own position, not hers, and she has no Embrace.
+- **Fey Union's tether** isn't drawn, and it has no range.

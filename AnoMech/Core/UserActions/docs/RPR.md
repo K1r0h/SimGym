@@ -54,4 +54,4 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
 ## Not simulated
-- **Immortal Sacrifice** comes on a fixed rhythm, not with each member's real action.
+- **Immortal Sacrifice** comes at the median times of real pulls, not with each bot's own action.

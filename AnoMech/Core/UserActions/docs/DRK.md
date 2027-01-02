@@ -30,7 +30,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | The Blackest Night | 7393 | ✅ | 1178; Dark Arts (the gauge flag) once a hit uses it up. |
 | Flood of Shadow | 16469 | ✅ | Darkside (751); consumes Dark Arts. |
 | Edge of Shadow | 16470 | ✅ | Darkside (751); consumes Dark Arts. |
-| Living Shadow | 16472 | ✅ | Scorn (3837); ShadowTimer HUD not set. |
+| Living Shadow | 16472 | ✅ | Scorn (3837); Esteem fights on the field (`Helpers.cs`). |
 | Oblation | 25754 | ✅ | 2682. |
 | Salt and Darkness | 25755 | ➖ | |
 | Shadowbringer | 25757 | ➖ | Needs Darkside, which the client reads off the gauge timer; it follows the status. |
@@ -58,4 +58,4 @@ Provoke ✅ takes a boss whose scenario tracks who holds it, and Shirk ✅ gives
 
 ## Not simulated
 - **Delirium route encoding** (`DrkDeliriumStep`) unconfirmed in-game.
-- **Gauge HUD timer** of Living Shadow isn't written.
+- UNVERIFIED in game: how Esteem looks, when it appears and leaves, its timer, and its attacks at level 80.

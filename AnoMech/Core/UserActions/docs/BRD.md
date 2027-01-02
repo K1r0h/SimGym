@@ -15,7 +15,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Wide Volley | 36974 | ✅ | Consumes Hawk's Eye/Barrage. |
 | Windbite | 113 | ✅ | DoT (129, 45s) on the target; upgraded to Stormbite. |
 | Mage's Ballad | 114 | ✅ | Song Gauge (BardStateHandler); every 3s with DoTs up, 80% to refund a Bloodletter charge. |
-| The Warden's Paean | 3561 | ⚠️ | Cleanses; otherwise its barrier (866), which doesn't stop the next debuff. |
+| The Warden's Paean | 3561 | ✅ | Cleanses; otherwise its barrier (866) stops the next debuff that could be cleansed. |
 | Barrage | 107 | ✅ | Barrage (128) + Resonant Arrow Ready. |
 | Army's Paeon | 116 | ✅ | Song Gauge; every 3s with DoTs up, 80% for a Repertoire (max 4), each 4% off recasts through HasteHandler, not yet seen in game. |
 | Rain of Death | 117 | ➖ | |
@@ -53,4 +53,4 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Leg Graze, Second Wind, Foot Graze, Peloton, Head Graze, Arm's Length — all ➖.
 
 ## Not simulated
-- **Nature's Minne and The Warden's Paean** show, but healing isn't simulated and the Paean stops no debuff.
+Nothing known.

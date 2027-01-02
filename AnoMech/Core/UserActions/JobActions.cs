@@ -274,7 +274,7 @@ internal static unsafe class JobActions
     // Real pulls show no Dark Arts status: the client goes by this alone.
     internal static readonly ResourceGauge DrkDarkArts = new() { Read = jgm => jgm->DarkKnight.DarkArtsState, Write = (jgm, v) => jgm->DarkKnight.DarkArtsState = (byte)v, Max = 1 };
     private static readonly IActionEffect[] Darkside = [Extend(751, 30f, 60f, grants: true), new GaugeEffect(DrkDarkArts, -1)];
-    private static readonly ResourceGauge SchFaerie = new() { Read = jgm => jgm->Scholar.FairyGauge, Write = (jgm, v) => jgm->Scholar.FairyGauge = (byte)v, Max = 100 };
+    internal static readonly ResourceGauge SchFaerie = new() { Read = jgm => jgm->Scholar.FairyGauge, Write = (jgm, v) => jgm->Scholar.FairyGauge = (byte)v, Max = 100 };
     private static readonly ResourceGauge PldOath = new() { Read = jgm => jgm->Paladin.OathGauge, Write = (jgm, v) => jgm->Paladin.OathGauge = (byte)v, Max = 100 };
 
     // Gauges with time-based behavior, ticked by TimedGaugeHandler.
@@ -294,6 +294,11 @@ internal static unsafe class JobActions
     [
         new(JobId.Dragoon, LifeOfTheDragon, (jgm, ms) => { jgm->Dragoon.LotdTimer = (short)ms; jgm->Dragoon.LotdState = (byte)(ms > 0 ? 2 : 0); }),
         new(JobId.DarkKnight, 751, (jgm, ms) => jgm->DarkKnight.DarksideTimer = (ushort)ms),   // Darkside
+        new(JobId.Machinist, 2688, (jgm, ms) =>   // Overheated
+        {
+            jgm->Machinist.OverheatTimeRemaining = (short)ms;
+            jgm->Machinist.TimerActive = (byte)(ms > 0 ? jgm->Machinist.TimerActive | 1 : jgm->Machinist.TimerActive & ~1);
+        }),
         new(JobId.Reaper, 2593, (jgm, ms) => jgm->Reaper.EnshroudedTimeRemaining = (ushort)ms),   // Enshrouded
     ];
 
@@ -361,7 +366,7 @@ internal static unsafe class JobActions
 
         // Cleanses
         [Esuna.ActionId] = [Dispel()],   // Esuna
-        [WardensPaean] = [PaeanBarrier(), Dispel()],   // The Warden's Paean (that the barrier stops the next debuff is not modelled)
+        [WardensPaean] = [PaeanBarrier(), Dispel()],   // The Warden's Paean (SimCharacter.AddStatus has the barrier stop the next debuff)
 
         // Tank LB3
         [199]   = [LimitBreakStatus(196, 8f)],    // Last Bastion
@@ -911,6 +916,7 @@ internal static unsafe class JobActions
     private static readonly Dictionary<ushort, IActionEffect[]> WhenSpent = new()
     {
         [742]  = [Gauge(DrkBlood, 10)],   // Blood Weapon
+        [1954] = [Gauge(NinNinki, 5)],    // Bunshin: the shadow strikes along
         [1177] = [Unlocks(36924, BuildUp(3833, 30f, 3, into: 3901, 30f))],   // Inner Release → Burgeoning Fury → Wrathful
     };
 

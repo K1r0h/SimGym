@@ -331,7 +331,18 @@ public abstract class SimCharacter : ISimObject, IPositioned
             }
         }
         SimEvents?.Raise(new StatusAdded(this, statusId, (ushort)status.Stacks, (ushort)previous, appliedBy?.Action, appliedBy?.Caster));
+        if (this is ISimPartyMember && HasStatus(PaeanBarrier) && Natives.Data.Status(statusId) is { CanDispel: true }) StopWithPaean(statusId, sourceObject);
         return status;
+    }
+
+    // The barrier of The Warden's Paean takes the next debuff that could be cleansed, and is gone with it. A moment later, as
+    // whoever gave the debuff still has their hands on it.
+    private const ushort PaeanBarrier = 866;
+
+    private void StopWithPaean(ushort statusId, GameObjectId sourceObject)
+    {
+        RemoveStatus(PaeanBarrier);
+        Plugin.Game.Events.AddLasting(0f, () => RemoveStatus(statusId, sourceObject: sourceObject));
     }
 
     // For logging: the party role when available, else the type name.

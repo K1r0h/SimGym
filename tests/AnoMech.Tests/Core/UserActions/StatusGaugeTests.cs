@@ -1,3 +1,4 @@
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -182,6 +183,100 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
         game.World.DismissPet();
         fake.Frame(Frame, game.Tick);
         Assert.That(game.World.Children.OfType<SimPet>(), Is.Empty);
+    }
+
+    private void Run(IUserActionHandler handler, float seconds, Action? eachFrame = null)
+    {
+        for (var t = 0f; t < seconds - Frame / 2f; t += Frame)
+        {
+            handler.OnTick(Frame);
+            fake.Frame(Frame, game.Tick);
+            eachFrame?.Invoke();
+        }
+    }
+
+    private List<SimPet> Pets => game.World.Children.OfType<SimPet>().Where(p => p.IsActive).ToList();
+
+    [TestCase(16501u, 16504u)]
+    [TestCase(16472u, 17904u)]
+    public void AHelperComesGoesForTheBossHitsItAndLeaves(uint button, uint firstHit)
+    {
+        game.GodMode = true;
+        var handler = new HelperHandler();
+        handler.OnScenarioStart();
+        handler.OnAction(ActionType.Action, button);
+        Run(handler, 5f);
+        Assert.That(Pets, Has.Count.EqualTo(1));
+        var hits = Helpers.CalledBy(button, level)!.Hits;
+        Run(handler, 15f);
+        var shown = fake.Timeline.Rows.Where(row => row["kind"] == "ability").Select(row => row["id"]).ToList();
+        Assert.That(hits[0].ActionId, Is.EqualTo(firstHit));
+        foreach (var hit in hits.DistinctBy(h => h.ActionId)) Assert.That(shown, Does.Contain(hit.ActionId.ToString()));
+        Run(handler, 3f);
+        Assert.That(Pets, Is.Empty);
+        Assert.That(hits.Sum(h => h.Share), Is.EqualTo(1f).Within(0.001f));
+        Assert.That(hits, Has.All.Matches<Helpers.Hit>(h => Natives.Data.Action(h.ActionId) is not null));
+    }
+
+    [Test]
+    public void AHelperGoesWithThePlayersDeathAndTheRun([Values] bool death)
+    {
+        var handler = new HelperHandler();
+        handler.OnAction(ActionType.Action, Helpers.AutomatonQueen);
+        Run(handler, 1f);
+        Assert.That(Pets, Has.Count.EqualTo(1));
+        if (death) handler.OnDeath(); else handler.OnRunEnd();
+        fake.Frame(Frame, game.Tick);
+        Assert.That(Pets, Is.Empty);
+    }
+
+    [Test]
+    public void AetherpactHealsUntilItIsDissolved()
+    {
+        game.GodMode = true;
+        game.World.SpawnPet(PetHandler.Eos.BaseId, PetHandler.Eos.NameId);
+        var handler = new FeyUnionHandler();
+        var ally = game.World.Party.Get(PartyRole.MainTank)!;
+        handler.OnAction(ActionType.Action, FeyUnionHandler.Aetherpact, (ulong)ally.GameObjectId);
+        Assert.That(handler.AdjustActionId(FeyUnionHandler.Aetherpact), Is.EqualTo(FeyUnionHandler.DissolveUnion));
+        Run(handler, 1f);
+        Assert.That(ally.HasStatus(FeyUnionHandler.OnTheHealed), Is.False);
+        Run(handler, 1f);
+        Assert.That(ally.HasStatus(FeyUnionHandler.OnTheHealed), Is.True);
+        Assert.That(Pets.Single().HasStatus(FeyUnionHandler.OnTheFaerie), Is.True);
+        handler.OnAction(ActionType.Action, FeyUnionHandler.DissolveUnion, 0);
+        Assert.That(ally.HasStatus(FeyUnionHandler.OnTheHealed), Is.False);
+        Assert.That(Pets.Single().HasStatus(FeyUnionHandler.OnTheFaerie), Is.False);
+        Assert.That(handler.AdjustActionId(FeyUnionHandler.Aetherpact), Is.Null);
+    }
+
+    [Test]
+    public void TheWardensPaeanStopsOneDebuffThatCouldBeCleansed()
+    {
+        var ally = game.World.Party.Get(PartyRole.MainTank)!;
+        var (cleansable, lasting) = ((ushort)17, (ushort)43);   // Paralysis, Weakness
+        Assert.That((Natives.Data.Status(cleansable)!.CanDispel, Natives.Data.Status(lasting)!.CanDispel), Is.EqualTo((true, false)));
+        ally.AddStatus(866, 30f);
+        ally.AddStatus(lasting, 30f);
+        fake.Frame(Frame, game.Tick);
+        Assert.That((ally.HasStatus(866), ally.HasStatus(lasting)), Is.EqualTo((true, true)));
+        ally.AddStatus(cleansable, 30f);
+        fake.Frame(Frame, game.Tick);
+        fake.Frame(Frame, game.Tick);
+        Assert.That((ally.HasStatus(866), ally.HasStatus(cleansable)), Is.EqualTo((false, false)));
+        ally.AddStatus(cleansable, 30f);
+        fake.Frame(Frame, game.Tick);
+        Assert.That(ally.HasStatus(cleansable), Is.True);
+    }
+
+    [Test]
+    public void OverheatedRunsTheHeatTimer()
+    {
+        Player.AddStatus(2688, 10f, 5);
+        Wait(0f, JobId.Machinist);
+        Assert.That((gauge.Machinist.OverheatTimeRemaining, gauge.Machinist.TimerActive & 1), Is.EqualTo(((short)10000, 1)));
+        Wait(10.1f, JobId.Machinist);
+        Assert.That((gauge.Machinist.OverheatTimeRemaining, gauge.Machinist.TimerActive & 1), Is.EqualTo(((short)0, 0)));
     }
 
     // The ids the client's own checks for the trance buttons want.

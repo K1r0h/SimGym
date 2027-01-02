@@ -57,7 +57,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
 ## Not simulated
-- **Ten Chi Jin doesn't grey out a spent mudra.** Pressing it again isn't counted, but the client still plays it as the first step's Fuma Shuriken.
+- UNVERIFIED in game: that a spent mudra is refused in Ten Chi Jin.
 - **Mudras are tracked by the plugin, not the game.** The native swap reads a mudra-combination value FFXIVClientStructs never exposes, so `NinjaStateHandler` keeps the sequence itself and answers `GetAdjustedActionId`: Ten/Chi/Jin become their mudra forms (18805-18807), Ninjutsu the jutsu, and under Ten Chi Jin each press that step's jutsu (18873-18881).
 - **Hide (2245) → Hidden (614) not set** (OOC-only, low impact).
-- **Bunshin per-hit +5 Ninki trickle not modelled** (the shadow's autonomous attacks aren't simulated) — minor.
+- **The shadow of Bunshin** has no picture; its 5 Ninki per weaponskill come.

@@ -37,6 +37,7 @@ internal sealed unsafe class NinjaStateHandler : IUserActionHandler
     private const int HigiFormNinki = 50;
     private const ushort RaijuReadyStatus = 2690;
     private const float MudraSeconds = 6f;
+    private const uint NotNow = 572;   // LogMessage: cannot be used yet. UNVERIFIED which one retail gives.
     private const float RaijuReadySeconds = 30f;
 
     private static readonly AnyWeaponskillPredicate Weaponskill = new();
@@ -89,6 +90,8 @@ internal sealed unsafe class NinjaStateHandler : IUserActionHandler
         if (actionType != ActionType.Action || PlayerJob.Current != JobId.Ninja) return null;
         var am = ActionManager.Instance();
         if (am == null) return null;
+        // Each mudra once in Ten Chi Jin: the client would play a spent one as the first step again.
+        if (InTenChiJin() && actionId is Ten or Chi or Jin && Mudra(actionId) is { } used && tenChiJinSpent.Contains(used)) return NotNow;
         if (AdjustActionId(actionId) is { } swapped && swapped != actionId)
             return am->GetActionStatus(ActionType.Action, swapped, checkRecastActive: checkRecast);
         var open = actionId switch

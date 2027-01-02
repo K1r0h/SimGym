@@ -61,4 +61,4 @@ UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated
 - **Attunement and Arcanum codes** assumed, not confirmed in-game.
-- **Pets**; Everlasting Flight comes from the Summoner's own position.
+- **The demi-summons' look and attacks**; Everlasting Flight comes from the Summoner's own position.

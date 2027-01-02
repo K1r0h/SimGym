@@ -14,8 +14,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Clean Shot → Heated Clean Shot | 7413 | ✅ | Heat +5, Battery +10 (combo). |
 | Hypercharge | 17209 | ✅ | Overheated ×5; free under Hypercharged. |
 | Heat Blast → Blazing Shot | 36978 | ✅ | Consumes Overheated. |
-| Rook Autoturret → Automaton Queen | 16501 | ➖ | Battery −50 handled; pet not modelled. |
-| Rook Overdrive → Queen Overdrive | 16502 | ➖ | |
+| Rook Autoturret → Automaton Queen | 16501 | ✅ | Takes all the battery, hits by it, and is on the field (`Helpers.cs`). |
+| Rook Overdrive → Queen Overdrive | 16502 | ✅ | Straight to Pile Bunker and Crowned Collider. |
 | Wildfire | 2878 | ✅ | 861 on the enemy, 1946 on the Machinist. |
 | Detonator | 16766 | ✅ | Consumes Wildfire (1946). |
 | Ricochet → Checkmate | 36980 | ➖ | |
@@ -28,8 +28,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Flamethrower | 7418 | ✅ | 1205 until moving, turning or acting. |
 | Bioblaster | 16499 | ➖ | |
 | Air Anchor | 16500 | ✅ | Battery +20. |
-| Automaton Queen | 16501 | ➖ | Battery −50 handled; pet not modelled. |
-| Queen Overdrive | 16502 | ➖ | |
+| Automaton Queen | 16501 | ✅ | Takes all the battery, hits by it, and is on the field (`Helpers.cs`). |
+| Queen Overdrive | 16502 | ✅ | Straight to Pile Bunker and Crowned Collider. |
 | Pile Bunker / Crowned Collider / Arm Punch / Roller Dash | — | ➖ | Pet actions, not hotbarable. |
 | Scattergun | 25786 | ✅ | Heat +10. |
 | Chain Saw | 25788 | ✅ | Battery +20 + Excavator Ready (3865); consumed by Excavator. |
@@ -45,4 +45,5 @@ All potency or native button-swaps → ➖.
 Leg Graze, Second Wind, Foot Graze, Peloton, Head Graze, Arm's Length — all ➖.
 
 ## Not simulated
-- **Automaton Queen / Rook** and its gauge timer.
+- **Roller Dash**: the Queen always starts with Arm Punches.
+- UNVERIFIED in game: her look, when she appears and leaves, and the two gauge timers.

@@ -6,10 +6,11 @@ using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Core.SimObjects;
 
-// The player's own Carbuncle or faerie: it keeps by them and does nothing else. No part of the party, and no enemy.
+// The player's own Carbuncle or faerie, which keeps by them, or a Queen or shadow that goes for the boss (Fight). No part of
+// the party, and no enemy.
 public sealed class SimPet : SimNpc
 {
-    private const float Reach = 2.5f, Speed = 7f, TurnSpeed = MathF.PI * 8f / 3f;
+    private const float Reach = 2.5f, Speed = 7f, FightReach = 1f, FightSpeed = 12f, TurnSpeed = MathF.PI * 8f / 3f;
 
     public uint BNpcBaseId { get; }
 
@@ -29,5 +30,17 @@ public sealed class SimPet : SimNpc
         pet.BeginPacketSpawn(entityId, at);
         ((SimulatedMotion)pet.Motion).Follow(player, Speed, Reach);
         return pet;
+    }
+
+    private SimCharacter? goesFor;
+
+    // Onto the boss, or back to the player while there is none. What it does there is the caller's.
+    internal void Fight(SimEnemy? enemy)
+    {
+        SimCharacter? wanted = enemy ?? (SimCharacter?)Plugin.Game.World.Party.Player;
+        if (ReferenceEquals(wanted, goesFor)) return;
+        goesFor = wanted;
+        ((SimulatedMotion)Motion).Follow(wanted, FightSpeed, enemy is null ? Reach : FightReach);
+        ((SimulatedMotion)Motion).KeepFacing(enemy);
     }
 }

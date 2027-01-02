@@ -14,7 +14,8 @@ internal sealed class PetHandler : IUserActionHandler
 
     internal static readonly Pet Carbuncle = new(23, 13498, 10261), Eos = new(6, 1008, 1398), Seraph = new(15, 10487, 8227);
     private const byte DemiBahamut = 10, DemiPhoenix = 14, SolarBahamut = 46;
-    private const float SeraphSeconds = 22f, DemiSeconds = 15f;
+    private const float SeraphSeconds = 22f, DemiSeconds = 15f, DissipationSeconds = 30f;
+    private const uint Dissipation = 3587;
     // UNVERIFIED: PetAction rows, for a player who came in without a pet.
     private const byte Follow = 2, Obey = 4;
 
@@ -52,6 +53,7 @@ internal sealed class PetHandler : IUserActionHandler
     {
         if (actionType != ActionType.Action || home is not { } mine) return;
         if (actionId is 25798 or 17215) ComeHome(mine);   // Summon Carbuncle, Summon Eos
+        if (actionId == Dissipation) SendAway();
         if (CalledBy(actionId) is not { } called) return;
         awayFor = called.Seconds;
         if (called.Arrives is { } other) Plugin.Game.World.SpawnPet(other.BaseId, other.NameId);
@@ -65,6 +67,14 @@ internal sealed class PetHandler : IUserActionHandler
         if (awayFor <= 0f) return;
         awayFor -= deltaSeconds;
         if (awayFor <= 0f) ComeHome(mine);
+    }
+
+    // Dissipation: no faerie and none of her buttons for 30 s. In kills Eos heals again 31 s after the press.
+    private void SendAway()
+    {
+        awayFor = DissipationSeconds;
+        Plugin.Game.World.DismissPet();
+        Tell(0);
     }
 
     private void ComeHome(Pet mine)

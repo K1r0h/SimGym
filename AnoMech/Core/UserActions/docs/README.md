@@ -26,10 +26,10 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 |-----|----------------|
 | DRG | none |
 | GNB | Gnashing route timer ring |
-| BLM | Ley Lines: no circle on the ground, no faster casts |
+| BLM | none |
 | DNC | none |
 | PCT | reach of the Starry Muse landscape |
-| SMN | pets |
+| SMN | the demi-summons' look |
 | VPR | Last Lash press count unconfirmed |
 | RDM | none |
 | PLD | none |
@@ -37,20 +37,19 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 | WHM | none |
 | SAM | Meditate's Kenki amount is a guess |
 | WAR | none |
-| MCH | Automaton Queen |
+| MCH | none |
 | DRK | none |
 | MNK | none |
-| BRD | The Warden's Paean stops no debuff |
-| RPR | Immortal Sacrifice on a fixed rhythm |
-| SCH | Aetherpact; pets |
+| BRD | none |
+| RPR | none |
+| SCH | Fey Union's tether has no picture |
 | AST | card encoding unverified |
-| NIN | Ten Chi Jin doesn't grey out a spent mudra |
+| NIN | none |
 
 ## Recurring open gaps
 
-- **Areas on the ground have no picture**: Ley Lines, Sacred Soil, Asylum, Salted Earth, Doton, Earthly Star, Liturgy of the
-  Bell and the Starry Muse landscape. The server spawns an AreaObject for them (object kind 11; UNVERIFIED: its base id is a
-  row of the VFX sheet, 377 for Ley Lines, 1770 Sacred Soil, 1771 Asylum); the sim only ever spawns event objects (kind 7).
+- **Areas on the ground**: Ley Lines, Starry Muse, Sacred Soil and Asylum have their circle (`GroundCircles`). Salted Earth, Doton,
+  Earthly Star and Liturgy of the Bell still have none.
 - **MP** is simulated for every job. BLM keeps its own rules in `ElementalGauge`; the others go through
   `PlayerManaHandler`: costs from the Action sheet (cost type 3; Paladin spells halved from level 64),
   the 3-second tick (200, +550 under Lucid Dreaming), the job restores in `PlayerManaHandler.Restores`,

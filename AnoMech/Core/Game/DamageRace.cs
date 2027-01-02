@@ -90,6 +90,8 @@ public sealed class DamageRace(SimWorld world)
 
     private readonly List<Foe> foes = [];
     private readonly List<Ticking> ticking = [];
+    // What a Queen or a shadow has still to do: seconds left, damage.
+    private readonly List<(uint CalledBy, uint ActionId, float In, double Damage)> helpers = [];
     // With when it was due.
     private readonly List<(float Due, Judging Judging, Action Action)> waiting = [];
     private readonly List<(Foe Foe, Action Action)> falls = [];
@@ -139,6 +141,7 @@ public sealed class DamageRace(SimWorld world)
         stage = Stage.Fighting;
         foes.Clear();
         ticking.Clear();
+        helpers.Clear();
         falls.Clear();
         waiting.Clear();
         finish = null;
@@ -157,6 +160,7 @@ public sealed class DamageRace(SimWorld world)
         comboAction = 0;
         foes.Clear();
         ticking.Clear();
+        helpers.Clear();
         falls.Clear();
         finish = null;
         end = null;
@@ -373,6 +377,7 @@ public sealed class DamageRace(SimWorld world)
                 Show(dot.Foe, damage, 0);
             }
         ticking.RemoveAll(dot => dot.Left == 0);
+        HelpersHit(deltaSeconds);
         foreach (var fall in falls.Where(fall => fall.Foe.Beaten).ToList())
         {
             falls.Remove(fall);
@@ -459,6 +464,7 @@ public sealed class DamageRace(SimWorld world)
         if (check is null || !engaged || stage == Stage.Missed) return;
         if (acted is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action }) return;
         if (Pressing is not { } job || world.Party.Player is not { } player || !player.IsAlive()) return;
+        if (acted.ActionId == Helpers.QueenOverdrive && !Plugin.Game.Held) Overdrive();
         if (!job.Actions.TryGetValue(acted.ActionId, out var hit)) return;
         // The player's own buttons go on through a pause, the fight doesn't.
         if (Plugin.Game.Held)
@@ -472,6 +478,13 @@ public sealed class DamageRace(SimWorld world)
         var struck = Struck(hit, row, player, acted.TargetId);
         var strength = Strength(player) * (Combos(job, acted.ActionId, hit) ? 1f : hit.Uncomboed);
         var buffed = job.Buff != 0 && player.HasStatus(job.Buff);
+        if (Helpers.CalledBy(acted.ActionId, world.DutyLevel) is { } helper)
+        {
+            var whole = job.Amount(hit, buffed) * strength * Helpers.Strength(acted.ActionId, Helpers.Battery());
+            helpers.RemoveAll(h => h.CalledBy == acted.ActionId);
+            helpers.AddRange(helper.Hits.Select(h => (acted.ActionId, h.ActionId, h.At, (double)(whole * h.Share))));
+            return;
+        }
         for (var i = 0; i < struck.Count; i++)
         {
             var damage = job.Amount(hit, buffed) * strength * (i == 0 ? 1f : hit.Splash);
@@ -482,6 +495,36 @@ public sealed class DamageRace(SimWorld world)
             ticking.RemoveAll(t => t.Foe == foe && (t.ActionId == acted.ActionId || dot.Ends?.Contains(t.ActionId) == true));
             ticking.Add(new Ticking(foe, acted.ActionId, dot, strength * (buffed ? job.BuffFactor : 1f)));
         }
+    }
+
+    // One with nobody to hit is lost, as for the real ones while the boss is away.
+    private void HelpersHit(float deltaSeconds)
+    {
+        if (helpers.Count == 0) return;
+        if (!world.Party.Player.IsAlive())
+        {
+            helpers.Clear();
+            return;
+        }
+        for (var i = 0; i < helpers.Count; i++) helpers[i] = helpers[i] with { In = helpers[i].In - deltaSeconds };
+        foreach (var due in helpers.Where(h => h.In <= 0f).ToList())
+        {
+            helpers.Remove(due);
+            if (MostLeft(foes.Where(foe => foe.CanBeHit)) is not { } foe) continue;
+            Hit(foe, due.Damage, world.Party.Player, isPlayer: true);
+            Show(foe, due.Damage, due.ActionId);
+        }
+    }
+
+    // Her punches are left out, and the finish comes at once.
+    private void Overdrive()
+    {
+        var hers = helpers.Where(h => h.CalledBy == Helpers.AutomatonQueen).ToList();
+        if (hers.Count == 0) return;
+        helpers.RemoveAll(h => h.CalledBy == Helpers.AutomatonQueen);
+        foreach (var hit in Helpers.Finish(world.DutyLevel))
+            if (hers.Any(h => h.ActionId == hit.ActionId))
+                helpers.Add(hers.First(h => h.ActionId == hit.ActionId) with { In = hit.At });
     }
 
     // The boss it was aimed at first, or the nearest for one that goes off around the player.

@@ -294,13 +294,17 @@ internal static class SupportEffects
     // A stack from everyone in the circle, as each lands their next action: spread as it is in real pulls.
     public static IActionEffect ImmortalSacrifices() => new DoEffect(ctx =>
     {
-        const float first = 0.5f, each = 0.4f;
-        var party = ActionTargets.PartyWithin(ctx.Caster.Position, 30f).Count;
-        for (var i = 0; i < party; i++)
-            AuraHandler.After(first + each * i, () =>
+        // Each member gives one with their next weaponskill or spell: the median of twelve real ones, give or take.
+        float[] comes = [1.15f, 1.35f, 1.6f, 1.9f, 2.1f, 2.4f, 2.8f, 3.3f];
+        var party = ActionTargets.PartyWithin(ctx.Caster.Position, 30f).Where(m => m.IsAlive()).ToList();
+        for (var i = 0; i < party.Count; i++)
+        {
+            var giver = party[i];
+            AuraHandler.After(comes[i] + 0.2f * (ctx.Rng.NextSingle() - 0.5f), () =>
             {
-                if (ctx.Caster.IsAlive()) ctx.Caster.AddStatus(2592, 30f, 1);
+                if (ctx.Caster.IsAlive() && giver.IsAlive()) ctx.Caster.AddStatus(2592, 30f, 1);
             });
+        }
     });
 
     // By how long the Dancer has kept Improvisation up.
