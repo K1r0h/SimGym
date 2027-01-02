@@ -6,6 +6,7 @@ internal sealed class FakePlayerConditions(SimTimeline timeline) : IPlayerCondit
 {
     public bool StatusAffliction { get; private set; }
     public bool ControlAffliction { get; private set; }
+    public bool Casting { get; set; }
     public void EndClientLoad() { }
 
     public void SetAfflictions(bool status, bool control)

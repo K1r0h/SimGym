@@ -243,6 +243,7 @@ internal sealed class PeerNatives
     {
         public bool StatusAffliction => natives.RealConditions.StatusAffliction;
         public bool ControlAffliction => natives.RealConditions.ControlAffliction;
+        public bool Casting => natives.RealConditions.Casting;
         public void SetAfflictions(bool status, bool control) { }
         public void EndClientLoad() => natives.RealConditions.EndClientLoad();
     }

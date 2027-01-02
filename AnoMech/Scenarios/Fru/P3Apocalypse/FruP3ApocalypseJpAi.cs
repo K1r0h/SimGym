@@ -119,16 +119,16 @@ public sealed class FruP3ApocalypseJpAi(bool lpdu = false) : IScenarioAi<FruP3Ap
 
     private int AgainstTheLights => state.Clockwise ? -1 : 1;
 
-    private int TankHealerLight => state.Rotation <= 1 ? state.Rotation : state.Rotation + 4;
-
     private int LastToExplode => state.Spoke(3);
 
     private static bool OnRedOrPurpleWaymark(int spoke) => spoke is 5 or 6 or 7 or 0;
 
-    private int LpduSafeSpoke(bool supports) => OnRedOrPurpleWaymark(LastToExplode) == supports ? LastToExplode : (LastToExplode + 4) % 8;
+    // JP by the first safe spot, as the Lodestone macros have it since February 2025 (TH on D, 4, A and 1, DPS on B, 2, C and 3);
+    // the older way goes by the first light and sends TH to 3 or 2 at times.
+    private static bool OnTankHealerWaymark(int spoke) => spoke is 6 or 7 or 0 or 1;
 
     private int ReferenceSpoke(PartyRole role)
-        => lpdu ? LpduSafeSpoke(InTankHealerGroup(role)) : TankHealerLight + AgainstTheLights + (InTankHealerGroup(role) ? 0 : 4);
+        => (lpdu ? OnRedOrPurpleWaymark(LastToExplode) : OnTankHealerWaymark(LastToExplode)) == InTankHealerGroup(role) ? LastToExplode : (LastToExplode + 4) % 8;
 
     // UNVERIFIED for EU: which of the two in front takes the further marker; the guide shows it both ways.
     private Vector3? ApocalypseSpread(PartyRole role)

@@ -24,6 +24,8 @@ internal sealed unsafe class PlayerConditions : IPlayerConditions
     public bool StatusAffliction => Plugin.Condition[StatusAfflictionFlag];
     public bool ControlAffliction => Plugin.Condition[ControlAfflictionFlag];
 
+    public bool Casting => Plugin.Condition[ConditionFlag.Casting];
+
     public void SetAfflictions(bool status, bool control) => Send(flag => flag switch
     {
         StatusAfflictionFlag => status,

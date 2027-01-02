@@ -11,6 +11,9 @@ public interface IPlayerConditions
     // For a status that locks control (Confused): the player's own input is ignored.
     bool ControlAffliction { get; }
 
+    // The client's own, up from the press until the server ends the cast.
+    bool Casting { get; }
+
     void SetAfflictions(bool status, bool control);
 
     // The server's close of a client load: BetweenAreas off, and the OccupiedInQuestEvent the

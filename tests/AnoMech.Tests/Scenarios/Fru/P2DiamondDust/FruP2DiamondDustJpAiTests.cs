@@ -73,6 +73,23 @@ public class FruP2DiamondDustJpAiTests
         ExpectOctants(preIce, SouthParty.ToDictionary(r => r, _ => southEnds));
     }
 
+    // Player ticket 171733: the main tank's party has A, 1, D and 4, the off tank's B, 2, C and 3.
+    [Test]
+    public void EachPartyIsKnockedIntoItsOwnMarkers([Range(0, 3)] int firstIcicle, [Values] bool supportsMarked)
+    {
+        var mainTanks = firstIcicle <= 1 ? firstIcicle : firstIcicle + 4;
+        var landed = Capture(30f, o => (o.FirstIcicle, o.SupportsMarked) = (firstIcicle, supportsMarked));
+        Assert.Multiple(() =>
+        {
+            foreach (var (role, p) in landed)
+            {
+                var want = mainTanks + (NorthParty.Contains(role) ? 0 : 4);
+                var off = ((MathF.Atan2(p.X, -p.Z) / (MathF.PI / 4) - want) % 8 + 12) % 8 - 4;
+                Assert.That(MathF.Abs(off), Is.LessThan(0.8f), $"{role} at {p}, expected octant {want % 8}");
+            }
+        });
+    }
+
     private static Dictionary<PartyRole, Vector3> Capture(float at, Action<FruP2DiamondDustStateOverrides> tweak)
     {
         var positions = new Dictionary<PartyRole, Vector3>();

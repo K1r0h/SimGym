@@ -33,7 +33,23 @@ public class FruP3ApocalypseJpAiTests
         });
     }
 
-    private static Dictionary<PartyRole, Vector3> Capture(float at)
+    // Supports own D, 4, A and 1 whichever pair is safe first (player ticket 649320: they went to 3 instead of 1).
+    [Test]
+    public void SupportsTakeTheFirstSafeSpotOnTheirOwnMarkers([Range(0, 3)] int rotation, [Values] bool clockwise)
+    {
+        var safe = ((rotation + (clockwise ? 3 : -3)) % 8 + 8) % 8;
+        var supports = safe is 6 or 7 or 0 or 1 ? safe : (safe + 4) % 8;
+        var spread = Capture(FruP3ApocalypseState.WaveAt(0) - 0.1f, rotation, clockwise);
+        Assert.Multiple(() =>
+        {
+            Expect(spread, RegenHealer, octant: supports + 0.28f, radius: 19);
+            Expect(spread, ShieldHealer, octant: supports - 0.28f, radius: 19);
+            Expect(spread, PhysRangedDps, octant: supports + 4.28f, radius: 19);
+            Expect(spread, CasterDps, octant: supports + 3.72f, radius: 19);
+        });
+    }
+
+    private static Dictionary<PartyRole, Vector3> Capture(float at, int rotation = 0, bool clockwise = false)
     {
         var positions = new Dictionary<PartyRole, Vector3>();
         var options = new ScenarioRunOptions
@@ -42,8 +58,8 @@ public class FruP3ApocalypseJpAiTests
             Overrides = o =>
             {
                 var overrides = (FruP3ApocalypseStateOverrides)o;
-                overrides.Rotation = 0;
-                overrides.Clockwise = false;
+                overrides.Rotation = rotation;
+                overrides.Clockwise = clockwise;
                 overrides.WaterDurations = [0, 1, 2, 3, 0, 1, 2, 3];
                 overrides.SpiritTakerTarget = OffTank;
             },
