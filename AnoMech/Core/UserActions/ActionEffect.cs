@@ -1,3 +1,4 @@
+using FFXIVClientStructs.FFXIV.Client.Game;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -243,6 +244,19 @@ internal sealed class RandomEffect(float chance, IActionEffect[] inner) : IActio
         if (ctx.Rng.NextSingle() >= chance) return;
         foreach (var e in inner) e.Apply(ctx);
     }
+}
+
+// Certain while one gauge is behind the other as the action goes off, by chance otherwise. Put it before what the action adds.
+internal sealed unsafe class BehindEffect(ResourceGauge gauge, ResourceGauge other, float chance, IActionEffect inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer) return;
+        var jgm = JobGaugeManager.Instance();
+        if (Goes(jgm == null ? 0 : gauge.Read(jgm), jgm == null ? 0 : other.Read(jgm), chance, ctx.Rng)) inner.Apply(ctx);
+    }
+
+    internal static bool Goes(int own, int other, float chance, Random rng) => own < other || rng.NextSingle() < chance;
 }
 
 // Leaf: whatever the ones above don't say (SupportEffects), once the press has reached the server.

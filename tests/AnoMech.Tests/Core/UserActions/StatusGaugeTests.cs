@@ -216,6 +216,63 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
     public void SwingsSpeedUpWithHasteAndRiddleOfWind(int haste, bool riddleOfWind, float delay)
         => Assert.That(AutoAttackHandler.DelayOf(2.56f, haste, riddleOfWind), Is.EqualTo(delay).Within(0.001f));
 
+    // Level 100: one for a critical hit, one for Brotherhood, none for Six-sided Star's critical hit.
+    [TestCase(36946u, false, false, 0)]
+    [TestCase(36946u, true, false, 1)]
+    [TestCase(36946u, false, true, 1)]
+    [TestCase(36946u, true, true, 2)]
+    [TestCase(16476u, true, false, 0)]
+    public void ACriticalWeaponskillOpensAChakra(uint action, bool critical, bool brotherhood, int opened)
+        => Assert.That(PartyProcHandler.Opened(100, action, critical, brotherhood, new Random(1)), Is.EqualTo(opened));
+
+    [Test]
+    public void LeapingOpoIsCertainlyCriticalInItsForm()
+    {
+        const uint leapingOpo = 36945, risingRaptor = 36946;
+        Assert.That(PartyProcHandler.CertainCritical(Player, leapingOpo), Is.False);
+        Player.AddStatus(107, 30f);
+        Assert.That(PartyProcHandler.CertainCritical(Player, leapingOpo), Is.True);
+        Assert.That(PartyProcHandler.CertainCritical(Player, risingRaptor), Is.False);
+    }
+
+    [Test]
+    public void AHitGoesByTheNumberShown()
+    {
+        NumberRolls.Showed(1, true);
+        NumberRolls.Showed(1, false);
+        Assert.That(NumberRolls.TakeShown(1), Is.True, "one of several enemies");
+        Assert.That(NumberRolls.TakeShown(1), Is.Null);
+        NumberRolls.Showed(1, true);
+        Assert.That(NumberRolls.TakeShown(2), Is.Null);
+    }
+
+    // Seven others for 20 s are 56 weaponskills, one partner has 8 in them.
+    [TestCase(JobId.Monk, 1182, 7, 11.2)]
+    [TestCase(JobId.Dancer, 1822, 7, 11.2)]
+    [TestCase(JobId.Dancer, 2105, 1, 1.6)]
+    [TestCase(JobId.Dancer, 1182, 7, 0.0)]
+    public void ThePartyFeedsTheGaugeUnderTheBuff(JobId job, int status, int members, double expected)
+    {
+        foreach (var enemy in game.World.Children.OfType<SimEnemy>()) enemy.SetTargetable(true);
+        var others = Enumerable.Range(0, 8).Select(game.World.Party.Get).Where(m => m is not null && !ReferenceEquals(m, Player)).ToList();
+        foreach (var member in others.Take(members)) member!.AddStatus((ushort)status, 0f);
+        var handler = new PartyProcHandler();
+        handler.OnScenarioStart();
+        const int rounds = 200;
+        var procs = 0;
+        for (var t = 0f; t < 20f * rounds; t += 0.1f) procs += handler.PartyProcs(game, Player, job, 0.1f);
+        Assert.That(procs / (double)rounds, Is.EqualTo(expected).Within(0.12 * expected));
+    }
+
+    [Test]
+    public void VerflareIsCertainBehindWhiteMana()
+    {
+        int Of(int own, int other) { var rng = new Random(1); return Enumerable.Range(0, 1000).Count(_ => BehindEffect.Goes(own, other, 0.2f, rng)); }
+        Assert.That(Of(40, 41), Is.EqualTo(1000));
+        Assert.That(Of(41, 41), Is.EqualTo(200).Within(50));
+        Assert.That(Of(50, 41), Is.EqualTo(200).Within(50));
+    }
+
     [Test]
     public void DemiSummonsComeInTurn()
     {

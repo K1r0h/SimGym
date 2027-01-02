@@ -36,7 +36,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Riddle of Wind | 25766 | ✅ | Riddle of Wind (2687) + Wind's Rumination (3842) once Wind's Reply is unlocked. Halves the auto-attack delay (AutoAttackHandler). |
 | Enlightened Meditation | 36943 | ✅ | +1 Chakra. |
 | Enlightenment | 16474 | ✅ | Spends 5 Chakra (CostGauges). |
-| Six-sided Star | 16476 | ➖ | Speed-down self-buff gates nothing; Chakra close (cost 99) unmapped, moot. |
+| Six-sided Star | 16476 | ✅ | Closes all Chakra; its critical hit opens none. |
 | Shadow of the Destroyer | 25767 | ✅ | → Raptor Form (108). |
 | Rising Phoenix | 25768 | ✅ | Formless Fist (2513); handler opens Nadi + clears Beast Chakra. |
 | Phantom Rush | 25769 | ✅ | Formless Fist (2513); handler opens/consumes Nadi + clears Beast Chakra. |
@@ -52,8 +52,8 @@ Forms (Opo-opo 107, Raptor 108, Coeurl 109) replace each other: every weaponskil
 ## Traits
 | Trait | Status | Note |
 |-------|:------:|------|
-| Deep Meditation (+ II) | ❌ | Chakra-on-crit is reactive, not simulable (the Meditation actions do generate Chakra). |
-| Enhanced Brotherhood | ❌ | Guaranteed Chakra open under Meditative Brotherhood is reactive — not simulated. |
+| Deep Meditation (+ II) | ✅ | A critical weaponskill opens a Chakra (80%, certain from 74), going by the number shown (PartyProcHandler). |
+| Enhanced Brotherhood | ✅ | Each own weaponskill under Meditative Brotherhood opens one, the party's 20% of the time; up to ten. |
 
 All other traits are potency or native button-swaps → ➖ (including Enhanced Perfect Balance, whose Beast Chakra generation is now handled).
 
@@ -61,4 +61,4 @@ All other traits are potency or native button-swaps → ➖ (including Enhanced 
 Feint ✅ (1195 on the enemy), Bloodbath ✅, True North ✅, Arm's Length ✅. Second Wind, Leg Sweep — ➖.
 
 ## Not simulated
-- **Chakra from crits.** Deep Meditation and Enhanced Brotherhood open Chakra when the player's hits crit or land, which the sim doesn't roll; only the Meditation actions open it.
+- **The party's weaponskills under Brotherhood** go by the clock (one per 2.5s each), not by what the bots show.

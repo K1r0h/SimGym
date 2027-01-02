@@ -48,5 +48,5 @@ All potency, native swaps, or handled via the action rows above → nothing to f
 Leg Graze, Second Wind, Foot Graze, Peloton, Head Graze, Arm's Length — all ➖.
 
 ## Not simulated
-- **Esprit from the party** (dance partner, Technical Finish).
+- **Esprit from the party** (dance partner, Technical Finish) is a 20% chance of 10 per member every 2.5s, the same for every job.
 - **Dance-step HUD write unconfirmed in-game.**

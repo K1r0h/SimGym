@@ -7,6 +7,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Core.UserActions.Jobs;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Core.Game;
@@ -405,7 +406,11 @@ public sealed class DamageRace(SimWorld world)
     }
 
     // The player's own number over the boss. The boss's HP goes down by the plain average: a lucky pull beats no enrage.
-    private void Show(Foe foe, double damage, uint actionId) => Show(foe.Enemy, damage, actionId, world.Party.Player);
+    private void Show(Foe foe, double damage, uint actionId)
+    {
+        if (world.Party.Player is { } player && Show(foe.Enemy, damage, actionId, player, PartyProcHandler.CertainCritical(player, actionId)) is { } critical)
+            NumberRolls.Showed(actionId, critical);
+    }
 
     // A bot's, for show like the attack itself: what the bots do to the HP goes by the check's rates.
     internal void ShowBotHit(SimCharacter bot, SimEnemy enemy, uint actionId)
@@ -415,11 +420,12 @@ public sealed class DamageRace(SimWorld world)
     }
 
     // By whom: the client shows the player's own and the party's each their way.
-    private static void Show(SimEnemy enemy, double damage, uint actionId, SimCharacter? by)
+    private static bool? Show(SimEnemy enemy, double damage, uint actionId, SimCharacter? by, bool certain = false)
     {
-        if (damage < 1) return;
-        var (factor, critical, direct) = NumberRolls.Dealt();
+        if (damage < 1) return null;
+        var (factor, critical, direct) = NumberRolls.Dealt(certain);
         if (enemy.Proxy is { Exists: true } chara) chara.ShowHit(actionId, (int)(damage * factor), by?.Proxy, critical, direct);
+        return critical;
     }
 
     // Most of what a bot's Damage Down and Weakness cost the check is made up for: with the 3 to 8% an average party has to spare, one

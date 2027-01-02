@@ -27,11 +27,11 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 | DRG | none |
 | GNB | Gnashing route timer ring |
 | BLM | Ley Lines: no circle on the ground, no faster casts |
-| DNC | Esprit from the party |
+| DNC | none |
 | PCT | reach of the Starry Muse landscape |
 | SMN | pets |
 | VPR | Last Lash press count unconfirmed |
-| RDM | Verflare/Verholy certain procs |
+| RDM | none |
 | PLD | Cover takes no hits over |
 | SGE | none |
 | WHM | none |
@@ -39,7 +39,7 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 | WAR | none |
 | MCH | Automaton Queen |
 | DRK | Walking Dead asks for no healing |
-| MNK | Chakra from crits (Deep Meditation, Enhanced Brotherhood) |
+| MNK | none |
 | BRD | The Warden's Paean stops no debuff |
 | RPR | Immortal Sacrifice on a fixed rhythm |
 | SCH | Aetherpact; pets |

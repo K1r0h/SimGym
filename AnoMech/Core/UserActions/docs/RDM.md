@@ -63,4 +63,4 @@ The generic `PlayerManaHandler`: costs from the sheet, the 3-second tick, Lucid 
 UNVERIFIED in game: the MP bar and greyed-out buttons.
 
 ## Not simulated
-- **Verflare / Verholy** always roll 20%, though it is certain while the other colour is higher.
+Nothing known.

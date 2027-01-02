@@ -21,12 +21,15 @@ internal unsafe class ResourceGauge
     public required int Max;
     public (ushort Status, int Max)? Raised { get; init; }
 
+    // What was filled under Raised stays when it ends.
+    public bool KeepsExcess { get; init; }
+
     private int Cap => Raised is { } raised && Plugin.Game?.Player?.HasStatus(raised.Status) == true ? raised.Max : Max;
 
     public virtual void Add(JobGaugeManager* jgm, int amount)
     {
         var value = Read(jgm) + amount;
-        var cap = Cap;
+        var cap = KeepsExcess ? System.Math.Max(Cap, Read(jgm)) : Cap;
         Write(jgm, value < 0 ? 0 : value > cap ? cap : value);
     }
 }
@@ -256,8 +259,8 @@ internal static unsafe class JobActions
     private static readonly IActionEffect[] StandardFinish = [Status(1821, 60f), Give(Partner, 2105, 60f), Status(3867, 30f)];
     private static readonly IActionEffect[] TechnicalFinish = [Give(Party(30f), 1822, 20f), Status(2698, 30f), Status(3869, 30f)];
 
-    private static readonly ResourceGauge MnkChakra = new() { Read = jgm => jgm->Monk.Chakra, Write = (jgm, v) => jgm->Monk.Chakra = (byte)v, Max = 5 };
-    private static readonly ResourceGauge DncEsprit = new() { Read = jgm => jgm->Dancer.Esprit, Write = (jgm, v) => jgm->Dancer.Esprit = (byte)v, Max = 100 };
+    internal static readonly ResourceGauge MnkChakra = new() { Read = jgm => jgm->Monk.Chakra, Write = (jgm, v) => jgm->Monk.Chakra = (byte)v, Max = 5, Raised = (1182, 10), KeepsExcess = true };
+    internal static readonly ResourceGauge DncEsprit = new() { Read = jgm => jgm->Dancer.Esprit, Write = (jgm, v) => jgm->Dancer.Esprit = (byte)v, Max = 100 };
     private static readonly ResourceGauge BrdSoulVoice = new() { Read = jgm => jgm->Bard.SoulVoice, Write = (jgm, v) => jgm->Bard.SoulVoice = (byte)v, Max = 100 };
     internal static readonly ResourceGauge SamMeditation = new() { Read = jgm => jgm->Samurai.MeditationStacks, Write = (jgm, v) => jgm->Samurai.MeditationStacks = (byte)v, Max = 3 };
     private static readonly ResourceGauge RprLemureShroud = new() { Read = jgm => jgm->Reaper.LemureShroud, Write = (jgm, v) => jgm->Reaper.LemureShroud = (byte)v, Max = 5 };
@@ -522,8 +525,8 @@ internal static unsafe class JobActions
         [25855] = [Gauge(RdmBlack, 6), While(1238, spend: true, [Status(1234, 30f)], Random(0.5f, Status(1234, 30f)))],    // Verthunder III (+ Verfire Ready, 50%; certain under Acceleration)
         [16525] = [Gauge(RdmWhite, 7)],                       // Veraero II
         [16524] = [Gauge(RdmBlack, 7)],                       // Verthunder II
-        [7526]  = [Gauge(RdmWhite, 11), Gauge(RdmManaStacks, -3), Random(0.2f, Status(1235, 30f))],   // Verholy (+11 W, -3 stacks, 20% Verstone Ready)
-        [7525]  = [Gauge(RdmBlack, 11), Gauge(RdmManaStacks, -3), Random(0.2f, Status(1234, 30f))],   // Verflare (+11 B, -3 stacks, 20% Verfire Ready)
+        [7526]  = [new BehindEffect(RdmWhite, RdmBlack, 0.2f, Status(1235, 30f)), Gauge(RdmWhite, 11), Gauge(RdmManaStacks, -3)],   // Verholy (+11 W, -3 stacks, 20% Verstone Ready; certain with less White than Black)
+        [7525]  = [new BehindEffect(RdmBlack, RdmWhite, 0.2f, Status(1234, 30f)), Gauge(RdmBlack, 11), Gauge(RdmManaStacks, -3)],   // Verflare (+11 B, -3 stacks, 20% Verfire Ready; certain with less Black than White)
         [16530] = [Gauge(RdmWhite, 4), Gauge(RdmBlack, 4)],   // Scorch
         [25858] = [Gauge(RdmWhite, 4), Gauge(RdmBlack, 4)],   // Resolution
         [7505]  = [Gauge(RdmBlack, 6), Random(0.5f, Status(1234, 30f))],   // Verthunder, below level 62 (+ Verfire Ready, 50%)
