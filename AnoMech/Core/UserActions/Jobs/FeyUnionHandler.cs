@@ -54,7 +54,7 @@ internal sealed unsafe class FeyUnionHandler : IUserActionHandler
         }
         tied = true;
         ally.AddStatus(OnTheHealed, 60f).GrantedBy(player);
-        game.World.Children.OfType<SimPet>().FirstOrDefault(p => p.IsActive)?.AddStatus(OnTheFaerie).GrantedBy(player);
+        game.World.Children.OfType<SimPet>().FirstOrDefault(p => p is { IsActive: true, StandsStill: false })?.AddStatus(OnTheFaerie).GrantedBy(player);
         HealModel.Give(ally, HealModel.Amount(Potency, player), FeyUnion, player);
     }
 

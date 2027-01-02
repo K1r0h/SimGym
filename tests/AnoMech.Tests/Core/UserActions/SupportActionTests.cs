@@ -134,6 +134,7 @@ public class SupportActionTests
         Row("Superbolide", 16152, To.Self, (1836, 10f)), Row("Great Nebula", 36935, To.Self, (3838, 15f)), Row("Camouflage", 16140, To.Self, (1832, 20f)),
         Row("Heart of Corundum", 25758, To.Target, (2683, 8f), (2684, 4f), (2685, 20f)), Row("Heart of Light", 16160, To.Party, (1839, 15f)),
         Row("Aurora", 16151, To.Target, (1835, 18f)),
+        Row("Salted Earth", 3639, To.Self, (749, 15f)), Row("Doton", 2270, To.Self, (501, 18f)), Row("Hell's Ingress", 24401, To.Self, (2595, 10f)),
         // Damage over time, which only Bard's showed on the boss (player ticket 275175)
         Row("Circle of Scorn", 23, To.Enemy, (248, 15f)), Row("Sonic Break", 16153, To.Enemy, (1837, 30f)), Row("Bow Shock", 16159, To.Enemy, (1838, 15f)),
         Row("Dia", 16532, To.Enemy, (1871, 30f)), Row("Biolysis", 16540, To.Enemy, (1895, 30f)), Row("Baneful Impaction", 37012, To.Enemy, (3883, 15f)),

@@ -147,7 +147,15 @@ public sealed class SimWorld : ISimObject, IDisposable
 
     internal void DismissPet()
     {
-        foreach (var pet in children.OfType<SimPet>().ToList()) pet.Despawn();
+        foreach (var pet in children.OfType<SimPet>().Where(p => !p.StandsStill).ToList()) pet.Despawn();
+    }
+
+    // Earthly Star or a White Mage's bell: it stands where it was put, beside whatever pet there is.
+    internal SimPet? SpawnStandingPet(uint baseId, uint nameId, System.Numerics.Vector3 at)
+    {
+        var pet = SimPet.Spawn(baseId, nameId, this, at);
+        if (pet != null) children.Add(pet);
+        return pet;
     }
 
     // One that no phase takes with it as it ends.

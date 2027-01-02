@@ -230,6 +230,85 @@ public unsafe class StatusGaugeTests(Type scenarioType, int level)
         Assert.That(Pets, Is.Empty);
     }
 
+    [TestCase(3639u, GroundCircles.SaltedEarth, 15f)]
+    [TestCase(2270u, GroundCircles.Doton, 18f)]
+    [TestCase(24401u, GroundCircles.Hellsgate, 10f)]
+    [TestCase(16014u, GroundCircles.Improvisation, 15f)]
+    [TestCase(3613u, GroundCircles.CollectiveUnconscious, 18f)]
+    public void ACircleStaysAsLongAsItsStatus(uint action, uint vfx, float seconds)
+    {
+        game.GodMode = true;
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        List<SimEventObject> There() => game.World.Children.OfType<SimEventObject>().Where(o => o.IsActive && o.EObjRowId == vfx).ToList();
+        Press(action);
+        fake.Frame(Frame, game.Tick);
+        Assert.That(There(), Has.Count.EqualTo(1));
+        Run(areas, seconds - 0.5f);
+        Assert.That(There(), Has.Count.EqualTo(1));
+        Run(areas, 1f);
+        Assert.That(There(), Is.Empty);
+    }
+
+    [Test]
+    public void TheStarGoesOffWhereItStandsBySecondPressOrByItself([Values] bool pressed)
+    {
+        game.GodMode = true;
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        bool Healed(uint action) => fake.Timeline.Rows.Any(row => row["kind"] == "ability" && row["id"] == action.ToString());
+        Press(7439);
+        Run(areas, 2f);
+        Assert.That(Pets.Single().StandsStill, Is.True);
+        if (pressed)
+        {
+            Press(8324);
+            Run(areas, 0.2f);
+            Assert.That(Healed(7440), Is.True);
+        }
+        else
+        {
+            Run(areas, 17f);
+            Assert.That(Healed(7441), Is.False);
+            Run(areas, 2f);
+            Assert.That(Healed(7441), Is.True);
+        }
+        Run(areas, 2f);
+        Assert.That(Pets, Is.Empty);
+    }
+
+    [Test]
+    public void TheBellStandsRingsAndHealsForWhatIsLeft()
+    {
+        game.GodMode = true;
+        var areas = new AuraHandler();
+        areas.OnScenarioStart();
+        int Times(uint action) => fake.Timeline.Rows.Count(row => row["kind"] == "ability" && row["id"] == action.ToString());
+        Press(25862);
+        Run(areas, 2f);
+        Assert.That(Pets.Single().BNpcBaseId, Is.EqualTo(13961));
+        StatusReactions.Hit(Player, Player.ActiveStatuses, 40000);
+        Assert.That(Times(25863), Is.EqualTo(1));
+        Run(areas, 1f);
+        Press(28509);
+        Assert.That(Times(25864), Is.EqualTo(1));
+        Assert.That(Player.HasStatus(2709), Is.False);
+        Run(areas, 2f);
+        Assert.That(Pets, Is.Empty);
+    }
+
+    [Test]
+    public void AStarLeavesTheFaerieWhereSheIs()
+    {
+        game.World.SpawnPet(PetHandler.Eos.BaseId, PetHandler.Eos.NameId);
+        Press(7439);
+        fake.Frame(Frame, game.Tick);
+        Assert.That(Pets, Has.Count.EqualTo(2));
+        game.World.DismissPet();
+        fake.Frame(Frame, game.Tick);
+        Assert.That(Pets.Single().StandsStill, Is.True);
+    }
+
     [Test]
     public void AetherpactHealsUntilItIsDissolved()
     {

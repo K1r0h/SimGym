@@ -52,6 +52,7 @@ internal sealed class AuraHandler : IUserActionHandler
     {
         auras.Clear();
         later.Clear();
+        PlacedHealers.Clear();
     }
 
     public void OnTick(float deltaSeconds)

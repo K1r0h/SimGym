@@ -43,7 +43,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Raiton | 2267 | ✅ | grants a Raiju Ready stack, up to 3; Forked/Fleeting Raiju spend one, any other weaponskill ends them all |
 | Hyoton | 2268 | ✅ | Gives a Shukuchi charge back; target Bind |
 | Huton | 2269 | ✅ | grants Shadow Walker |
-| Doton | 2270 | ➖ | self status only gates Hollow Nozuchi damage |
+| Doton | 2270 | ✅ | 501 and its circle. |
 | Suiton | 2271 | ✅ | grants Shadow Walker |
 | Goka Mekkyaku | 16491 | ➖ | Kassatsu-only |
 | Hyosho Ranryu | 16492 | ➖ | Kassatsu-only |

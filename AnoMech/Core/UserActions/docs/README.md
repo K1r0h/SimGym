@@ -48,8 +48,9 @@ doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ not
 
 ## Recurring open gaps
 
-- **Areas on the ground**: Ley Lines, Starry Muse, Sacred Soil and Asylum have their circle (`GroundCircles`). Salted Earth, Doton,
-  Earthly Star and Liturgy of the Bell still have none.
+- **Areas on the ground**: Ley Lines, Starry Muse, Sacred Soil and Asylum Salted Earth, Doton, Slipstream, Hellsgate, Improvisation and
+  Collective Unconscious have their circle (`GroundCircles`). Earthly Star and Liturgy of the Bell stand there as somebody
+  (`PlacedHealers`) and heal from where they stand. UNVERIFIED in game: the sizes, and all but Ley Lines and Starry Muse.
 - **MP** is simulated for every job. BLM keeps its own rules in `ElementalGauge`; the others go through
   `PlayerManaHandler`: costs from the Action sheet (cost type 3; Paladin spells halved from level 64),
   the 3-second tick (200, +550 under Lucid Dreaming), the job restores in `PlayerManaHandler.Restores`,

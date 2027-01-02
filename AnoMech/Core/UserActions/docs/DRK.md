@@ -19,7 +19,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Edge of Darkness | 16467 | ✅ | Darkside (751); consumes Dark Arts. |
 | Dark Mind | 3634 | ✅ | 746. |
 | Living Dead | 3638 | ✅ | 810; Walking Dead (811) with the hit that would have killed. |
-| Salted Earth | 3639 | ➖ | |
+| Salted Earth | 3639 | ✅ | 749, which Salt and Darkness needs up; its circle. |
 | Shadowstride | 36926 | ➖ | |
 | Abyssal Drain | 3641 | ✅ | +600 MP. |
 | Carve and Spit | 3643 | ✅ | +600 MP. |

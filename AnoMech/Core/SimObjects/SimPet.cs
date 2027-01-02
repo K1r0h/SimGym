@@ -13,22 +13,23 @@ public sealed class SimPet : SimNpc
     private const float Reach = 2.5f, Speed = 7f, FightReach = 1f, FightSpeed = 12f, TurnSpeed = MathF.PI * 8f / 3f;
 
     public uint BNpcBaseId { get; }
+    public bool StandsStill { get; private init; }
 
     private SimPet(IBattleCharaProxy proxy, uint baseId, SimWorld world)
         : base(proxy, world.Coordinates,
             self => new SimulatedMotion(() => self.Proxy, world.Coordinates, self.ActorControl, ObstacleField.Empty, TurnSpeed, npc: true))
         => BNpcBaseId = baseId;
 
-    internal static SimPet? Spawn(uint baseId, uint nameId, SimWorld world)
+    internal static SimPet? Spawn(uint baseId, uint nameId, SimWorld world, System.Numerics.Vector3? standsAt = null)
     {
         if (world.Party.Player is not { } player || !Natives.BattleCharas.LocalPlayer.Exists) return null;
-        var at = new Placement(player.Position + new System.Numerics.Vector3(1.5f, 0f, 1.5f), player.Rotation);
+        var at = new Placement(standsAt ?? player.Position + new System.Numerics.Vector3(1.5f, 0f, 1.5f), player.Rotation);
         var config = new EnemySpawnConfig(baseId, nameId, Level: world.DutyLevel, EnemyList: EnemyListMode.Never, Engaged: false, IsHostile: false,
             Placement: at, IsPlayersPet: true);
         if (Natives.BattleCharas.SpawnBattleNpcFromPacket(config, world.Coordinates.ToGlobal(at), out var entityId) is not { } chara) return null;
-        var pet = new SimPet(chara, baseId, world);
+        var pet = new SimPet(chara, baseId, world) { StandsStill = standsAt is not null };
         pet.BeginPacketSpawn(entityId, at);
-        ((SimulatedMotion)pet.Motion).Follow(player, Speed, Reach);
+        if (standsAt is null) ((SimulatedMotion)pet.Motion).Follow(player, Speed, Reach);
         return pet;
     }
 

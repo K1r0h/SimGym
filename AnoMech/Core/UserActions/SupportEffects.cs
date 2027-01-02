@@ -122,6 +122,20 @@ internal static class SupportEffects
         }
     }
 
+    // Its picture where it was placed, or around the caster, for as long as the caster has the status.
+    public static IActionEffect Drawn(uint vfx, ushort whileStatus, float radius) => new DoEffect(ctx =>
+    {
+        if (ctx.Caster.FindStatus(whileStatus) is not { } status || GroundCircles.Place(vfx, ctx.PlacedAt(), radius, ctx.Caster) is not { } drawn) return;
+        AuraHandler.Start(status, () => { }, ended: drawn.Despawn);
+    });
+
+    // Under the enemy it hits.
+    public static IActionEffect DrawnUnderTarget(uint vfx, float seconds, float radius) => new DoEffect(ctx =>
+    {
+        if (ActionTargets.Hostile(ctx).FirstOrDefault() is not { } enemy || GroundCircles.Place(vfx, enemy.Position, radius, ctx.Caster) is not { } drawn) return;
+        AuraHandler.After(seconds, drawn.Despawn);
+    });
+
     // -- tanks --
 
     // Weaker than Holy Sheltron's, though Knight's Resolve is one status for both.
@@ -178,20 +192,7 @@ internal static class SupportEffects
         => status.Broken = status.RanOut = () => holder.AddStatus(followedBy, seconds);
 
     public static void ThenDivineAura(ActionContext ctx, SimCharacter holder, SimStatus caress) => Next(caress, holder, 3904, 15f);
-    public static void ThenGiantDominance(ActionContext ctx, SimCharacter holder, SimStatus dominance) => dominance.RanOut = () => holder.AddStatus(1248, 10f);
     public static void ThenUndyingFlame(ActionContext ctx, SimCharacter holder, SimStatus rekindle) => rekindle.RanOut = () => holder.AddStatus(2705, 15f);
-
-    // One stack a hit on the White Mage, at most one a second.
-    public static void Rings(ActionContext ctx, SimCharacter healer, SimStatus bell)
-    {
-        var rungAt = float.PositiveInfinity;
-        bell.Struck = () =>
-        {
-            if (rungAt - bell.RemainingTime < 1f) return;
-            rungAt = bell.RemainingTime;
-            healer.RemoveStatus(bell.StatusId, stacks: 1);
-        };
-    }
 
     // Emergency Tactics turns the barrier into healing.
     public static IActionEffect Galvanize(Recipients who, float potency) => new HoldingEffect(792, spend: true, [], [Give(who, 297, 30f, new Mitigation(HealerPotency: potency))]);

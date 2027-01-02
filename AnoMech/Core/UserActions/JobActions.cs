@@ -400,6 +400,7 @@ internal static unsafe class JobActions
         // Edge/Flood → Darkside, for Dark Arts if there is one
         [16470] = Darkside, [16469] = Darkside, [16467] = Darkside, [16466] = Darkside,
         [3624]  = [Recast(36926, 5f)],            // Unmend → 5s off Shadowstride
+        [3639]  = [Status(749, 15f), Drawn(GroundCircles.SaltedEarth, 749, 5f)],   // Salted Earth, which Salt and Darkness needs up
         [16472] = [Status(3837, 30f)],            // Living Shadow → Scorn
         [7393]  = [Give(Target, 1178, 7f, then: DarkArts)],   // The Blackest Night (+ Dark Arts once it is used up)
         // mitigation:
@@ -445,6 +446,7 @@ internal static unsafe class JobActions
         [2241]  = [Status(488, 20f)],                     // Shade Shift
         [2266]  = [Recast(2262, 60f)], [2267] = [Recast(2262, 60f)], [2268] = [Recast(2262, 60f)],   // Katon / Raiton / Hyoton → Shukuchi's charge back
         [7403]  = [Status(1186, 6f), Unlocks(36961, Status(3851, 30f))],  // Ten Chi Jin + Tenri Jindo Ready
+        [2270]  = [Status(501, 18f), Drawn(GroundCircles.Doton, 501, 5f)], [18880] = [Status(501, 18f), Drawn(GroundCircles.Doton, 501, 5f)],   // Doton
         [16493] = [Status(1954, 30f, 5), Unlocks(25774, Status(2723, 45f))], // Bunshin (5 stk) + Phantom Kamaitachi Ready
         [2269]  = [Status(3848, 20f)],                    // Huton → Shadow Walker
         [2271]  = [Status(3848, 20f)],                    // Suiton → Shadow Walker
@@ -474,7 +476,7 @@ internal static unsafe class JobActions
         [24394] = [Gauge(RprLemureShroud, 5), Status(2593, 30f), Status(3857, 30f)],  // Enshroud → 5 Lemure Shroud + Enshrouded + Oblatio
         [24393] = [Status(3858, 30f, 2)],                  // Gluttony → Executioner (2 stk)
         [24387] = [Status(2594, 0f)],                      // Soulsow (no-expiry)
-        [24401] = [Status(2845, 10f), Status(2595, 10f)], [24402] = [Status(2845, 10f), Status(2595, 10f)], // Ingress/Egress → Enhanced Harpe + Threshold
+        [24401] = [Status(2845, 10f), Status(2595, 10f), Drawn(GroundCircles.Hellsgate, 2595, 1f)], [24402] = [Status(2845, 10f), Status(2595, 10f), Drawn(GroundCircles.Hellsgate, 2595, 1f)], // Ingress/Egress → Enhanced Harpe + Threshold
         [24385] = [Take(Self, 2592), Status(3905, 30f), Status(3859, 30f)],  // Plentiful Harvest → Ideal Host + Perfectio Occulta
         [24398] = [Status(3860, 30f)],                     // Communio → Perfectio Parata
         [24405] = [TargetStatus(2599, 20f), TargetStatus(2600, 5f), Status(2972, 6f), ImmortalSacrifices()],   // Arcane Circle + Circle of Sacrifice, Bloodsown Circle
@@ -602,7 +604,7 @@ internal static unsafe class JobActions
         [7432]  = [TargetStatus(1218, 15f)],             // Divine Benison
         [7433]  = [TargetStatus(1219, 10f, unchecked((ushort)-10))],   // Plenary Indulgence → Confession
         [25861] = [TargetStatus(2708, 8f)],              // Aquaveil
-        [25862] = [Give(Self, 2709, 20f, 5, Rings)], [28509] = [Take(Self, 2709)],   // Liturgy of the Bell, and its second press
+        [25862] = [PlacedHealers.Bell()], [28509] = [PlacedHealers.EndBell()],   // Liturgy of the Bell, and its second press
 
         // DNC — Feathers only (50% procs); Esprit is buff-gated, not modelled
         // Esprit +5 per own damage GCD, +10 for the procs (the party's contribution not modelled), +50 from Tillana.
@@ -622,7 +624,7 @@ internal static unsafe class JobActions
         [16006] = [Take(Party(float.MaxValue), 1824), Status(1823, 0f), TargetStatus(1824, 0f)],   // Closed Position + Dance Partner
         [18073] = [Take(Party(float.MaxValue), 1824), Take(Self, 1823)],   // Ending
         [16012] = [TargetStatus(1826, 15f)],                            // Shield Samba
-        [16014] = [Status(HeldActionHandler.Improvisation, 15f, 7001)], // Improvisation; ticks and ends in HeldActionHandler
+        [16014] = [Status(HeldActionHandler.Improvisation, 15f, 7001), Drawn(GroundCircles.Improvisation, HeldActionHandler.Improvisation, 8f)], // Improvisation; ticks and ends in HeldActionHandler
         [25789] = [ImprovisedFinish()],
         [36984] = StandardFinish,                                       // Finishing Move → Standard Finish + Last Dance Ready
 
@@ -714,6 +716,7 @@ internal static unsafe class JobActions
         [25840] = [Status(2725, 0f)],                      // Summon Garuda II → Garuda's Favor
         [25824] = [Status(2853, 0f)],                      // Topaz Rite → Titan's Favor
         [25833] = [Status(2853, 0f)],                      // Topaz Catastrophe → Titan's Favor
+        [25837] = [DrawnUnderTarget(GroundCircles.Slipstream, 15f, 5f)],   // Slipstream
         [25835] = [Status(4403, 0f)],                      // Crimson Cyclone → Crimson Strike Ready
         [25831] = [Status(3229, 15f), Give(Party(15f), 1868, 21f)],   // Summon Phoenix → Firebird Trance + Everlasting Flight
         [25830] = [Give(Target, 2704, 30f, 75, ThenUndyingFlame)],   // Rekindle, then Undying Flame
@@ -733,12 +736,12 @@ internal static unsafe class JobActions
         [3601]  = [HoroscopeHelios, TargetStatus(836, 15f), Hot(Party(30f)), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Aspected Helios
         [37030] = [HoroscopeHelios, TargetStatus(3894, 15f), Hot(Party(30f)), While(1892, spend: false, [TargetStatus(1921, 30f)])],   // Helios Conjunction
         [3614]  = [Heal(Target, 700f)],   // Essential Dignity
-        [7439]  = [Give(Self, 1224, 10f, then: ThenGiantDominance)],   // Earthly Star → Earthly, then Giant Dominance (enable Stellar Detonation)
-        [8324]  = [Heal(Party(30f), 720f)],   // Stellar Detonation
+        [7439]  = [PlacedHealers.EarthlyStar()],   // Earthly Star → Earthly, then Giant Dominance (enable Stellar Detonation)
+        [8324]  = [PlacedHealers.Detonate()],   // Stellar Detonation
         [3595]  = [Heal(Target, 250f), TargetStatus(835, 15f), Hot(Target), While(1892, spend: false, [Give(Target, 1921, 30f, new Mitigation(HealerPotency: 625f))])],   // Aspected Benefic (+ Neutral Sect's barrier)
         [16557] = [TargetStatus(1890, 10f)], [16558] = [Heal(Holding(Party(30f), 1890), 200f), Heal(Holding(Party(30f), 1891), 400f), Take(Target, 1890, 1891)],   // Horoscope, and reading it
         [3612]  = [Status(845, 20f), TargetStatus(846, 20f)],   // Synastry
-        [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), TargetStatus(849, 10f), Hot(Party(10f))],   // Collective Unconscious; its circle is HeldActionHandler's
+        [3613]  = [Status(HeldActionHandler.CollectiveUnconscious, 18f, 3898), Drawn(GroundCircles.CollectiveUnconscious, HeldActionHandler.CollectiveUnconscious, 8f), TargetStatus(849, 10f), Hot(Party(10f))],   // Collective Unconscious; its circle is HeldActionHandler's
         [16553] = [TargetStatus(1879, 15f), Heal(Party(30f), 200f), Hot(Party(30f))],   // Celestial Opposition
         [16556] = [TargetStatus(1889, 30f)],   // Celestial Intersection
         [25873] = [TargetStatus(2717, 8f)],    // Exaltation
